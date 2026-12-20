@@ -18,28 +18,32 @@
 
 | 目录 | 内容 |
 | --- | --- |
-| [src](src/) | 网页源码、样式、图形、离线构建器和[使用说明](src/使用说明.md) |
-| [src/笔记](src/笔记/) | 按专题组织的面试题 Markdown |
-| [src/Claude Code](src/Claude%20Code/) | 教程、复习题与插图 |
-| [src/Hot100](src/Hot100/) | Hot 100、CodeTop 补充题、Java 代码和频度快照 |
-| [src/ui](src/ui/) | Vue 3 组件，包含导航、首页、八股专题、课程列表、算法筛选和编辑历史 |
-| [src/features](src/features/) | 进入对应模块时才加载的阅读和练习逻辑 |
-| [src/services](src/services/) | TypeScript 数据模型、导航、分组加载、全文搜索、历史和导出 |
-| [src/writer](src/writer/) | Tiptap 富文本与 CodeMirror Java 编辑器 |
-| [scripts](scripts/) | 本地测试、临时 D1 和线上验证 |
-| [pages](pages/) | 站长功能、Functions、数据库表结构和 Wrangler 配置模板 |
+| [frontend/src](frontend/src/) | 浏览器入口 `main.ts`，页面在 `views`，复用组件在 `components`，页面切换与按需加载在 `router` |
+| [frontend/src/stores](frontend/src/stores/) | 题库、学习进度、本地空间和备份校验 |
+| [frontend/src/composables](frontend/src/composables/) | 搜索、目录、答题和算法分栏交互 |
+| [frontend/src/services](frontend/src/services/) | 分组加载、编辑、发布及导出。HTTP 请求通过 [api](frontend/src/api/) 发送 |
+| [frontend/src/features](frontend/src/features/) | 各模块的操作处理及弹窗，保留原有 JavaScript 逻辑 |
+| [frontend/src/writer](frontend/src/writer/) | 按需加载的 Tiptap 富文本与 CodeMirror Java 编辑器 |
+| [backend](backend/) | Cloudflare Pages Functions 入口、路由、请求校验、会话、业务逻辑、D1 读写与建表脚本 |
+| [content/interview](content/interview/) | 后端和 Agent 专题 Markdown 及固定编号表 |
+| [content/algorithm](content/algorithm/) | Hot 100、CodeTop 补充题、Java 代码、插图和频度快照 |
+| [content/claude-code](content/claude-code/) | 教程、复习题与插图 |
+| [scripts](scripts/) | 题库转换、构建组装、Cloudflare 配置和正式站点验证 |
+| [tests](tests/) | 兼容性、浏览器交互和临时 D1 集成测试 |
+| [docs](docs/) | [使用说明](docs/使用说明.md)及课程核对记录 |
 | [.github/workflows/deploy.yml](.github/workflows/deploy.yml) | 推送到主分支后的构建与发布流程 |
 
 ## 数据与构建
 
-- `src/content.py` 读取题库、Markdown 和图片，生成共用内容目录、分组数据、全文索引及 D1 字段清单。Vite 从 `src/entry.ts` 分别构建网页和离线脚本。`pages/build.py` 使用具名模板组合资源，输出 `pages/public` 和 `src/卷卷空间.html`。
+- `scripts/content.py` 调用 `build_bank.py`、`build_algo.py` 和 `build_course.py`，生成内容目录、分组数据、搜索索引和 D1 字段清单。Vite 从 `frontend/src/main.ts` 分别构建在线与离线脚本。`scripts/assemble.py` 组装 `backend/public` 和 `build/卷卷空间.html`。这两个输出均由构建生成，直接修改会被覆盖。
+- 仅 `/api/*` 进入后端。`backend/functions/api/[[path]].js` 把请求交给 `routes`。`middleware` 负责请求与会话检查，`services` 处理内容约束与账号凭据，`repositories` 负责 D1 查询和写入。`migrations/0001_initial.sql` 用于空库初始化。
 - 首页读取轻量目录和版本摘要。进入专题、章节或单道算法题时，浏览器并行加载静态内容与对应的公开修改。同一标签页刷新时按版本复用公开修改。全文搜索在 Web Worker 内执行，搜索和导出需要完整公开修改时才读取全量快照。
 - 站长保存后，已修改条目旁可打开「编辑历史」。有两个以上网站版本时，可对比并恢复旧版本。恢复会新建一版。两台设备同时编辑时，旧版本提交会被拒绝，草稿留在本机。
 - 单文件不请求网站接口。个人备份只包含浏览器里的记录。要带走网站公开修改，在网站设置中选择「导出修订版网页」。
 
 ### 内容标识
 
-`src/bank.json` 中的专题编号固定。八股标题后的 `<!-- q:13-0 -->` 和插图后的 `<!-- pic:0 -->` 与内容一起移动。新题使用该专题下从未使用过的编号。可以在同一专题内调序。Claude Code 的 `<!-- s:0-0 -->` 固定小节编号，`<!-- b:0 -->` 固定小节中的内容块编号。算法以力扣题号为准。不要重用旧编号或直接跨专题改号。
+`content/interview/bank.json` 中的专题编号固定。八股标题后的 `<!-- q:13-0 -->` 和插图后的 `<!-- pic:0 -->` 与内容一起移动。新题使用该专题下从未使用过的编号。可以在同一专题内调序。Claude Code 的 `<!-- s:0-0 -->` 固定小节编号，`<!-- b:0 -->` 固定小节中的内容块编号。算法以力扣题号为准。不要重用旧编号或直接跨专题改号。
 
 `tests/legacy.json` 记录迁移前的字段和长度限制。构建时核对该清单并测试插入和重排。删除旧条目、跨专题合并或变更字段前需先设计数据迁移，避免旧进度或已发布的内容失去对应关系。
 
@@ -50,20 +54,20 @@
 ```sh
 python -m pip install -r requirements.txt
 npm ci --no-audit --no-fund --ignore-scripts
-npm --prefix src/writer ci --no-audit --no-fund --ignore-scripts
-npm --prefix pages ci --no-audit --no-fund --ignore-scripts
+npm --prefix frontend/src/writer ci --no-audit --no-fund --ignore-scripts
+npm --prefix backend ci --no-audit --no-fund --ignore-scripts
 python build.py
-python scripts/smoke.py
+python tests/smoke.py
 ```
 
-直接打开 `src/卷卷空间.html` 可以离线阅读。浏览器测试会在回环地址启动临时 HTTPS 服务，用随机站长密码初始化隔离的本地 D1，结束后清理。单独运行 `node scripts/browse.cjs` 可用临时浏览器只读检查正式站点。
+直接打开 `build/卷卷空间.html` 可以离线阅读。浏览器测试会在回环地址启动临时 HTTPS 服务，用随机站长密码初始化隔离的本地 D1，结束后清理。单独运行 `node tests/browse.cjs` 可用临时浏览器只读检查正式站点。
 
 要本地调试带后端的版本，可以使用独立的本地 D1 数据库。下列命令只创建本地表，不会导入生产账号或线上数据。启动前需先完成构建。
 
 ```sh
 python scripts/configure.py --local
-cd pages
-npx --no-install wrangler d1 execute juanjuan-study --local --file schema.sql
+cd backend
+npx --no-install wrangler d1 execute juanjuan-study --local --file migrations/0001_initial.sql
 npx --no-install wrangler pages dev public --ip 127.0.0.1 --port 8789 --local-protocol https
 ```
 
@@ -77,8 +81,8 @@ npx --no-install wrangler pages dev public --ip 127.0.0.1 --port 8789 --local-pr
 | `CLOUDFLARE_ACCOUNT_ID` | 站点所在账户的标识 |
 | `CLOUDFLARE_D1_DATABASE_ID` | 已有数据库 `juanjuan-study` 的标识，绑定名为 `DB` |
 
-缺少密钥时，工作流只构建和测试，在运行摘要中给出提示。补齐密钥后手动运行一次工作流即可。工作流不会执行生产数据库初始化或迁移。`pages/wrangler.json` 在运行时生成，部署必须在 `pages` 目录下执行才能包含 Functions。
+缺少密钥时，工作流只构建和测试，在运行摘要中给出提示。补齐密钥后手动运行一次工作流即可。工作流不会执行生产数据库初始化或迁移。`backend/wrangler.json` 在运行时生成，部署必须在 `backend` 目录下执行才能包含 Functions。
 
 ## 内容与依赖
 
-Hot 100 题面和标签参考 [LC100-ACM](https://github.com/lysheon/LC100-ACM)，保留[原许可](src/Hot100/LICENSE-LC100-ACM.txt)。频度来自 [CodeTop](https://codetop.cc/home/)。补充题解保留对应的力扣官方参考链接。Claude Code 学习手册的[参考来源](src/Claude%20Code/sources.json)随内容保存。`src/LICENSE` 是随附的 markdown-it 许可。
+Hot 100 题面和标签参考 [LC100-ACM](https://github.com/lysheon/LC100-ACM)，保留[原许可](content/algorithm/LICENSE-LC100-ACM.txt)。频度来自 [CodeTop](https://codetop.cc/home/)。补充题解保留对应的力扣官方参考链接。Claude Code 学习手册的[参考来源](content/claude-code/sources.json)随内容保存。`frontend/src/assets/vendor/LICENSE` 是随附的 markdown-it 许可。

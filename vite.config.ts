@@ -13,7 +13,7 @@ export default defineConfig(({mode})=>{
    license:{fileName:"licenses.md"},reportCompressedSize:false,assetsInlineLimit:0,
    modulePreload:{polyfill:false},
    rollupOptions:{
-    input:'src/entry.ts',
+    input:'frontend/src/main.ts',
     output:portable?
      {format:'iife',inlineDynamicImports:true,entryFileNames:'app.js',assetFileNames:'[name][extname]'}:
      {format:'es',entryFileNames:'assets/[name]-[hash].js',chunkFileNames:'assets/[name]-[hash].js',

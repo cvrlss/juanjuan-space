@@ -18,12 +18,12 @@ def main():
     if out.exists():
         with TemporaryDirectory(dir=folder) as tmp:
             out.rename(Path(tmp)/'staging')
-    python('src/content.py')
+    python('scripts/content.py')
     python('tests/compatibility.py')
     run('node','node_modules/vue-tsc/bin/vue-tsc.js','--noEmit')
     for mode in ['production','portable']:
         run('node','node_modules/vite/bin/vite.js','build','--mode',mode)
-    python('pages/build.py')
+    python('scripts/assemble.py')
 
 if __name__=='__main__':
     main()

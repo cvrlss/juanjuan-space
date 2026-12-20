@@ -5,7 +5,7 @@ import subprocess
 import time
 
 site = 'https://www.juanjuan.bond/'
-public = Path(__file__).resolve().parents[1]/'pages/public'
+public = Path(__file__).resolve().parents[1]/'backend/public'
 
 def fetch(key):
     return subprocess.check_output(['curl', '-fsS', '--compressed', '--max-time', '18', '-H', 'X-Juan: 1', site+key])
@@ -18,7 +18,7 @@ def check():
         if fetch(asset.relative_to(public).as_posix()) != asset.read_bytes():
             raise ValueError('Content mismatch: '+prefix)
     manifest = json.loads((public.parents[1]/'build/web/.vite/manifest.json').read_text('utf8'))
-    for resource in [manifest['src/entry.ts']['file'], *manifest['src/entry.ts']['css']]:
+    for resource in [manifest['frontend/src/main.ts']['file'], *manifest['frontend/src/main.ts']['css']]:
         if fetch(resource) != (public/resource).read_bytes():
             raise ValueError('Published entry files do not match build')
     library = json.loads(fetch('api/library?view=index'))

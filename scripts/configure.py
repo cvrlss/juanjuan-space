@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 import uuid
 
-pages = Path(__file__).resolve().parents[1]/'pages'
+pages = Path(__file__).resolve().parents[1]/'backend'
 cfg = json.loads((pages/'wrangler.template.json').read_text('utf-8'))
 assert cfg['name'] == 'juanjuan' and cfg['d1_databases'][0]['binding'] == 'DB'
 if sys.argv[1:] == ['--local']:

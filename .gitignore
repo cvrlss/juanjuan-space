@@ -24,14 +24,14 @@ __pycache__/
 # Regenerated from source
 /build/
 /src/卷卷空间.html
-/src/writer/*.min.js
-/src/art/source/raw/
-/src/art/source/Kit.exe
+/frontend/src/writer/*.min.js
+/frontend/src/assets/art/source/raw/
+/frontend/src/assets/art/source/Kit.exe
 /scripts/site/
 /scripts/lazy-site/
 /scripts/juan-site.tar
-/pages/catalog.json
-/pages/groups.json
-/pages/public/
-/pages/wrangler.json
+/backend/catalog.json
+/backend/groups.json
+/backend/public/
+/backend/wrangler.json
 *.zip

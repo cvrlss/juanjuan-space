@@ -6,8 +6,8 @@ from tempfile import TemporaryDirectory
 import unittest
 
 root = Path(__file__).resolve().parents[1]
-sys.path.insert(0,str(root/'src'))
-from build import build_bank
+sys.path.insert(0,str(root/'scripts'))
+from build_bank import build_bank
 
 def read(path):
     return json.loads(path.read_bytes())
@@ -24,9 +24,9 @@ class Compatibility(unittest.TestCase):
     def test_insert_and_reorder(self):
         with TemporaryDirectory() as tmp:
             base=Path(tmp)
-            folder=base/'笔记/后端'
+            folder=base/'backend'
             folder.mkdir(parents=True)
-            (base/'bank.json').write_text('{"0":"后端/example.md"}','utf8')
+            (base/'bank.json').write_text('{"0":"backend/example.md"}','utf8')
             ids=['0-0','0-1','0-2']
             for order in [ids,['0-2','0-9','0-0','0-1']]:
                 body=''.join(f'## 题目 {i} <!-- q:{i} -->\n\n答案 {i}\n\n' for i in order)
@@ -41,7 +41,7 @@ class Compatibility(unittest.TestCase):
         catalog=read(root/'build/catalog.json')
         groups=read(root/'build/groups.json')
         self.assertEqual(set(catalog),set(groups))
-        base=root/'build/out' if (root/'build/out').exists() else root/'pages/public'
+        base=root/'build/out' if (root/'build/out').exists() else root/'backend/public'
         def load(name):
             return read(base/sheet['paths'][name])
         search=load('search')

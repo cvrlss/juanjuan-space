@@ -1,0 +1,31 @@
+import {checkOrigin,reply,fail} from '../middleware/http.js'
+import {session} from '../middleware/session.js'
+import {ownerRepository} from '../repositories/owner.js'
+import {revisionRepository} from '../repositories/revisions.js'
+import {library,history,edit} from './library.js'
+import {authenticate,logout} from './account.js'
+
+const endpoints=new Map([
+ ['GET /api/library',library],
+ ['GET /api/history',history],
+ ['PUT /api/edit',edit],
+ ['POST /api/logout',logout],
+ ['POST /api/login',ctx=>authenticate(ctx,false)],
+ ['POST /api/password',ctx=>authenticate(ctx,true)]
+])
+
+export async function dispatch({request:req,env}){
+ try{
+  if(!env.DB)return reply({error:'unavailable'},503)
+  const url=new URL(req.url)
+  checkOrigin(req,url)
+  const handle=endpoints.get(req.method+' '+url.pathname)
+  if(!handle)fail(404,'route')
+  const now=Math.floor(Date.now()/1000)
+  const owners=ownerRepository(env.DB)
+  const auth=await session(req,owners,now)
+  return await handle({req,params:url.searchParams,now,auth,owners,revisions:revisionRepository(env.DB)})
+ }catch(err){
+  return err.status&&err.status<500?reply({error:err.message},err.status):reply({error:'unavailable'},503)
+ }
+}

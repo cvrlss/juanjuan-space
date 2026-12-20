@@ -6,7 +6,7 @@
   "scripts": {
     "build": "python build.py",
     "typecheck": "vue-tsc --noEmit",
-    "test": "python scripts/smoke.py"
+    "test": "python tests/smoke.py"
   },
   "dependencies": {
     "vue": "3.5.48"
