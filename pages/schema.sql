@@ -1,0 +1,19 @@
+CREATE TABLE IF NOT EXISTS site_owner (
+ id INTEGER PRIMARY KEY CHECK(id=1), name TEXT NOT NULL UNIQUE, salt TEXT NOT NULL, verifier TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS site_sessions (
+ digest TEXT PRIMARY KEY, expires INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS site_expiry ON site_sessions(expires);
+CREATE TABLE IF NOT EXISTS site_throttle (
+ bucket TEXT PRIMARY KEY, hits INTEGER NOT NULL, expires INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS site_edits (
+ id TEXT PRIMARY KEY, rev INTEGER NOT NULL, fields TEXT NOT NULL, updated INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS site_history (
+ id TEXT NOT NULL, rev INTEGER NOT NULL, fields TEXT NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY(id,rev)
+);
+CREATE TRIGGER IF NOT EXISTS keep_edits BEFORE UPDATE ON site_edits BEGIN
+ INSERT INTO site_history(id,rev,fields,updated) VALUES(OLD.id, OLD.rev, OLD.fields, OLD.updated);
+END;

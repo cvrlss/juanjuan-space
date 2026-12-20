@@ -1,0 +1,38 @@
+<style id="startStyle">
+#startJJ{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:#f9f7f2;color:#302d38;text-align:center;font:15px system-ui,sans-serif}
+#startJJ strong{display:block;font-size:24px;letter-spacing:2px}
+#startJJ p{color:#716c79;margin:14px 0;font-size:14px}
+#startJJ nav{display:flex;gap:8px;justify-content:center}
+#startJJ button,#startJJ a{font:inherit;border-radius:36px;text-decoration:none;cursor:pointer;padding:10px 14px;background:#fff;color:inherit;border:1px solid #ddd9d2}
+#startJJ button[aria-pressed=true]{background:#7756bc;color:white;border-color:#7756bc}
+#startJJ a{display:inline-block;font-size:13px}
+#startJJ a[hidden]{display:none}
+#startJJ i{display:block;width:42px;height:4px;margin:0 auto 18px;background:#ef9954;border-radius:8px;animation:pulseJJ 1.4s ease-in-out infinite alternate}
+@keyframes pulseJJ{to{transform:scaleX(.45);opacity:.48}}
+@media(prefers-reduced-motion:reduce){#startJJ i{animation:none}}
+@media(prefers-color-scheme:dark){#startJJ{color:#faf7f2;background:#19191f}#startJJ p{color:#c2bccf}#startJJ button,#startJJ a{background:#292832;border-color:#42404d}}
+</style></head><body>
+<div id="startJJ"><div><i></i><strong>卷卷空间</strong><p role="status">正在打开学习首页…</p>
+<nav><button value="bank">八股题库</button><button value="course">Claude Code</button><button value="algo">算法</button></nav>
+<p><a href="" hidden>重新加载</a></p>
+<noscript>请在浏览器中启用 JavaScript。</noscript></div></div>
+<script>
+var firstView='home',bootPanel=document.getElementById('startJJ');
+bootPanel.onclick=function(event){
+ var target=event.target;if(target.tagName!=='BUTTON')return;
+ firstView=target.value;
+ bootPanel.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',String(b===target))});
+ bootPanel.querySelector('p').textContent='正在打开'+target.textContent+'…'
+};
+var slowBoot=setTimeout(function(){
+ bootPanel.querySelector('p').textContent='网络较慢，仍在加载…';
+ bootPanel.querySelector('a').hidden=false
+},9000);
+</script>
+<style>
+#partLoad{width:min(330px,90vw);padding:24px;border-radius:22px}
+#partLoad p{margin:12px 0 18px}
+#partLoad .row{justify-content:flex-end}
+#partLoad::backdrop{background:#11182c55}
+#partLoad button[hidden]{display:none}
+</style>

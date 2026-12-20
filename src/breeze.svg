@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2172 724" fill="none">
+ <defs>
+  <path id="fLeaf" d="M-23-5Q-5-17 16 1Q7 17-23-5Z" fill="currentColor"/>
+  <path id="windleaf" d="M-20-5Q-4 3 22 3" stroke="#684c23" stroke-width="1"/>
+  <path id="shine" d="M0-10Q1-1 10 0Q1 1 0 10Q-1 1-10 0Q-1-1 0-10" fill="#fff8dc"/>
+ </defs>
+ <g class="tea" stroke="#fffdf0" stroke-linecap="round">
+  <path d="M1268 496q-13-21 9-54t-1-52q-20-29-2-62" stroke-width="9"/>
+  <path d="M1309 495q18-21 6-41t2-54q12-15 9-30" stroke-width="7"/>
+  <path d="M1287 494q15-23-6-50t7-62" stroke-width="6"/>
+ </g>
+ <g class="glints">
+  <use href="#shine" x="845" y="503"/><use href="#shine" x="956" y="463"/><use href="#shine" x="911" y="527"/><use href="#shine" x="1011" y="485"/><use href="#shine" x="960" y="552"/><use href="#shine" x="795" y="540"/><use href="#shine" x="1099" y="465"/><use href="#shine" x="1053" y="526"/><use href="#shine" x="877" y="448"/>
+ </g>
+ <g stroke="#fff2c8" stroke-linecap="round" stroke-width="3" class="ripples">
+  <path d="M879 519h23m6 0h9M899 552h26m-32-69h38M802 465h29m181 37h17M1080 437h9"/>
+  <path d="M845 463h42m45 13h25m-80 95h14M975 530h25M986 452h37m4 0h8M878 515h23"/>
+  <path d="M925 516h53m-108 29h9M960 489h27M814 438h25m104 5h34M1084 461h30"/>
+ </g>
+ <g class="leaves">
+  <g class="drift" color="#b47b23"><g><use href="#fLeaf"/><use href="#windleaf"/></g></g>
+  <g class="drift" color="#717a30"><g><use href="#fLeaf"/><use href="#windleaf"/></g></g>
+  <g class="drift" color="#d5943c"><g><use href="#fLeaf"/><use href="#windleaf"/></g></g>
+ </g>
+ <g class="visitor">
+  <g class="flutter">
+   <g class="farWing" fill="#d9ae5f" stroke="#413b24" stroke-width="1.2">
+    <path d="M0 1Q7-25 28-32Q35-28 24-14T0 1"/>
+   </g>
+   <path d="M-8 6Q0-1 9-4M6-3Q11-11 16-11M6-3Q8-13 11-15" stroke="#443727" stroke-width="1.6"/>
+   <g class="nearWing" stroke="#58452d">
+    <path d="M1 0Q-3-20-24-30Q-31-33-29-23L-23-10Q-33-9-24 1Q-11 10 1 0Z" fill="#ffdf87" stroke-width="2.5"/>
+    <path d="M1 0L-23-10L-27-24Q-13-18 1 0" fill="#fff9d5" stroke-width=".9"/>
+    <path d="M0 0L-22 3M-2-2L-23-4M-2-2L-22-18M-2-2L-12-21" opacity=".55" stroke-width=".9"/>
+    <path d="M-21 0l1 5" stroke-width="2"/>
+   </g>
+  </g>
+ </g>
+</svg>

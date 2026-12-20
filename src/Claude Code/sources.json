@@ -1,0 +1,281 @@
+[
+  {
+    "title": "入门实战",
+    "url": "https://xiaolinnote.com/claudecode/basics/cc_use.html",
+    "role": "回退范围、切换任务与恢复原会话",
+    "ids": [
+      23,
+      29,
+      61,
+      67
+    ]
+  },
+  {
+    "title": "互动课程 /powerup",
+    "url": "https://xiaolinnote.com/claudecode/basics/cc_powerup.html",
+    "role": "访问控制、后台任务、远程执行和推理投入",
+    "ids": [
+      50,
+      61,
+      62,
+      63,
+      64,
+      69
+    ]
+  },
+  {
+    "title": "六种工程化能力",
+    "url": "https://xiaolinnote.com/claudecode/basics/cc_engineering.html",
+    "role": "MCP 调用、钩子时机、插件分发",
+    "ids": [
+      61,
+      62,
+      63
+    ]
+  },
+  {
+    "title": "CLAUDE.md 项目规范",
+    "url": "https://xiaolinnote.com/claudecode/playbook/cc_claude_md.html",
+    "role": "路径条件与规约的删除实验",
+    "ids": [
+      64
+    ]
+  },
+  {
+    "title": "百万行代码库",
+    "url": "https://xiaolinnote.com/claudecode/playbook/cc_large_codebase.html",
+    "role": "同名消歧、分批迁移和非标准仓库",
+    "ids": [
+      2,
+      66
+    ]
+  },
+  {
+    "title": "Skill 工程实践",
+    "url": "https://xiaolinnote.com/claudecode/playbook/cc_skills.html",
+    "role": "技能评审、漏触发统计与钩子寿命",
+    "ids": [
+      65
+    ]
+  },
+  {
+    "title": "规约驱动开发",
+    "url": "https://xiaolinnote.com/claudecode/playbook/spec_driven_dev.html",
+    "role": "澄清需求与跨文档一致性检查",
+    "ids": [
+      68
+    ]
+  },
+  {
+    "title": "grill-me 需求访谈",
+    "url": "https://xiaolinnote.com/claudecode/playbook/grill_me.html",
+    "role": "按依赖关系缩小决策范围",
+    "ids": [
+      67
+    ]
+  },
+  {
+    "title": "Superpowers 与 grill-me",
+    "url": "https://xiaolinnote.com/claudecode/playbook/superpowers_vs_grillme.html",
+    "role": "快速试验与可交接的设计记录",
+    "ids": [
+      67
+    ]
+  },
+  {
+    "title": "ELI5 图解技能",
+    "url": "https://xiaolinnote.com/claudecode/playbook/eli5_skill.html",
+    "role": "用反例检验图解的状态变化",
+    "ids": [
+      65,
+      69
+    ]
+  },
+  {
+    "title": "Opus 5.5 长任务指南",
+    "url": "https://xiaolinnote.com/claudecode/playbook/opus55_handbook.html",
+    "role": "长任务、人工决策点与生成速度",
+    "ids": [
+      69
+    ]
+  },
+  {
+    "title": "AI 原生研发流程",
+    "url": "https://xiaolinnote.com/claudecode/playbook/anthropic_ai_native_sdlc.html",
+    "role": "从需求编号到线上回归测试",
+    "ids": [
+      69
+    ]
+  },
+  {
+    "title": "老项目改造",
+    "url": "https://xiaolinnote.com/claudecode/playbook/claude_code_modernization.html",
+    "role": "差异回放、独立判据与迁移成本",
+    "ids": [
+      70
+    ]
+  },
+  {
+    "title": "客户端整体架构",
+    "url": "https://xiaolinnote.com/claudecode/source/cc_source.html",
+    "role": "计划状态、提交失败、前缀缓存",
+    "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      21,
+      38,
+      40,
+      44
+    ]
+  },
+  {
+    "title": "Query 主循环",
+    "url": "https://xiaolinnote.com/claudecode/source/cc_query_loop.html",
+    "role": "流式调度、配对协议、终止与补救",
+    "ids": [
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      22
+    ]
+  },
+  {
+    "title": "Compact 上下文管理",
+    "url": "https://xiaolinnote.com/claudecode/source/cc_compact.html",
+    "role": "五层机制、触发条件与恢复边界",
+    "ids": [
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30
+    ]
+  },
+  {
+    "title": "代码检索",
+    "url": "https://xiaolinnote.com/claudecode/source/cc_grep.html",
+    "role": "检索范围、输出形式与否定性证据",
+    "ids": [
+      31,
+      32,
+      33,
+      34,
+      35,
+      36
+    ]
+  },
+  {
+    "title": "Memory 记忆机制",
+    "url": "https://xiaolinnote.com/claudecode/source/cc_memory.html",
+    "role": "作用域、提取去重、候选选择与预取",
+    "ids": [
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45
+    ]
+  },
+  {
+    "title": "多 Agent 协作",
+    "url": "https://xiaolinnote.com/claudecode/source/cc_multi_agent.html",
+    "role": "权限、消息与恢复、Fork、协调者",
+    "ids": [
+      8,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54
+    ]
+  },
+  {
+    "title": "Skill 加载原理",
+    "url": "https://xiaolinnote.com/claudecode/source/cc_skill.html",
+    "role": "同名解析、触发开关、参数与动态内容",
+    "ids": [
+      55,
+      56,
+      57,
+      58,
+      59,
+      60
+    ]
+  },
+  {
+    "title": "Fable 5 提示词分析",
+    "url": "https://xiaolinnote.com/claudecode/prompt/fable5_prompt_leak_cl4.html",
+    "role": "追问时机、核实来源、起草和对外执行",
+    "ids": [
+      71,
+      72,
+      73,
+      74,
+      75,
+      77
+    ]
+  },
+  {
+    "title": "Opus 5 提示词分析",
+    "url": "https://xiaolinnote.com/claudecode/prompt/opus5_prompt_leak.html",
+    "role": "工具路由、条件写入、并发冲突与隐私",
+    "ids": [
+      71,
+      73,
+      76,
+      77
+    ]
+  },
+  {
+    "title": "40 万次编程会话研究",
+    "url": "https://xiaolinnote.com/claudecode/insights/expertise_over_coding.html",
+    "role": "研究分组、成功口径与证据局限",
+    "ids": [
+      78
+    ]
+  },
+  {
+    "title": "上下文工程",
+    "url": "https://xiaolinnote.com/claudecode/insights/claude5_context_engineering.html",
+    "role": "指令去重、按需加载和回归对照",
+    "ids": [
+      79
+    ]
+  },
+  {
+    "title": "文字水印",
+    "url": "https://xiaolinnote.com/claudecode/insights/claude-text-watermark.html",
+    "role": "采样偏向、样本量和归因边界",
+    "ids": [
+      80
+    ]
+  }
+]

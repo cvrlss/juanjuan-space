@@ -1,0 +1,36 @@
+# Local settings, Cloudflare CLI state and test data
+.env
+.env.*
+.dev.vars*
+.wrangler/
+.retired/
+.test/
+*.log
+*.db
+*.sqlite*
+*.pem
+*.key
+*站长登录*
+init.sql
+backup*.json
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+node_modules/
+__pycache__/
+*.py[cod]
+.venv/
+# Regenerated from source
+/build/
+/src/卷卷空间.html
+/src/writer/*.min.js
+/src/art/source/raw/
+/src/art/source/Kit.exe
+/scripts/site/
+/scripts/lazy-site/
+/scripts/juan-site.tar
+/pages/catalog.json
+/pages/public/
+/pages/wrangler.json
+*.zip
