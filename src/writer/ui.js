@@ -1,4 +1,11 @@
-import css from './ui.css'
+import { $, I, esc, modal, toast, txt } from "../app.js";
+import { commit, hub, problem } from "../space.js";
+import { applyEdits, bookFields, cleanRich, refreshRevision, reviewHTML, revisionValues } from "../editor.js";
+import { feature } from "../services/feature";
+import { algoBy, algoRecord, algoSolution } from "../algo.js";
+import { cc } from '../services/model'
+import { site } from '../services/publish'
+import css from './ui.css?inline'
 function attachStyles(){
  if(document.getElementById('jj-editor-css'))return
  const style=document.createElement('style')
@@ -10,8 +17,9 @@ export function edit(key,engine){
  const search=$('.ccFind')
  const back=search&&{filter:search.value,group:$('#ccQs').dataset.group,offset:modal.scrollTop}
  const values=revisionValues(key),legacy=key[0]==='z'&&!!algoRecord(key.slice(1)).note
- const publicSite=window.jjSite
+ const publicSite=site
  const publish=publicSite?.owner
+ const baseVersion=publicSite.versions[key]||0
  if(legacy)values.body=publish?revisionValues(key,{}).body:algoSolution(algoBy[key.slice(1)])
  const local=publish&&!legacy&&hub.edits?.[key]
  if(local&&!confirm('这条内容有旧的本机修改。编辑器将显示本机版本，点击「保存到网站」会公开这一项，请先检查是否含私人内容。'))return
@@ -21,7 +29,7 @@ export function edit(key,engine){
   async save(data,touched){
    const diff={}
    for(const [part,value] of Object.entries(data))if(value!==item.fields[part].text)diff[part]=value
-   if(publish)return publicSite.publish(key,diff)
+   if(publish)return publicSite.publish(key,diff,baseVersion)
    if(legacy){
     if(!touched.has('body')||diff.body===values.body)return true
     diff.body??=item.fields.body.text
@@ -39,7 +47,7 @@ export function edit(key,engine){
     if(saved){refreshRevision(key);toast(publish?'已保存到网站':'修改已保存')}
     return
    }
-   ccReview(back.group)
+   feature.course.ccReview(back.group)
    const input=$('.ccFind');input.value=back.filter;input.oninput()
    const selector='#ccQs [data-v="'+key+'"]'
    if(!$(selector)){input.value='';input.oninput()}
@@ -58,11 +66,11 @@ function field(part,f,v){
 export function openEditor(config,engine){
  attachStyles()
  const {fields,values,key}=config
- const draftKey='jj.draft.1.'+(window.jjSite?.owner&&!config.personal?'public.':'')+key
+ const draftKey='jj.draft.1.'+(site?.owner&&!config.personal?'public.':'')+key
  let draft={},timer,busy=false,closed=false
  try{
   const raw=JSON.parse(localStorage.getItem(draftKey))
-  if(raw?.changes&&confirm((raw.version!=null&&raw.version!==(window.jjSite?.versions[key]||0)?'网站已有更新，保存草稿前请核对差异。':'')+'有一份未提交的本机草稿（'+new Date(raw.time).toLocaleString()+'）。继续编辑草稿吗？取消将打开已保存的版本。'))draft=raw.changes
+  if(raw?.changes&&confirm((raw.version!=null&&raw.version!==(site?.versions[key]||0)?'网站已有更新，保存草稿前请核对差异。':'')+'有一份未提交的本机草稿（'+new Date(raw.time).toLocaleString()+'）。继续编辑草稿吗？取消将打开已保存的版本。'))draft=raw.changes
  }catch{}
  const touched=new Set(),controls={},life=new AbortController()
  const opts={signal:life.signal}
@@ -96,13 +104,12 @@ export function openEditor(config,engine){
   count()
   try{
    const changes=Object.fromEntries([...touched].map(p=>[p,controls[p].value()]))
-   localStorage.setItem(draftKey,JSON.stringify({time:Date.now(),changes,version:window.jjSite?.versions[key]||0}))
+   localStorage.setItem(draftKey,JSON.stringify({time:Date.now(),changes,version:site?.versions[key]||0}))
    state.textContent='草稿已存本机';return true
   }catch{state.textContent='草稿未保存';return false}
  }
  for(const el of form.querySelectorAll('[data-figure]')){
-  const b=$('#cc-img-'+el.dataset.figure).textContent
-  el.src=b.startsWith('media/')?b:'data:image/png;base64,'+b
+  el.src=cc.fig[el.dataset.figure].url
  }
  for(const box of form.querySelectorAll('[data-part]')){
   const part=box.dataset.part,f=fields[part]

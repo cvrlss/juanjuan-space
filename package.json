@@ -1,0 +1,21 @@
+{
+  "name": "juanjuan-space",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "python build.py",
+    "typecheck": "vue-tsc --noEmit",
+    "test": "python scripts/smoke.py"
+  },
+  "dependencies": {
+    "vue": "3.5.48"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@vitejs/plugin-vue": "6.0.3",
+    "typescript": "5.9.3",
+    "vite": "7.3.1",
+    "vue-tsc": "3.2.4"
+  }
+}

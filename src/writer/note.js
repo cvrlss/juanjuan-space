@@ -1,3 +1,8 @@
+import { activeMod, openItem, openMod, renderNote, which } from "../modules.js";
+import { go } from "../actions.js";
+import { nav } from "../services/navigation";
+import { $, I, esc, modal, txt } from "../app.js";
+import { commit, isURL, kinds, newId, parentOf, problem } from "../space.js";
 import {openEditor} from './ui'
 import Turndown from 'turndown'
 import {gfm} from 'turndown-plugin-gfm'
@@ -66,8 +71,8 @@ export function openNote(item,engine){
   finish(saved){
    modal.close()
    if(saved||removed){
-    if(!removed&&page==='entry')openItem(item.id)
-    else if(page==='star')go('star')
+    if(!removed&&nav.page==='entry')openItem(item.id)
+    else if(nav.page==='star')go('star')
     else openMod(mod.id)
    }
   }

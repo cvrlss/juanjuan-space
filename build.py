@@ -1,36 +1,29 @@
-"""Build the static bundle, the Pages site and the editable field catalog."""
-from pathlib import Path
-from subprocess import run
-import json
-import os
+"""Build and verify Cloudflare Pages and the standalone HTML from one content model."""
 import sys
-import shutil
+import subprocess
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
-ROOT = Path(__file__).resolve().parent
+ROOT=Path(__file__).resolve().parent
 
 def main():
-    if not __debug__:
-        raise SystemExit("Build checks require Python without -O.")
-    npm = shutil.which('npm.cmd' if os.name == 'nt' else 'npm')
-    if not npm:
-        raise SystemExit('Install Node.js with npm first.')
-    run([npm, 'run', 'build'], cwd=ROOT/'src/writer', check=True)
-    for script, *args in [
-        ('src/build.py',),
-        ('scripts/webbuild.py',),
-        ('scripts/on_demand.py', '--package'),
-        ('pages/build.py',),
-    ]:
-        run([sys.executable, '-X', 'utf8', script, *args], cwd=ROOT, check=True)
-    public = ROOT/'pages/public'
-    catalog = json.loads((ROOT/'pages/catalog.json').read_text('utf-8'))
-    for path in (public/'data').glob('algo-*.json'):
-        n = path.name.split('.')[0].split('-')[1]
-        assert all(k+n in catalog for k in 'azj'), path.name
-    assert json.loads((public/'_routes.json').read_text('utf-8'))['include'] == ['/api/*']
-    assert not any(p.suffix in ('.sql','.py','.env','.sqlite') or p.stat().st_size > 25*1024*1024
-                   for p in public.rglob('*') if p.is_file())
-    print('Pages build and editor catalog verified.')
+    if not __debug__:raise SystemExit('Build validation requires Python without -O.')
+    def run(*args):
+        subprocess.run(args,cwd=ROOT,check=True)
+    def python(script):
+        run(sys.executable,'-X','utf8',script)
+    folder=ROOT/'build'
+    folder.mkdir(exist_ok=True)
+    out=folder/'out'
+    if out.exists():
+        with TemporaryDirectory(dir=folder) as tmp:
+            out.rename(Path(tmp)/'staging')
+    python('src/content.py')
+    python('tests/compatibility.py')
+    run('node','node_modules/vue-tsc/bin/vue-tsc.js','--noEmit')
+    for mode in ['production','portable']:
+        run('node','node_modules/vite/bin/vite.js','build','--mode',mode)
+    python('pages/build.py')
 
-if __name__ == '__main__':
+if __name__=='__main__':
     main()

@@ -36,6 +36,7 @@ jobs:
       - name: Install locked dependencies
         run: |
           python -m pip install --disable-pip-version-check -r requirements.txt
+          npm ci --ignore-scripts --no-audit --no-fund
           npm --prefix src/writer ci --no-audit --no-fund --ignore-scripts
           npm --prefix pages ci --no-audit --no-fund --ignore-scripts
       - name: Build site and validate every resource
@@ -45,7 +46,7 @@ jobs:
         run: |
           python ../scripts/configure.py --local
           node node_modules/wrangler/bin/wrangler.js pages functions build --outdir ../build/functions
-      - name: Test mobile navigation, editing, search and lazy loading
+      - name: Test navigation, offline export, local D1 revisions and compatibility
         run: python scripts/smoke.py
 
       - name: Check deployment readiness

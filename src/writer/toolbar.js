@@ -1,3 +1,4 @@
+import { isURL, problem } from "../space.js";
 const paths={
  undo:'M9 5 4 10l5 5M4 10h10a6 6 0 0 1 6 6v2',redo:'M15 5l5 5-5 5m5-5H10a6 6 0 0 0-6 6v2',
  bullet:'M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1',ordered:'M10 6h11M10 12h11M10 18h11M3 5l1-1v5m-1 5q3-2 3 1l-3 4h3',

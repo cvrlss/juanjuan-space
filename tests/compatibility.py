@@ -1,0 +1,75 @@
+"""Existing bookmarks, D1 columns and content references must survive a release."""
+import json
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+
+root = Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(root/'src'))
+from build import build_bank
+
+def read(path):
+    return json.loads(path.read_bytes())
+
+class Compatibility(unittest.TestCase):
+    def test_old_keys_and_field_limits(self):
+        new=read(root/'build/catalog.json')
+        for row in read(root/'tests/legacy.json'):
+            for key in row['ids']:
+                with self.subTest(key=key):
+                    for field,limit in row['fields'].items():
+                        self.assertGreaterEqual(new[key][field],limit)
+
+    def test_insert_and_reorder(self):
+        with TemporaryDirectory() as tmp:
+            base=Path(tmp)
+            folder=base/'笔记/后端'
+            folder.mkdir(parents=True)
+            (base/'bank.json').write_text('{"0":"后端/example.md"}','utf8')
+            ids=['0-0','0-1','0-2']
+            for order in [ids,['0-2','0-9','0-0','0-1']]:
+                body=''.join(f'## 题目 {i} <!-- q:{i} -->\n\n答案 {i}\n\n' for i in order)
+                (folder/'example.md').write_text('# 测试专题\n\n'+body,'utf8')
+                docs,_=build_bank(None,base)
+                self.assertEqual([q['id'] for q in docs[0]['qs']],order)
+                for q in docs[0]['qs']:
+                    self.assertIn(q['id'],q['a'])
+
+    def test_resources(self):
+        sheet=read(root/'build/shell.json')
+        catalog=read(root/'build/catalog.json')
+        groups=read(root/'build/groups.json')
+        self.assertEqual(set(catalog),set(groups))
+        base=root/'build/out' if (root/'build/out').exists() else root/'pages/public'
+        def load(name):
+            return read(base/sheet['paths'][name])
+        search=load('search')
+        for name in set(groups.values()):
+            rows=load(name)
+            for key,row in rows.items():
+                self.assertEqual(groups[key],name)
+                self.assertIn(key,search)
+                self.assertLessEqual(set(row)-{'heading'},set(catalog[key]))
+            if name.startswith('algo-'):
+                n=name[5:]
+                self.assertTrue(rows['a'+n]['body'].strip() and rows['z'+n]['body'].strip())
+                self.assertIn('class ',rows['j'+n]['code'])
+        for i,doc in enumerate(sheet['docs']):
+            rows=load(f'bank-{i}')
+            for q in doc['qs']:
+                row=rows['q'+q['id']]
+                self.assertTrue(row['body'] and row['heading'])
+        for i,unit in enumerate(sheet['cc']['units']):
+            rows=load(f'course-{i}')
+            for section in unit['sections']:
+                key=f"s{i}-{section['uid']}"
+                for block in section['blocks']:
+                    if 'html' in block:
+                        self.assertTrue(rows[key][block['key']].strip())
+        review=load('review')
+        for q in sheet['cc']['q']:
+            self.assertTrue(review['r'+str(q['id'])]['body'].strip())
+
+if __name__=='__main__':
+    unittest.main()

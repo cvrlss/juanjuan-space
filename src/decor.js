@@ -1,3 +1,8 @@
+import { $, byId, count, esc, ico, icon, questions, s } from "./app.js";
+import { commit, findItem, hub } from "./space.js";
+import { cc, docs } from "./services/model";
+import { courseLog } from "./course.js";
+import { algoLabel, algoLog } from "./algo.js";
 function resumeLabel(){
  const id=hub.log[0]?.id;
  let label;
@@ -26,3 +31,5 @@ function toggleMotion(){
  $('.playScene').outerHTML=motionButton();$('.playScene').focus({preventScroll:true})
 }
 
+
+export { motionButton, motionOff, resumeLabel, sectionTitle, statsBar, toggleMotion };

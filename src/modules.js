@@ -1,4 +1,15 @@
-const markdown=window.markdownit({html:false,breaks:true});
+import { $, I, btn, colors, esc, favs, icon, main, modal, ok, ratio, row, s, save, toast, track, wrapTitle } from "./app.js";
+import { go, popup } from "./actions.js";
+import { feature } from "./services/feature";
+import { calendar, changeMonth, commit, dayKey, download, findItem, historyBlock, home, hub, isURL, kinds, modIcons, newId, parentOf, pathBar, pending, planView, problem, record, resumeBank, visit } from "./space.js";
+import { nav } from "./services/navigation";
+import { applyEdits } from "./editor.js";
+import { toggleMotion } from "./decor.js";
+import { markdown, waitForPart, writers } from "./services/loader";
+import { algoFavorites, algoRecord } from "./algo.js";
+import { ccMarked, courseFavorites } from "./course.js";
+import { alg } from "./services/model";
+
 const renderNote=body=>{
  const tmp=document.createElement('template');tmp.innerHTML=markdown.render(body);
  tmp.content.querySelectorAll('a').forEach(a=>{if(!isURL(a.getAttribute('href')))a.removeAttribute('href');else{a.target='_blank';a.rel='noopener noreferrer'}});
@@ -69,7 +80,7 @@ function form(title,body,submit,action,remove=''){
 function rename(){
  form('自定义首页标题',`<label>空间名称<input name="title" maxlength="18" required value="${esc(hub.title)}" autofocus></label>`,'保存',fd=>{
   const t=fd.get('title').trim();if(!t)return problem('请填写标题。');
-  if(commit(h=>h.title=t)){modal.close();if(page==='home')home();toast('首页标题已更新')}
+  if(commit(h=>h.title=t)){modal.close();if(nav.page==='home')home();toast('首页标题已更新')}
  });$('#editor input').select()
 }
 function editModule(m){
@@ -86,7 +97,9 @@ function editModule(m){
  }:null)
 }
 function editItem(item){
- window.jjWriter.rich.note(item)
+ if(waitForPart('rich','打开编辑器',()=>editItem(item)))return;
+
+ writers.rich.note(item)
 }
 function spaceAction(a,v,el){
  switch(a){
@@ -102,7 +115,7 @@ function spaceAction(a,v,el){
  case 'noteFile':{const item=findItem(v);download(item.title.replace(/[\\/:*?"<>|]/g,'_').slice(0,70)+'.md',item.body,'text/markdown');break}
  case 'itemStar':
   if(commit(h=>{const t=h.mods.flatMap(m=>m.items).find(x=>x.id===v);t.star=!t.star})){
-   if(page==='star')collection();else el.outerHTML=itemStar(findItem(v));toast(findItem(v).star?'已收藏':'已取消收藏')
+   if(nav.page==='star')collection();else el.outerHTML=itemStar(findItem(v));toast(findItem(v).star?'已收藏':'已取消收藏')
   }break;
  case 'kind':which=v;moduleView();break;
  case 'drill':
@@ -111,10 +124,10 @@ function spaceAction(a,v,el){
   turn=0;go('drill');break;
  case 'nextCard':turn++;go('drill');break;
  case 'backCard':turn--;go('drill');break;
- case 'scene':if(commit(h=>h.lake=v==='lake')){modal.close();if(page==='home')home();else toast('已更新首页插画')}break;
+ case 'scene':if(commit(h=>h.lake=v==='lake')){modal.close();if(nav.page==='home')home();else toast('已更新首页插画')}break;
  case 'motion':toggleMotion();break;
  case 'compact':if(commit(h=>h.compact=!!+v))home();break;
- case 'month':month=+v?new Date(month.getFullYear(),month.getMonth()+Number(v),1):firstMonth();calendar();break;
+ case 'month':changeMonth(v);calendar();break;
  case 'day':popup(v,historyBlock(v));break;
  case 'dropTask':if(commit(h=>h.plans=h.plans.filter(x=>x.id!==v)))planView();break;
  case 'done':if(commit(h=>{const p=h.plans.find(x=>x.id===v);p.done=!p.done}))planView();break;
@@ -124,7 +137,9 @@ function spaceAction(a,v,el){
     if(!commit(h=>{delete h.cc;delete h.edits;delete h.algo;delete h.algoView;Object.assign(h,pending.hub)}))return;
     applyEdits(hub.edits,keys)
    }
-  ready=false;s=pending.data;save();resetAlgoState();go('home');toast(ok?'已恢复备份':'当前浏览器无法保存学习进度');break
+  nav.ready=false;Object.assign(s,pending.data);save();feature.algo?.resetAlgoState();go('home');toast(ok?'已恢复备份':'当前浏览器无法保存学习进度');break
  }
 }
 
+
+export { activeMod, collection, dismiss, drillView, entryId, entryView, form, moduleCard, moduleView, openItem, openMod, renderNote, spaceAction, which };

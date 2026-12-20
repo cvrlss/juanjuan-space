@@ -1,9 +1,19 @@
+import { go, popup, remember } from "./actions.js";
+import { cc, docs, offline, originals } from "./services/model";
+import { algoLabel, algoRecord, isAlgoEdit, readChapter, registerAlgoFields } from "./algo.js";
+import { feature, waitForFeature } from "./services/feature";
+import { $, I, all, btn, byId, esc, icon, images, question, s, toast, txt } from "./app.js";
+import { hub, isURL, two } from "./space.js";
+import { editPart, waitForPart, writers } from "./services/loader";
+import { mountOutline, outline, outlineView, refreshOutline } from "./outline.js";
+import { nav } from "./services/navigation";
+
+import { allPublished, site, waitForRevision } from "./services/publish";
+import { exportEdition } from "./services/export";
+import { ccTitle } from "./course.js";
 // Each entry keeps its original content. Only changed fields reside in the personal backup.
 const bookFields=new Map(),bankImages=new Map();
-const pristineBody=['.shell','#catLogo','#vista','#modal','#toast','#load'].map(sel=>$(sel).outerHTML).join('\n');
-const bookTitle=document.title;
-const bookScript=document.currentScript;
-const sectionKey=(n,j)=>'s'+n+'-'+j;
+const sectionKey=(n,j)=>'s'+n+'-'+cc.units[n].sections[j].uid;
 function bookIndex(){
  bookFields.clear();registerAlgoFields();
  const title=(label,text,limit=300)=>({label,text,limit}),rich=(label,text)=>({label,text,rich:true}),long=(label,text)=>({label,text,review:true,long:true,limit:150000});
@@ -17,10 +27,10 @@ function bookIndex(){
    d.intro=v.body;d.text=txt(v.body)
   },()=>d.cat+' · 八股题库');
   for(const q of d.qs){
-   const base=q.h,number=q.t.match(/^\d+[.、]\s*/)?.[0]||'',label=q.t.slice(number.length);
+   const base=esc(q.t),number=q.t.match(/^\d+[.、]\s*/)?.[0]||'',label=q.t.slice(number.length);
    add('q'+q.id,'编辑题目',{title:title('题目',label,500),body:rich('答案',q.a)},v=>{
     q.t=number+v.title;
-    q.h=v.title===label?base:'<span style="color:#2058a8">'+esc(number.trim())+'</span> <span style="color:#1c304b">'+esc(v.title)+'</span>';
+    q.h=v.title===label?(q.heading||base):'<span style="color:#2058a8">'+esc(number.trim())+'</span> <span style="color:#1c304b">'+esc(v.title)+'</span>';
     q.a=v.body;q.body=txt(v.body)
    },()=>d.name+' · 第 '+(q.j+1)+' 题')
   }
@@ -30,15 +40,15 @@ function bookIndex(){
   u.sections.forEach((sec,j)=>{
    const fields={title:title('小节标题',sec.title)};
    sec.blocks.forEach((b,k)=>{
-    if(b.html!=null)fields['b'+k]=rich('正文',b.html);
-    if(b.img)fields['b'+k]={...title('图注',b.cap,800),picture:b.img};
-    if(b.demo)fields['b'+k]={demo:b.demo}
+    if(b.html!=null)fields[b.key]=rich('正文',b.html);
+    if(b.img)fields[b.key]={...title('图注',b.cap,800),picture:b.img};
+    if(b.demo)fields[b.key]={demo:b.demo}
    });
    add(sectionKey(n,j),'编辑小节',fields,v=>{
     sec.title=v.title;delete sec.body;
     sec.blocks.forEach((b,k)=>{
-     if(b.html!=null)b.html=v['b'+k];
-     if(b.img)b.cap=v['b'+k]
+     if(b.html!=null)b.html=v[b.key];
+     if(b.img)b.cap=v[b.key]
     })
    },()=>u.title+' · 第 '+(j+1)+' 节')
   })
@@ -54,11 +64,10 @@ function bookIndex(){
  })
 }
 function reviewText(q){return q.response??q.answer.slice(0,2).flatMap(t=>t.split('~')).join('\n')}
-for(const text of [...docs.map(d=>d.intro),...questions.map(q=>q.a)]){
- for(const m of text.matchAll(/<img [^>]*data-pic="(\d+)"[^>]*>/g))bankImages.set(m[1],m[0])
+function initEditor(){
+ for(const [key,tag] of Object.entries(originals))bankImages.set(key,tag)
+ bookIndex()
 }
-bookIndex();
-
 // Rebuild allowed markup in an inert tree. Do not transfer arbitrary attributes or CSS.
 const richTags=new Set('P DIV BR HR UL OL LI H1 H2 H3 H4 H5 H6 STRONG B I EM U S DEL MARK SUB SUP CODE PRE ASIDE BLOCKQUOTE A SPAN TABLE THEAD TBODY TFOOT TR TH TD'.split(' '));
 const reviewPrefix='<!--jj-rich-v1-->';
@@ -142,12 +151,13 @@ function verifyEdits(edits,ingest=false){
 }
 function revisionValues(key,edits=hub.edits){
  const values={};
- for(const [part,f] of Object.entries(bookFields.get(key).fields))if(!f.demo)values[part]=edits?.[key]?.[part]??f.text;
+ for(const [part,f] of Object.entries(bookFields.get(key).fields))if(!f.demo)values[part]=edits?.[key]?.[part]??site.published[key]?.[part]??f.text;
  return values
 }
 function applyEdits(edits,keys=Object.keys(edits||{})){
  for(const key of keys)bookFields.get(key).write(revisionValues(key,edits||{}))
 }
+/** @type {import('./services/model').Edits} */
 let edition={};
 function loadEdits(){
  edition=JSON.parse($('#edition').textContent);
@@ -157,72 +167,72 @@ function loadEdits(){
 }
 function editButton(key,text='编辑',compact=false){
  const item=bookFields.get(key),changed=!!hub.edits?.[key];
- return btn('revise',I('pen','sm')+(compact?'':'<span>'+text+'</span>'),'quiet bookEdit'+(changed?' changed':'')+(compact?' compactEdit':''),key,item.label+(changed?'，已修改':''))
+ return btn('revise',I('pen','sm')+(compact?'':'<span>'+text+'</span>'),'quiet bookEdit'+(changed?' changed':'')+(compact?' compactEdit':''),key,item.label+(changed?'，已修改':''))+(!offline&&(site.versions[key]||!site.owner)?icon('history','clock','编辑历史',key,'bookEdit historyBtn'+(site.versions[key]?'':' waiting')):'')
 }
-function editionFile(){
+async function editionFile(){
+ if(!offline)try{await allPublished()}catch{toast("未能获取网站修改，请重试");return}
  // Build from the original empty shell and the static scripts. No live page, journal or browser state.
  const data={};
- for(const key of new Set([...Object.keys(edition),...Object.keys(hub.edits||{})])){
+ const published=offline?edition:site.published
+ for(const key of new Set([...Object.keys(published),...Object.keys(hub.edits||{})])){
   if(key[0]==='z'&&algoRecord(key.slice(1)).privateSolution){
-   if(edition[key])data[key]=edition[key];
+   if(published[key])data[key]=published[key];
    continue
   }
-  data[key]={...edition[key],...hub.edits?.[key]}
+  data[key]={...published[key],...hub.edits?.[key]}
  }
- const head=document.createElement('head');
- for(const node of document.head.children){
-  if(node.matches('meta[charset],meta[name="viewport"],meta[http-equiv="Content-Security-Policy"],link[rel="icon"],title,style:not([id])'))head.append(node.cloneNode(true))
- }
- head.querySelector('title').textContent=bookTitle;
- const parts=['<!doctype html><html lang="zh-CN">',head.outerHTML,'<body>',pristineBody];
- for(const s of document.scripts){
-  if(s.id==='edition')parts.push('<script type="application/json" id="edition">',JSON.stringify(data).replaceAll('<','\\u003c'),'<\/script>');
-  else if(s===bookScript||['md-lib','rich-lib','java-lib'].includes(s.id)||/^cc-img-\d+$/.test(s.id)||/^algo-img-\d+-[di]\d+\.png$/.test(s.id))parts.push(s.outerHTML)
- }
- parts.push('</body></html>');
- const a=document.createElement('a'),url=URL.createObjectURL(new Blob(parts,{type:'text/html;charset=utf-8'}));
- a.href=url;a.download='卷卷空间-修订版-'+dayKey()+'.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)
+ try{await exportEdition(data)}catch{toast('导出未完成，请检查网络后重试')}
 }
 
-
+function ensureEditor(key,resume){
+ if(!offline&&!site.owner){toast('请先在学习设置中登录站长账号');return true}
+ const group=editPart(key)
+ const module=group.startsWith('algo-')?'algo':group.startsWith('bank-')?'bank':'course'
+ return waitForFeature(module,resume)||waitForPart(group,'打开内容',resume)||waitForRevision(key,resume)||
+        waitForPart(key.startsWith('j')?'java':'rich','打开编辑器',resume)
+}
 function editContent(key){
+ if(ensureEditor(key,()=>editContent(key)))return;
+
  const type=key.startsWith('j')?'java':'rich';
- window.jjWriter[type].edit(key)
+ writers[type].edit(key)
 }
 function introMarkup(d){
  return d.intro?`<details class="box intro" ${s.recite?'':'open'}><summary>章节导语</summary><div class="prose">${d.intro}</div></details>`:''
 }
 function sectionMarkup(section,j){
- return `<div class="sectionHeading"><h2>${esc(section.title)}</h2>${editButton(sectionKey(ccIndex,j))}</div>${section.blocks.map(b=>b.html??(b.img?ccFigure(b):ccDemo(b.demo))).join('')}`
+ return `<div class="sectionHeading"><h2>${esc(section.title)}</h2>${editButton(sectionKey(nav.ccIndex,j))}</div>${section.blocks.map(b=>b.html??(b.img?feature.course.ccFigure(b):feature.course.ccDemo(b.demo))).join('')}`
 }
 function setupBlocks(scope,step=0,levels=[]){
- scope.querySelectorAll('[data-ccimg]').forEach(el=>{el.src='data:image/png;base64,'+$('#cc-img-'+el.dataset.ccimg).textContent});
- if(scope.querySelector('#ccFlow'))ccStep(step);
+ scope.querySelectorAll('[data-ccimg]').forEach(el=>{el.src=cc.fig[el.dataset.ccimg].url});
+ if(scope.querySelector('#ccFlow'))feature.course.ccStep(step);
  const demo=scope.querySelector('#ccBudget');
  if(demo){
   demo.querySelectorAll('input').forEach((el,i)=>{if(levels[i])el.value=levels[i]});
-  demo.oninput=ccBudget;ccBudget()
+  demo.oninput=feature.course.ccBudget;feature.course.ccBudget()
  }
 }
 function refreshRevision(key){
- if(isAlgoEdit(key))return refreshAlgoEdit(key);
+ if(isAlgoEdit(key))return feature.algo.refreshAlgoEdit(key);
  const type=key[0];
  if(type==='q'){
   const q=byId[key.slice(1)],box=$('#'+key);
   box.outerHTML=question(q,!!box.querySelector('.answer'));images()
  }else if(type==='d'){
-  const d=docs[idx];$('.reader .dochead h1').textContent=d.title;$('#chapterIntro').innerHTML=introMarkup(d);
+  const d=docs[nav.idx];$('.reader .dochead h1').textContent=d.title;$('#chapterIntro').innerHTML=introMarkup(d);
   if($('.intro'))$('.intro').open=true;
+  $('.reader .dochead .historyBtn')?.remove();
   $('.reader .dochead .bookEdit').outerHTML=editButton(key,'编辑专题',true);
   document.title=d.name+' · 卷卷空间';images()
  }else if(type==='s'){
-  const j=+key.split('-')[1],el=$('#lesson'+j);
+  const j=cc.units[nav.ccIndex].sections.findIndex(s=>s.uid===+key.split('-')[1]),el=$('#lesson'+j);
+  if(!el)return;
   const step=Math.max(0,all('.ccSteps button').findIndex(b=>b.classList.contains('hot'))),levels=all('#ccBudget input').map(el=>el.value);
-  el.innerHTML=sectionMarkup(cc.units[ccIndex].sections[j],j);setupBlocks(el,step,levels)
+  el.innerHTML=sectionMarkup(cc.units[nav.ccIndex].sections[j],j);setupBlocks(el,step,levels)
  }else if(type==='u'){
-  const title=cc.units[ccIndex].title;
-  $('.ccPaper h1').innerHTML='<span>'+two(ccIndex+1)+'</span>'+esc(title);
-  $('.unitHeading .bookEdit').outerHTML=editButton(key,'编辑篇名',true);document.title=title+' · 卷卷空间'
+  const title=cc.units[nav.ccIndex].title;
+  $('.ccPaper h1').innerHTML='<span>'+two(nav.ccIndex+1)+'</span>'+esc(title);
+  document.title=title+' · 卷卷空间'
  }
  if(outline){
   const y=scrollY,pin=outline.pin;
@@ -244,16 +254,22 @@ function showEdits(){
  popup('已修改的内容',`<p class="fine spaced">点击一项继续编辑。</p><div class="results">${rows.join('')}</div>`)
 }
 function openReview(id){
- ccReview('all');
+ if(waitForFeature('course',()=>openReview(id))||waitForPart('review','复习题',()=>openReview(id)))return;
+
+ feature.course.ccReview('all');
  const search=$('.ccFind');search.value='Q'+two(id);search.oninput();
  const row=$('#ccQs [data-v="r'+id+'"]')?.closest('details');if(row)row.open=true
 }
 function reopenEdit(key){
- if(isAlgoEdit(key)){openAlgo(+key.slice(1),key[0]==='z'?'solve':key[0]==='j'?'code':'desc','external');editContent(key);return}
+ if(ensureEditor(key,()=>reopenEdit(key)))return;
+
+ if(isAlgoEdit(key)){feature.algo.openAlgo(+key.slice(1),key[0]==='z'?'solve':key[0]==='j'?'code':'desc','external');editContent(key);return}
  const [i,j]=key.slice(1).split('-').map(Number);
  if(key[0]==='r')openReview(i);
- else if(key[0]==='s'||key[0]==='u')readCourse(i,j??0);
+ else if(key[0]==='s'||key[0]==='u')readChapter(i,j==null?0:cc.units[i].sections.findIndex(s=>s.uid===j));
  else go('doc',i,key[0]==='q'?key.slice(1):'');
  editContent(key)
 }
 
+
+export { applyEdits, bookFields, bookIndex, cleanRich, editButton, editContent, editCountButton, edition, editionFile, initEditor, introMarkup, loadEdits, openReview, refreshRevision, reopenEdit, reviewHTML, reviewPrefix, reviewText, revisionValues, sectionKey, sectionMarkup, setupBlocks, showEdits, verifyEdits };

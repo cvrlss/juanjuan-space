@@ -1,75 +1,116 @@
-import re,json,gzip,hashlib,sys
+"""Assemble both editions from data, Vite assets and a named HTML template."""
+import base64
+import hashlib
+import gzip
+import json
+import re
+import shutil
 from pathlib import Path
-from zipfile import ZipFile
-root=Path(__file__).resolve().parent
-out=root/'public'
-out.mkdir(exist_ok=True)
-# Keep obsolete hashed assets away from the next upload without deleting earlier builds.
-if (out/'data').is_dir():
-    with ZipFile(root.parent/'build'/'juanjuan-pages-lazy.zip') as z:
-        for old in (out/'data').glob('*'):
-            if old.relative_to(out).as_posix() not in z.namelist() and re.fullmatch(r'[\w-]+\.[0-9a-f]{14}\.[a-z]+',old.name):
-                (root/'.retired').mkdir(exist_ok=True)
-                old.replace(root/'.retired'/old.name)
-with ZipFile(root.parent/'build'/'juanjuan-pages-lazy.zip') as z:
-    html=z.read('index.html').decode()
-    assert 'go(firstView)' in html and '/*DOCS*/' not in html
-    catalog={}
-    for f in z.namelist():
-        if f=='index.html':continue
-        assert re.fullmatch(r'(?:media|data)/[\w.-]+',f)
-        if not (out/f).is_file():z.extract(f,out)
-        assert hashlib.sha256((out/f).read_bytes()).hexdigest()[:14] in f
-        if f.endswith('.json') and not f.startswith('data/search.'):
-            for key,values in json.loads(z.read(f)).items():
-                fields={}
-                if key[0] in 'dqsar':fields['title']={'d':100,'q':500,'s':300,'a':150,'r':300}[key[0]]
-                if key.startswith('s'):catalog['u'+key[1:].split('-')[0]]={'title':80}
-                for part in values:
-                    if part!='heading':fields[part]=260000 if key.startswith('z') else 150000
-                catalog[key]=fields
-    for i,u in enumerate(json.JSONDecoder().raw_decode(html.split(',cc=',1)[1])[0]['units']):
-        for j,sec in enumerate(u['sections']):
-            for k,b in enumerate(sec['blocks']):
-                if 'img' in b:catalog[f's{i}-{j}']['b'+str(k)]=800
-    assert len(catalog)==862,len(catalog)
-    (root/'catalog.json').write_text(json.dumps(catalog),'utf8')
-    listing=set(z.namelist())|{'_headers','_routes.json'}
-def change(a,b):
-    global html
-    assert html.count(a)==1,(a,html.count(a))
-    html=html.replace(a,b)
-change('edits?.[key]?.[part]??f.text','edits?.[key]?.[part]??window.jjSite?.published[key]?.[part]??f.text')
-change("popup('学习设置',`","popup('学习设置',`${accountLine()}")
-change("case 'settings':settings();break;", """case 'login':accountForm();break;
- case 'logout':siteLogout();break;
- case 'password':accountForm(true);break;
- case 'settings':settings();break;""")
-change('内容修改、自建模块、笔记和进度保存在当前浏览器。修改只对当前浏览器生效，不会同步到其他设备。','站长保存的题库修改对所有人可见。自建模块、笔记、草稿和学习进度仅保存在当前浏览器。')
-change("function editContent(key){","function editContent(key){\n if(!site.owner){toast('请先在学习设置中登录站长账号');return}")
-change("function reopenEdit(key){","function reopenEdit(key){\n if(!site.owner){toast('请先在学习设置中登录站长账号');return}")
-change('loadEdits();go(firstView);clearTimeout(slowBoot);bootPanel.remove();',(root/'account.js').read_text('utf8')+"""
-loadEdits();go(firstView);clearTimeout(slowBoot);bootPanel.remove();
-requestAnimationFrame(()=>setTimeout(startLibrary,0));""")
-change('<style>/* LC100-',"""<style>
-html:not(.canEdit) .bookEdit{display:none!important}
-#editor.accountForm input{display:block;width:100%;margin:8px 0 16px;padding:12px;font:inherit;font-size:16px;background:var(--inset);border-radius:10px;color:var(--txt);border:1px solid var(--line)}
-#accountLine .row{gap:8px}
-</style><style>/* LC100-""")
-change("if(available.has('course-'+n)||Object.hasOwn(hub.edits?.[key]||{},'b'+k))", "if(available.has('course-'+n)||Object.hasOwn(hub.edits?.[key]||{},'b'+k)||Object.hasOwn(site.published[key]||{},'b'+k))")
-change("else hydrate(payload)","else {hydrate(payload);startLibrary()}")
-change("\n  if(page==='home'){if(items.some(([, ,v])=>v.title))home()}","""
-  if(page==='home'){if(items.some(([, ,v])=>v.title))home()}
-  else if(page==='algoTask') {
-   for(const id of ['a','z','j'].map(prefix=>prefix+algoCurrent))if(changes[id])refreshRevision(id)
-  }else if(page==='doc'||page==='chapter'){
-   for(const id of Object.keys(changes)){
-    if(page==='doc'&&(id==='d'+idx||id.startsWith('q'+idx+'-')&&document.getElementById(id))||
-       page==='chapter'&&(id==='u'+ccIndex||id.startsWith('s'+ccIndex+'-')))refreshRevision(id)
-   }
-  }""")
-(out/'index.html').write_bytes(html.encode())
-(out/'_routes.json').write_text('{"version":1,"include":["/api/*"],"exclude":[]}',encoding='utf8')
-(out/'_headers').write_text('/*\n  X-Content-Type-Options: nosniff\n  X-Frame-Options: DENY\n  Referrer-Policy: strict-origin-when-cross-origin\n/data/*\n  Cache-Control: public, max-age=31536000, immutable\n/media/*\n  Cache-Control: public, max-age=31536000, immutable\n',encoding='utf8')
-assert {f.relative_to(out).as_posix() for f in out.rglob('*') if f.is_file()}==listing,'Unexpected or stale release files'
-print('Built',len(html.encode()),len(gzip.compress(html.encode())),hashlib.sha256(html.encode()).hexdigest()[:12])
+from string import Template
+from tempfile import TemporaryDirectory
+
+pages = Path(__file__).resolve().parent
+root = pages.parent
+src = root/'src'
+build = root/'build'
+web = build/'web'
+portable = build/'portable'
+out = build/'out'
+
+def read(path):
+    return path.read_text('utf8')
+
+def encode(value):
+    return json.dumps(value,ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c')
+
+def as_url(raw,ext):
+    return 'data:image/'+ext+';base64,'+base64.b64encode(raw).decode()
+
+def shell(assets, data, styles=''):
+    return Template(read(src/'index.html')).substitute(
+        favicon=as_url((src/'cat.svg').read_bytes(),'svg+xml'),logo=read(src/'cat.svg'),
+        scene=read(src/'breeze.svg'),boot=read(root/'scripts/boot.html')+styles,assets=assets,data=data)
+
+def tag(name, value):
+    return '<script type="application/json" id="'+name+'">'+encode(value)+'</script>'
+
+def offline_edition(sheet, media):
+    # Actively enumerate what is allowed into an exported copy.
+    js=read(portable/'app.js')
+    css,=portable.glob('*.css')
+    parts={k:json.loads(read(out/path)) for k,path in sheet['paths'].items() if path.endswith('.json')}
+    fields={'catalog':encode(sheet),'parts':encode(parts),'markdown':read(src/'markdown-it.min.js'),
+            'css':read(css),'bundle':js,'edition':'{}','media':'{}'}
+    start,end=shell('<!--STYLE-->','<!--PAYLOAD-->').split('<!--PAYLOAD-->')
+    head,body=start.split('<!--STYLE-->')
+    template=[head+'<style id="css">',{'id':'css'},'</style>'+body]
+    for key in ['catalog','parts','media','edition','source-shell','markdown','bundle']:
+        kind='' if key in ('markdown','bundle') else ' type="application/json"'
+        template.extend([f'<script id="{key}"{kind}>',{'id':key},'</script>'])
+    template.append(tag('licenses',read(out/'licenses.txt'))+end)
+    fields['source-shell']=encode(template)
+    for name,field in fields.items():
+        assert '</script' not in field.lower(), name
+    raw=encode({'template':template,'fields':fields,'paths':list(media)}).encode()
+    url='data/portable.'+hashlib.sha256(raw).hexdigest()[:14]+'.txt'
+    (out/url).write_bytes(raw)
+    with (src/'卷卷空间.html').open('w',encoding='utf8',newline='\n') as target:
+        for part in template:
+            if isinstance(part,str):target.write(part)
+            elif part['id']=='media':
+                target.write('{')
+                for i,(name,ext) in enumerate(media.items()):
+                    if i:target.write(',')
+                    target.write(encode(name)+':'+encode(as_url((out/name).read_bytes(),ext)))
+                target.write('}')
+            else:target.write(fields[part['id']])
+    return url
+
+def online(sheet):
+    manifest=json.loads(read(web/'.vite/manifest.json'))
+    entry=manifest['src/entry.ts']
+    for chunk in manifest.values():
+        assert (web/chunk['file']).is_file(),chunk['file']
+    for file in (web/'assets').glob('*'):
+        assert file.is_file()
+    shutil.copytree(web/'assets',out/'assets',dirs_exist_ok=True)
+    tags=[f'<link rel="preload" href="{path}" as="style">' for path in entry.get('css',[])]
+    styles=''.join(f'<link rel="stylesheet" href="{path}">' for path in entry.get('css',[]))
+    for key in entry.get('imports',[]):
+        tags.append(f'<link rel="modulepreload" href="{manifest[key]["file"]}">')
+    tags.append(f'<script type="module" src="{entry["file"]}"></script>')
+    data=tag('catalog',sheet)+tag('edition',{})
+    page=shell('\n'.join(tags),data,styles).encode()
+    (out/'index.html').write_bytes(page)
+    (out/'_routes.json').write_bytes(b'{"version":1,"include":["/api/*"],"exclude":[]}')
+    (out/'_headers').write_bytes((pages/'headers.txt').read_bytes())
+    for file in out.rglob('*'):
+        if not file.is_file():continue
+        assert file.stat().st_size < 25*1024*1024 and file.suffix not in {'.sql','.db','.env','.py'}
+        if file.parent.name in ['media','data']:
+            assert hashlib.sha256(file.read_bytes()).hexdigest()[:14] in file.name
+    critical=[out/path for path in entry.get('css',[])]+[out/entry['file']]
+    critical.extend(out/manifest[key]['file'] for key in entry.get('imports',[]))
+    print('HTML, gzip, critical gzip with CSS + JS:',len(page),len(gzip.compress(page)),
+          len(gzip.compress(page))+sum(len(gzip.compress(x.read_bytes())) for x in critical))
+
+def assemble():
+    sheet,media,catalog,groups=[json.loads(read(build/(name+'.json'))) for name in ['shell','media','catalog','groups']]
+    assert set(catalog)==set(groups)
+    assert all(name in sheet['paths'] for name in groups.values())
+    licenses=[read(portable/'licenses.md'),read(src/'LICENSE'),read(src/'Hot100/LICENSE-LC100-ACM.txt')]
+    (out/'licenses.txt').write_bytes(('\n\n'.join(licenses)+'\n').encode())
+    sheet['paths']['portable']=offline_edition(sheet,media)
+    online(sheet)
+    for name in ['catalog.json','groups.json']:shutil.copyfile(build/name,pages/name)
+    # Publish from a fresh output tree. Never ship stale files or local Wrangler state.
+    public=pages/'public'
+    with TemporaryDirectory(dir=build) as temp:
+        if public.exists():public.rename(Path(temp)/'previous')
+        try:out.rename(public)
+        except Exception:
+            if (Path(temp)/'previous').exists():(Path(temp)/'previous').rename(public)
+            raise
+    print('Ready:',len(catalog),'editable keys and',len(sheet['paths']),'lazy assets')
+
+if __name__=='__main__':assemble()

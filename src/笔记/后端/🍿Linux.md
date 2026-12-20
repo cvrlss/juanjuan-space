@@ -2,7 +2,7 @@
 
 以下5题足够了，事实上我面试这么多次，只被问过第一第二题。。这个章节确实没啥好考的，除了问你点命令还能问你啥？
 
-## <span style="color:#2058a8">1.</span> <span style="color:#1c304b">linux常用命令</span>
+## <span style="color:#2058a8">1.</span> <span style="color:#1c304b">linux常用命令</span> <!-- q:25-0 -->
 
 :::color2
 
@@ -12,7 +12,7 @@
 
 :::
 
-## <span style="color:#2058a8">2.</span> <span style="color:#1c304b">如何创建、删除、重命名文件和目录？请写出对应命令</span>
+## <span style="color:#2058a8">2.</span> <span style="color:#1c304b">如何创建、删除、重命名文件和目录？请写出对应命令</span> <!-- q:25-1 -->
 
 :::color2
 
@@ -24,7 +24,7 @@
 
 :::
 
-## <span style="color:#2058a8">3.</span> <span style="color:#1c304b">如何查找并杀死一个进程</span>
+## <span style="color:#2058a8">3.</span> <span style="color:#1c304b">如何查找并杀死一个进程</span> <!-- q:25-2 -->
 
 查找进程常用 ps、pgrep、pidof 或 top，杀死进程用 kill 命令。
 
@@ -42,7 +42,7 @@
 
 :::
 
-## <span style="color:#2058a8">4.</span> <span style="color:#1c304b">如何查看系统的CPU、内存和磁盘使用情况</span>
+## <span style="color:#2058a8">4.</span> <span style="color:#1c304b">如何查看系统的CPU、内存和磁盘使用情况</span> <!-- q:25-3 -->
 
 :::color2
 
@@ -59,7 +59,7 @@
 
 :::
 
-## <span style="color:#2058a8">5.</span> <span style="color:#1c304b">什么是软链接和硬链接？它们有什么区别？</span>
+## <span style="color:#2058a8">5.</span> <span style="color:#1c304b">什么是软链接和硬链接？它们有什么区别？</span> <!-- q:25-4 -->
 
 :::color2
 

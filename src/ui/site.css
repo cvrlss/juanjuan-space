@@ -1,0 +1,15 @@
+html:not(.canEdit) .bookEdit{display:none!important}
+#editor.accountForm input{display:block;width:100%;margin:8px 0 16px;padding:12px;font:inherit;font-size:16px;background:var(--inset);border-radius:10px;color:var(--txt);border:1px solid var(--line)}
+#accountLine .row{gap:8px}
+#partLoad{width:min(360px,90vw);padding:24px;border-radius:22px}
+#partLoad p{margin:12px 0 18px}
+#partLoad .row{justify-content:flex-end}
+#partLoad::backdrop{background:#11182c55}
+#partLoad button[hidden]{display:none}
+.skeleton i{display:block;background:var(--track,#e8e3fa);height:10px;border-radius:5px;margin-block:12px;animation:jj-skeleton 1.15s ease-in-out infinite alternate}
+.skeleton i:nth-child(2){width:87%;animation-delay:.12s}
+.skeleton i:nth-child(3){width:63%;animation-delay:.24s}
+@keyframes jj-skeleton{to{opacity:.35}}
+@media(prefers-reduced-motion:reduce){.skeleton i{animation:none}}
+.historyBtn.waiting{display:none}
+.historyBtn{color:var(--muted);display:inline-flex;flex:none}

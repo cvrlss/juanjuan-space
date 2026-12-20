@@ -4,7 +4,7 @@
 
 :::color2
 
-## <span style="color:#2058a8">1.</span> <span style="color:#1c304b">实现行号功能，给用户表按年龄倒序生成连续行号，用窗口函数实现</span>
+## <span style="color:#2058a8">1.</span> <span style="color:#1c304b">实现行号功能，给用户表按年龄倒序生成连续行号，用窗口函数实现</span> <!-- q:15-0 -->
 
 :::
 
@@ -18,7 +18,7 @@ FROM t_user;
 
 :::color2
 
-## <span style="color:#2058a8">2.</span> <span style="color:#1c304b">有一个用户登录表user_login(uid,login_date)，写一个sql语句查出每个用户的最大连续登录天数</span>
+## <span style="color:#2058a8">2.</span> <span style="color:#1c304b">有一个用户登录表user_login(uid,login_date)，写一个sql语句查出每个用户的最大连续登录天数</span> <!-- q:15-1 -->
 
 :::
 
@@ -37,7 +37,7 @@ GROUP BY uid;
 
 :::color2
 
-## <span style="color:#2058a8">3.</span> <span style="color:#1c304b">一个user表，查询age为20~30，status=1的用户，按创建时间倒序，分页第一页每页10条</span>
+## <span style="color:#2058a8">3.</span> <span style="color:#1c304b">一个user表，查询age为20~30，status=1的用户，按创建时间倒序，分页第一页每页10条</span> <!-- q:15-2 -->
 
 :::
 
@@ -51,7 +51,7 @@ LIMIT 0,10;
 
 :::color2
 
-## <span style="color:#2058a8">4.</span> <span style="color:#1c304b">有三个表，员工表emp(id, name, dept_id, salary, entry_time)，部门表dept(id, dept_name, parent_id)，订单表order(id, user_id, order_no, amount, create_time, status)，要查询每个部门的平均工资、最高工资、人数，平均工资保留2位小数</span>
+## <span style="color:#2058a8">4.</span> <span style="color:#1c304b">有三个表，员工表emp(id, name, dept_id, salary, entry_time)，部门表dept(id, dept_name, parent_id)，订单表order(id, user_id, order_no, amount, create_time, status)，要查询每个部门的平均工资、最高工资、人数，平均工资保留2位小数</span> <!-- q:15-3 -->
 
 :::
 
@@ -72,7 +72,7 @@ ORDER BY avg_salary DESC;
 
 :::color2
 
-## <span style="color:#2058a8">5.</span> <span style="color:#1c304b">还是这三个表，你继续查询一下2025 年下单金额大于 1000 的用户，附带订单总数、总消费金额</span>
+## <span style="color:#2058a8">5.</span> <span style="color:#1c304b">还是这三个表，你继续查询一下2025 年下单金额大于 1000 的用户，附带订单总数、总消费金额</span> <!-- q:15-4 -->
 
 :::
 
@@ -92,7 +92,7 @@ HAVING SUM(o.amount) > 1000;
 
 :::warning
 
-## <span style="color:#2058a8">6.</span> <span style="color:#1c304b">用sql语句模拟一下死锁，写出两条互相等待行锁的事务 SQL</span>
+## <span style="color:#2058a8">6.</span> <span style="color:#1c304b">用sql语句模拟一下死锁，写出两条互相等待行锁的事务 SQL</span> <!-- q:15-5 -->
 
 :::
 
@@ -114,7 +114,7 @@ UPDATE account SET balance=balance+10 WHERE id=1;
 
 :::color2
 
-## <span style="color:#2058a8">7.</span> <span style="color:#1c304b">假设一个库存扣减场景，实现事务中查询id=100的商品并加排他锁</span>
+## <span style="color:#2058a8">7.</span> <span style="color:#1c304b">假设一个库存扣减场景，实现事务中查询id=100的商品并加排他锁</span> <!-- q:15-6 -->
 
 :::
 
@@ -128,7 +128,7 @@ COMMIT;
 
 :::warning
 
-## <span style="color:#2058a8">8.</span> <span style="color:#1c304b">编写一个转账事务，A扣100元B加100元，要有异常回滚逻辑</span>
+## <span style="color:#2058a8">8.</span> <span style="color:#1c304b">编写一个转账事务，A扣100元B加100元，要有异常回滚逻辑</span> <!-- q:15-7 -->
 
 :::
 
@@ -144,7 +144,7 @@ COMMIT;
 
 :::color2
 
-## <span style="color:#2058a8">9.</span> <span style="color:#1c304b">sql语句‘SELECT id,username FROM t_user WHERE phone=?’，创建覆盖索引，避免回表</span>
+## <span style="color:#2058a8">9.</span> <span style="color:#1c304b">sql语句‘SELECT id,username FROM t_user WHERE phone=?’，创建覆盖索引，避免回表</span> <!-- q:15-8 -->
 
 :::
 

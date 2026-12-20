@@ -2,7 +2,7 @@
 
 用来搭agent的开发框架想必大家都耳熟能详了，LangChain、Langgraph、LlamaIndex、AutoGen等。这个部分面试的时候一般是问你简历上的agent项目有用到的相关框架。比如说你项目用Langgraph，那才可能问你相关八股
 
-## <span style="color:#2058a8">1.</span> <span style="color:#1c304b">什么情况下应该使用 LangChain、LangGraph，什么情况下应该自研 Agent 框架？</span>
+## <span style="color:#2058a8">1.</span> <span style="color:#1c304b">什么情况下应该使用 LangChain、LangGraph，什么情况下应该自研 Agent 框架？</span> <!-- q:0-0 -->
 
 :::info
 
@@ -14,7 +14,7 @@
 
 :::
 
-## <span style="color:#2058a8">2.</span> <span style="color:#1c304b">LangGraph 为什么采用状态图而不是链式</span>
+## <span style="color:#2058a8">2.</span> <span style="color:#1c304b">LangGraph 为什么采用状态图而不是链式</span> <!-- q:0-1 -->
 
 :::info
 
@@ -25,7 +25,7 @@
 
 :::
 
-## <span style="color:#2058a8">3.</span> <span style="color:#1c304b">如何在 LangGraph 中实现条件分支、循环、并行执行和动态路由？</span>
+## <span style="color:#2058a8">3.</span> <span style="color:#1c304b">如何在 LangGraph 中实现条件分支、循环、并行执行和动态路由？</span> <!-- q:0-2 -->
 
 条件分支：根据 State 中的标识字段（如 need_tool、risk_level），函数返回不同节点名称，路由到不同路径。
 
@@ -59,7 +59,7 @@ graph.add_conditional_edges("judge_risk", route_by_risk, ["human_review", "llm_a
 1. 运行时根据用户问题、State 内容，动态决定要启用哪些工具节点
 2. 支持动态选择子图：比如法律问题走法律子图，医疗走医疗子图。 进阶：路由函数动态拼接节点名称，甚至动态构造子图，适配任意业务分类。
 
-## <span style="color:#2058a8">4.</span> <span style="color:#1c304b">LangGraph 的 Checkpoint、Store 和 Thread 分别解决什么问题？</span>
+## <span style="color:#2058a8">4.</span> <span style="color:#1c304b">LangGraph 的 Checkpoint、Store 和 Thread 分别解决什么问题？</span> <!-- q:0-3 -->
 
 Thread = 单次任务会话。Checkpoint = 本次任务每一步的状态快照。Store = 全应用全局长期公共存储。
 
@@ -85,7 +85,7 @@ Store（长期全局存储，区别于临时 Checkpoint）
 - Store：全局 KV 存储，跨 Thread 共享数据，存放长期静态信息用户档案、知识库常量、配置、用户偏好、长期记忆
 - 典型用法：所有会话共用 Store 读取用户基础信息，不用每个 Thread 重复存储。支持命名空间隔离，区分不同用户的长期资料。
 
-## <span style="color:#2058a8">5.</span> <span style="color:#1c304b">如何实现 Agent 的中断恢复、人工审批和断点续跑？</span>
+## <span style="color:#2058a8">5.</span> <span style="color:#1c304b">如何实现 Agent 的中断恢复、人工审批和断点续跑？</span> <!-- q:0-4 -->
 
 <span style="color:#2058a8">断点续跑 &amp; 中断恢复（依托 Checkpoint）</span>
 
@@ -106,7 +106,7 @@ Store（长期全局存储，区别于临时 Checkpoint）
 
 :::
 
-## <span style="color:#2058a8">6.</span> <span style="color:#1c304b">如何对 Agent 的执行链路进行日志记录、评测？</span>
+## <span style="color:#2058a8">6.</span> <span style="color:#1c304b">如何对 Agent 的执行链路进行日志记录、评测？</span> <!-- q:0-5 -->
 
 日志分层记录
 

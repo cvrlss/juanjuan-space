@@ -1,3 +1,15 @@
+import { go, popup } from "./actions.js";
+import { $, I, KEY, OLD, btn, byId, colors, count, empty, esc, favs, ico, icon, main, questions, ratio, revisit, s, toast, valid, wrapTitle } from "./app.js";
+import { cc, docs, offline } from "./services/model";
+import { cleanRich, editCountButton, verifyEdits } from "./editor.js";
+import { accountLine } from "./account.js";
+import { openItem } from "./modules.js";
+import { algoBy, algoLabel, algoLog, openAlgorithm, readChapter, validateAlgo } from "./algo.js";
+import { checkCourse, courseLog } from "./course.js";
+import { motionButton, motionOff, resumeLabel, sectionTitle } from "./decor.js";
+import { bindKit, studioHero } from "./studio.js";
+import { mountView } from "./ui/mount";
+import { nav } from "./services/navigation";
 // Workspace data is separate from the original question bank.
 Object.assign(ico,{
   plus:'M5 12h14M12 5v14',pen:'M4 16L16 4q2-2 4 0t0 4L8 20l-5 1zM14 6l4 4',
@@ -10,11 +22,13 @@ Object.assign(ico,{
 });
 const HUB='zhizhan.space.v1',modIcons=['book','code','spark','chat','pen','coffee','music','map','bolt','flag','chip','layers'];
 const kinds={note:['笔记','pen'],card:['问答卡','cards'],link:['链接','link']};
-const newId=()=>crypto.randomUUID();
+const newId=()=>crypto.randomUUID?.()||'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,k=>(+k^(crypto.getRandomValues(new Uint8Array(1))[0]&15>>+k/4)).toString(16));
 const two=n=>String(n).padStart(2,'0');
 const dayKey=(d=new Date())=>d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate());
 function firstMonth(){const d=new Date();return new Date(d.getFullYear(),d.getMonth(),1)}
-let month=firstMonth(),hub={title:'卷卷空间',mods:[],log:[],plans:[],compact:false};
+let month=firstMonth()
+/** @type {import('./services/model').Workspace} */
+let hub={title:'卷卷空间',mods:[],log:[],plans:[],compact:false};
 const isURL=v=>{try{return ['https:','http:'].includes(new URL(v).protocol)}catch{return false}};
 const findItem=id=>hub.mods.flatMap(m=>m.items).find(x=>x.id===id);
 const parentOf=id=>hub.mods.find(m=>m.items.some(x=>x.id===id));
@@ -43,7 +57,7 @@ function checkSpace(data,ingest=false){
  check([data.mods,data.plans,data.log].every(Array.isArray));return data
 }
 let storeReady=true,rawHub='';
-try{rawHub=localStorage.getItem(HUB)||'';if(rawHub)hub=checkSpace(JSON.parse(rawHub),true)}catch{storeReady=false}
+function initHub(){try{rawHub=localStorage.getItem(HUB)||'';if(rawHub)hub=checkSpace(JSON.parse(rawHub),true)}catch{storeReady=false}}
 function problem(msg){
  const p=$('#feedback');if(p){p.textContent=msg;p.hidden=false}else toast(msg)
 }
@@ -59,16 +73,11 @@ function record(id){
  if(hub.log[0]?.id===id&&Date.now()-hub.log[0].time<30000)return;
  commit(h=>{h.log=h.log.filter(l=>l.id!==id||dayKey(new Date(l.time))!==dayKey());h.log.unshift({id,time:Date.now()})})
 }
-function topbar(){
- const links=[['home','首页','house'],['star','收藏','star'],['journal','足迹','clock']];
- $('#top').innerHTML=`<div class="toprow">
- ${btn('home','<span class="mark">'+$('#catLogo').innerHTML+'</span><b>卷卷空间</b>','brand','','卷卷空间首页')}
- <span class="divider"></span>
- <nav class="primarynav" aria-label="主要导航">${links.map(([k,t,i])=>btn('go',I(i,'sm')+'<span>'+t+'</span>',(page===k?'on':''),k,pages[k])).join('')}</nav>
- <div class="navTools">${btn('search',I('search')+'<span>搜索</span><kbd>Ctrl K</kbd>','search','','全局搜索')}${icon('theme',s.dark?'sun':'moon',s.dark?'浅色模式':'深色模式')}${icon('settings','settings','学习设置')}</div></div>`
-}
+import Header from './ui/Header.vue'
+import Home from './ui/Home.vue'
+function topbar(){mountView(Header,{page:nav.page,dark:s.dark},$('#top'))}
 function bankBar(){
- return `<div class="bankbar spread"><div class="row">${btn('home',I('left','sm')+'首页','quiet')}${I('right','sm muted')}${btn('go','八股题库','quiet '+(page==='bank'?'blue':''),'bank')}</div><div class="tools">${btn('go',I('star','sm')+'题目收藏 '+favs().length,'quiet','star')}${btn('go',I('clock','sm')+'待复习 '+revisit().length,'quiet '+(page==='clock'?'blue':''),'clock')}${btn('go',I('stats','sm')+'学习进度','quiet '+(page==='stats'?'blue':''),'stats')}</div></div>`
+ return `<div class="bankbar spread"><div class="row">${btn('home',I('left','sm')+'首页','quiet')}${I('right','sm muted')}${btn('go','八股题库','quiet '+(nav.page==='bank'?'blue':''),'bank')}</div><div class="tools">${btn('go',I('star','sm')+'题目收藏 '+favs().length,'quiet','star')}${btn('go',I('clock','sm')+'待复习 '+revisit().length,'quiet '+(nav.page==='clock'?'blue':''),'clock')}${btn('go',I('stats','sm')+'学习进度','quiet '+(nav.page==='stats'?'blue':''),'stats')}</div></div>`
 }
 function updateBar(){if($('.bankbar'))$('.bankbar').outerHTML=bankBar()}
 function pathBar(name,id){
@@ -81,20 +90,10 @@ function home(){
  <div class="welcomeText"><div class="row date">${I('cal','sm')} ${t}<span>星期${'日一二三四五六'[now.getDay()]}</span></div>
  <div class="row welcomeTitle${hub.title.length>6?' long':''}"><h1>${esc(hub.title)}</h1>${icon('rename','pen','自定义首页标题')}</div>
  <div class="row resume">${btn('resume',(resume?'继续学习':'开始学习')+I('arr'),'primary')}${resumeLabel()}</div></div></section>`;
- main.innerHTML=`${hub.lake?lake:studioHero(now,t,resume)}
- ${!ok||!storeReady?'<p class="warn">当前浏览器无法使用本地存储，请在普通浏览器中打开此文件。</p>':''}
- <div class="studyShelf">
- <div class="spread sectionhead">${sectionTitle('学习模块','modules')}<div class="grow"></div>${btn('newMod',I('plus','sm')+'新建模块','outline newMod')}<div class="switch">${btn('compact',I('home'),!hub.compact?'on':'','0','卡片视图')}${btn('compact',I('list'),hub.compact?'on':'','1','列表视图')}</div></div>
- <section class="modules ${hub.compact?'bars':''}">
- ${btn('go',`${printArt("bank")}<span class="pill">面试备考</span><h3>八股题库</h3><small>${docs.length} 个专题 · ${questions.length} 道题</small><div class="meter row">${track(progress)}<span>已掌握 ${progress}%</span></div>`,'modulecard builtin','bank')}
- ${courseCard()}${algoCard()}${hub.mods.map(moduleCard).join('')}
- 
- </section>
- </div>
- <div class="dashboard"><div class="leftcol"><section class="panel" id="plan"></section>${recentShelf()}
- </div><section class="panel calendar" id="calendar"></section></div>`;
+ mountView(Home,{hero:hub.lake?lake:studioHero(now,t,resume),progress})
  calendar();planView();bindKit()
 }
+function changeMonth(v){month=+v?new Date(month.getFullYear(),month.getMonth()+Number(v),1):firstMonth()}
 function planTitle(p){
  if(algoLog(p.read))return '练习 '+algoLabel(+p.read.slice(4));
  if(!courseLog(p.read))return p.title;
@@ -148,17 +147,17 @@ function resumeBank(){
  else go('bank')
 }
 function visit(id){
- if(algoLog(id))return openAlgo(+id.slice(4),'desc','resume');
- if(courseLog(id))return readCourse(+id.slice(3));
+ if(algoLog(id))return openAlgorithm(+id.slice(4),'desc','resume');
+ if(courseLog(id))return readChapter(+id.slice(3));
  if(/^d\d+$/.test(id)){const i=+id.slice(1);if(byId[s.last]?.i===i)resumeBank();else go('doc',i)}
  else if(id?.startsWith('q')){const q=byId[id.slice(1)];go('doc',q.i,q.id)}
  else if(findItem(id))openItem(id);else resumeBank()
 }
 function settings(){
- popup('学习设置',`<div class="spread spaced"><span>首页标题</span>${btn('rename',esc(hub.title)+I('pen','sm'),'quiet')}</div><div class="spread spaced">正文字号<div class="row">${btn('size','−','outline','-1')}<b id="size">${s.size}px</b>${btn('size','+','outline','1')}</div></div><div class="spread spaced">外观${btn('theme',I(s.dark?'sun':'moon')+(s.dark?'切换浅色':'切换深色'),'outline')}</div>
+ popup('学习设置',`${accountLine()}<div class="spread spaced"><span>首页标题</span>${btn('rename',esc(hub.title)+I('pen','sm'),'quiet')}</div><div class="spread spaced">正文字号<div class="row">${btn('size','−','outline','-1')}<b id="size">${s.size}px</b>${btn('size','+','outline','1')}</div></div><div class="spread spaced">外观${btn('theme',I(s.dark?'sun':'moon')+(s.dark?'切换浅色':'切换深色'),'outline')}</div>
  <div class="spread spaced"><span>首页插画</span><div class="switch">${btn('scene','毛绒卷卷',hub.lake?'':'on','cat')}${btn('scene','湖畔书房',hub.lake?'on':'','lake')}</div></div>
  <div class="revShare"><div class="spread">${editCountButton()}${btn('edition',I('save','sm')+'导出修订版网页','outline')}</div><p class="fine">修订版包含题目、题解和代码等修改。自建模块、私人笔记、合并了旧版个人记录的题解修改和学习进度仅保存在个人备份中。</p></div>
- <h3>本地数据</h3><p class="fine spaced">内容修改、自建模块、笔记和进度保存在当前浏览器。移动文件、换浏览器或清理数据前，请先备份。支持导入旧版八股学习进度。</p><div class="row wrap">${btn('backup',I('save')+'导出备份','outline')}${btn('restore',I('upload')+'恢复备份','outline')}</div><p class="fine spaced">Ctrl K 搜索　·　Esc 关闭弹窗　·　抽题时用空格查看答案，方向键切题。</p>`)
+ <h3>本地数据</h3><p class="fine spaced">${offline?'内容修改保存在此浏览器。':'站长保存的内容对所有访客可见。'}私人笔记、进度和草稿仅保存在此浏览器，请定期备份。支持导入旧版八股学习进度。</p><div class="row wrap">${btn('backup',I('save')+'导出备份','outline')}${btn('restore',I('upload')+'恢复备份','outline')}</div><p class="fine spaced">Ctrl K 搜索　·　Esc 关闭弹窗　·　抽题时用空格查看答案，方向键切题。</p>`)
 }
 function download(name,data,mime){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:mime}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
@@ -174,3 +173,5 @@ $('#load').onchange=async e=>{
   popup('恢复备份',`<p class="spaced">${old?'旧版备份只替换八股学习进度、题目收藏和阅读设置。现有个人模块和计划会保留。':'这份备份含 '+pending.hub.mods.length+' 个自建模块和 '+Object.keys(pending.hub.edits||{}).length+' 处内容修改，恢复会替换当前的内容修改、模块、笔记、计划、收藏和进度。'}</p><div id="feedback" hidden></div><div class="row wrap">${btn('backup','先备份当前数据','outline')}${btn('close','取消','outline')}${btn('confirm','确认恢复','primary')}</div>`)
  }catch{popup('无法恢复','<p class="spaced">请选择卷卷空间导出的 JSON 备份。</p>')}
 };
+
+export { backup, bankBar, calendar, changeMonth, checkSpace, commit, dayKey, download, findItem, historyBlock, historyRow, home, hub, initHub, isURL, journal, kinds, modIcons, newId, parentOf, pathBar, pending, planTitle, planView, problem, record, resumeBank, settings, storeReady, topbar, two, updateBar, visit };

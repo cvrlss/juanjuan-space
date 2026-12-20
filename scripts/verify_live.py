@@ -17,7 +17,11 @@ def check():
         asset, = (public/'data').glob(prefix+'.*.json')
         if fetch(asset.relative_to(public).as_posix()) != asset.read_bytes():
             raise ValueError('Content mismatch: '+prefix)
-    library = json.loads(fetch('api/library'))
+    manifest = json.loads((public.parents[1]/'build/web/.vite/manifest.json').read_text('utf8'))
+    for resource in [manifest['src/entry.ts']['file'], *manifest['src/entry.ts']['css']]:
+        if fetch(resource) != (public/resource).read_bytes():
+            raise ValueError('Published entry files do not match build')
+    library = json.loads(fetch('api/library?view=index'))
     if library.get('owner') is not False or not isinstance(library.get('items'), list):
         raise ValueError('Public library API check failed')
 

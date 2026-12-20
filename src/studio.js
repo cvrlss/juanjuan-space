@@ -1,3 +1,7 @@
+import { $, I, btn, esc, ico, icon } from "./app.js";
+import { art, cc, docs } from "./services/model";
+import { dayKey, historyRow, hub } from "./space.js";
+import { motionButton, motionOff, resumeLabel } from "./decor.js";
 // The art is rendered from original meshes and embedded by build.py.
 Object.assign(ico,{
  rotate:'M8 9.5C4.5 10 2 11.5 2 14c0 3 4.5 5 10 5s10-2 10-5c0-2.6-2.5-4.1-6.6-4.7M13 6l3 3-3 3',
@@ -12,7 +16,7 @@ function printArt(which,wide=false){
  <ellipse cx="134" cy="102" rx="134" ry="73" stroke-dasharray="2 6" transform="rotate(-28 134 102)"/></g>
  <g fill="currentColor"><circle cx="221" cy="32" r="3.8"/><circle cx="33" cy="145" r="3"/>
  <path d="M44 37q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9M225 128q1 7 7 8-6 1-7 8-1-7-7-8 6-1 7-8"/></g></svg>
- <img draggable="false" alt="" width="560" height="560" src="${art.cover[i]}"></span>`
+ <img loading="lazy" decoding="async" draggable="false" alt="" width="560" height="560" src="${art.cover[i]}"></span>`
 }
 function skyDrawing(){
  const stars=[[66,211,10],[122,94,19],[158,66,7],[401,61,14],[466,168,17],[447,332,8],[92,312,7]];
@@ -29,7 +33,7 @@ function catRoom(){
  return `<div class="kitRoom">${skyDrawing()}
  <div class="pawShadow"></div>
  <button type="button" id="kitten" aria-label="拖动旋转卷卷，左右键旋转，点击或按回车回到正面" title="拖动旋转，点击回正">
- <img src="${art.cat[viewAngle]}" width="900" height="900" alt="戴圆眼镜、抱着紫色书的毛绒橘猫" draggable="false"></button>
+ <img fetchpriority="high" decoding="async" src="${art.cat[viewAngle]}" width="900" height="900" alt="戴圆眼镜、抱着紫色书的毛绒橘猫" draggable="false"></button>
  <div class="turnHelp">${I('rotate','sm')}<span>拖动旋转</span></div>${motionButton()}</div>`
 }
 // Decode additional angles only on interaction. Keep a small sliding cache.
@@ -100,3 +104,5 @@ function recentShelf(){
  }
  return `<section class="panel recent"><div class="spread"><h2>最近学习</h2>${btn('go','全部足迹'+I('right','sm'),'quiet','journal')}</div><div class="results">${history.join('')}</div></section>`
 }
+
+export { bindKit, printArt, recentShelf, studioHero };

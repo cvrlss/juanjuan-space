@@ -31,6 +31,7 @@ __pycache__/
 /scripts/lazy-site/
 /scripts/juan-site.tar
 /pages/catalog.json
+/pages/groups.json
 /pages/public/
 /pages/wrangler.json
 *.zip

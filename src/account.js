@@ -1,6 +1,12 @@
+import { $, btn, modal } from "./app.js";
+import { problem } from "./space.js";
+import { form } from "./modules.js";
+import { site } from "./services/publish";
+import { offline } from "./services/model";
 // Static reading starts immediately. A revision contains only the edited fields of one entry.
-const site=window.jjSite={owner:false,published:{},versions:{},publish:publishEntry};
-async function siteRequest(path,body,method=body?'POST':'GET'){
+
+/** @param {string} path @param {object} [body] @param {string} [method] */
+async function siteRequest(path,body=undefined,method=body?'POST':'GET'){
  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),30000);
  try{
   const r=await fetch('/api/'+path,{method,headers:{'X-Juan':'1','Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,cache:'no-store',signal:ctl.signal});
@@ -11,47 +17,8 @@ async function siteRequest(path,body,method=body?'POST':'GET'){
  }catch(e){if(e.name==='AbortError'||e instanceof TypeError)throw Error('网络异常，请刷新核对是否已保存。');throw e}
  finally{clearTimeout(timer)}
 }
-async function checkLibrary(){
- const {owner,items}=await siteRequest('library');
- const changes={},versions={};
- for(const [id,rev,record] of items){
-  if(!bookFields.has(id))continue;
-  verifyEdits({[id]:record},true);
-  changes[id]=record;versions[id]=rev
- }
- site.published=changes;site.versions=versions;site.owner=owner===true;
- Object.assign(edition,changes);applyEdits(hub.edits,Object.keys(changes));
- document.documentElement.classList.toggle('canEdit',site.owner);
- if(items.length&&!modal.open){
-  if(page==='home'){if(items.some(([, ,v])=>v.title))home()}
-  else if(['bank','course','algo','star','journal','clock'].includes(page)&&!document.activeElement?.matches('input,textarea,select')){
-   const y=scrollY;go(page);scrollTo(0,y)
-  }
- }
- if($('#accountLine'))$('#accountLine').outerHTML=accountLine()
-}
-let checking;
-function startLibrary(){
- if(!checking)checking=checkLibrary().catch(()=>{
-  site.failed=true;checking=null;
-  if($('#accountLine'))$('#accountLine').outerHTML=accountLine();
-  toast('网站更新暂时未加载，当前显示本地版本')
- });
- return checking
-}
-async function publishEntry(key,fields){
- if(!site.owner)throw Error('请先登录站长账号。');
- verifyEdits({[key]:fields},true);
- if(JSON.stringify(fields)===JSON.stringify(site.published[key]||{}))return true;
- const {rev}=await siteRequest('edit',{key,version:site.versions[key]||0,fields},'PUT');
- site.published[key]=fields;site.versions[key]=rev;edition[key]=fields;
- if(hub.edits?.[key]&&!(key.startsWith('z')&&algoRecord(key.slice(1)).note)){
-  if(!commit(h=>delete h.edits[key])){delete hub.edits[key];alert('网站已保存，本机旧修改未清理。请备份后刷新。')}
- }
- applyEdits(hub.edits,[key]);
- return true
-}
 function accountLine(){
+ if(offline)return '';
  return '<div class="spread spaced" id="accountLine"><span>'+(site.owner?'站长 · admin':'站长管理')+'</span><div class="row">'+(site.owner?btn('password','修改密码','quiet')+btn('logout','退出','outline'):btn('login','站长登录','outline'))+'</div></div>'
 }
 // v1 used the original identifier in the password salt. Keep it stable across login renames.
@@ -80,3 +47,4 @@ function accountForm(changing=false){
 async function siteLogout(){
  try{await siteRequest('logout',{});location.reload()}catch(e){alert(e.message)}
 }
+export { accountForm, accountLine, siteLogout, siteRequest };

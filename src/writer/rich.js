@@ -1,3 +1,6 @@
+import { cleanRich, reviewPrefix } from "../editor.js";
+import { renderNote } from "../modules.js";
+import { pics } from "../services/model";
 import {Editor,Node,Mark,Extension} from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
 import {TaskList,TaskItem} from '@tiptap/extension-list'
@@ -98,5 +101,4 @@ function engine(form,opts,changed,personal){
   dismiss:ui.dismiss,destroy:()=>{ui.destroy();editors.forEach(e=>e.destroy())}
  }
 }
-window.jjWriter??={}
-window.jjWriter.rich={edit:key=>edit(key,engine),note:item=>openNote(item,engine)}
+export default {edit:key=>edit(key,engine),note:item=>openNote(item,engine)}

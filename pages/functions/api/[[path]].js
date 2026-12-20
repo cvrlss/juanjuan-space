@@ -1,3 +1,4 @@
+import groups from '../../groups.json';
 import catalog from '../../catalog.json';
 const enc = new TextEncoder();
 const ttl = 14 * 86400;
@@ -37,6 +38,9 @@ async function verifier(proof,salt){
  const key=await crypto.subtle.importKey('raw',enc.encode(proof),'PBKDF2',false,['deriveBits']);
  return hex(await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode(salt),iterations:12000,hash:'SHA-256'},key,256))
 }
+function edits(rows){
+ return rows.results.map(({id,rev,fields})=>[id,rev,JSON.parse(fields)])
+}
 async function route({request:req,env}){
  const url=new URL(req.url),path=url.pathname.slice(5),method=req.method,db=env.DB;
  const now=Math.floor(Date.now()/1000);
@@ -47,9 +51,41 @@ async function route({request:req,env}){
  const raw=req.headers.get('Cookie')?.match(/(?:^|;\s*)__Host-juan=([a-f0-9]{64})(?:;|$)/)?.[1];
  const digest=raw?await hash(raw):'';
  const valid=async()=>!!(digest&&await sql('SELECT 1 FROM site_sessions WHERE digest=? AND expires>?',digest,now).first());
- if(path==='library'&&method==='GET'){
+ if(path==='library' && method==='GET'){
+  const part=url.searchParams.get('part');
+  const mode=url.searchParams.get('view');
+  if(mode==='index'){
+   // Browsing the homepage needs the version map and changed titles only.
+   const [owner,rows]=await Promise.all([valid(),sql(
+    "SELECT id,rev,json_extract(fields,'$.title') AS title FROM site_edits"
+   ).all()]);
+   return reply({owner,items:rows.results.map(({id,rev,title})=>[id,rev,title])})
+  }
+  if(part!==null){
+   const keys=Object.keys(groups).filter(id=>groups[id]===part);
+   if(!keys.length)fail(404,'route');
+   const rows=await sql('SELECT id,rev,fields FROM site_edits WHERE id IN (SELECT value FROM json_each(?))',JSON.stringify(keys)).all();
+   return reply({items:edits(rows)})
+  }
+  // Full snapshot only for export, explicit full-text search and older clients.
   const [owner,rows]=await Promise.all([valid(),sql('SELECT id,rev,fields FROM site_edits').all()]);
-  return reply({owner,items:rows.results.map(({id,rev,fields})=>[id,rev,JSON.parse(fields)])})
+  return reply({owner,items:edits(rows)})
+ }
+ if(path==='history'&&method==='GET'){
+  if(!await valid())fail(401,'session');
+  const key=url.searchParams.get('key');
+  if(!key||!Object.hasOwn(catalog,key))fail(400,'format');
+  if(url.searchParams.has('rev')){
+   const rev=Number(url.searchParams.get('rev'));
+   if(!Number.isSafeInteger(rev)||rev<1)fail(400,'format');
+   const row=await sql('SELECT fields FROM site_history WHERE id=? AND rev=?',key,rev).first();
+   if(!row)fail(404,'missing');
+   return reply({rev,fields:JSON.parse(row.fields)})
+  }
+  const before=Number(url.searchParams.get('before')??Number.MAX_SAFE_INTEGER);
+  if(!Number.isSafeInteger(before)||before<1)fail(400,'format');
+  const rows=await sql('SELECT rev,updated FROM site_history WHERE id=? AND rev<? ORDER BY rev DESC LIMIT 21',key,before).all();
+  return reply({items:rows.results.slice(0,20),more:rows.results.length>20})
  }
  if(method==='POST'&&path==='logout'){
   if(digest)await sql('DELETE FROM site_sessions WHERE digest=?',digest).run();

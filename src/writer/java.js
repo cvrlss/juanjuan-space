@@ -1,3 +1,4 @@
+
 import {EditorView,keymap,lineNumbers,highlightActiveLine,highlightActiveLineGutter,drawSelection} from '@codemirror/view'
 import {EditorState} from '@codemirror/state'
 import {java} from '@codemirror/lang-java'
@@ -31,5 +32,4 @@ function engine(form,opts,change){
   destroy:()=>view.destroy()
  }
 }
-window.jjWriter??={}
-window.jjWriter.java={edit:key=>edit(key,engine)}
+export default {edit:key=>edit(key,engine)}

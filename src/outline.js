@@ -1,11 +1,17 @@
+import { $, I, btn, esc, main, s, tag } from "./app.js";
+import { feature } from "./services/feature";
+import { nav } from "./services/navigation";
+import { two } from "./space.js";
+import { cc, docs } from "./services/model";
+import { ccMark } from "./course.js";
 // The outline navigates existing DOM nodes. It never rebuilds an answer or a demo.
 let outline=null;
 function outlineMark(j){
- if(page==='chapter'){
-  const m=ccMark(ccIndex,j);
+ if(nav.page==='chapter'){
+  const m=ccMark(nav.ccIndex,j);
   return (m.note?'<span title="有笔记">'+I('pen','sm')+'</span>':'')+(m.star?'<span class="fav" title="已收藏">'+I('star','sm')+'</span>':'')
  }
- const q=docs[idx].qs[j];
+ const q=docs[nav.idx].qs[j];
  return (s.grades[q.id]?tag(q):'')+(s.stars[q.id]?'<span class="fav" title="已收藏">'+I('star','sm')+'</span>':'')
 }
 function updateOutlineMark(j){
@@ -14,8 +20,8 @@ function updateOutlineMark(j){
  mark.innerHTML=outlineMark(j)
 }
 function outlineView(){
- const course=page==='chapter',name=course?'本篇目录':'题目目录';
- const items=course?cc.units[ccIndex].sections:docs[idx].qs;
+ const course=nav.page==='chapter',name=course?'本篇目录':'题目目录';
+ const items=course?cc.units[nav.ccIndex].sections:docs[nav.idx].qs;
  const rows=items.map((x,j)=>{
   const ref=course?'lesson'+j:'q'+x.id;
   // The bank contains both non-sequential and repeated printed numbers.
@@ -44,7 +50,7 @@ function mountOutline(){
  const buttons=[...list.children];
  const targets=buttons.map(b=>document.getElementById(b.dataset.v));
  // Section indices remain stable for notes, favorites and saved positions.
- if(page==='chapter')buttons.forEach((b,j)=>b.insertAdjacentHTML('afterend',outlineParts(targets[j],j)));
+ if(nav.page==='chapter')buttons.forEach((b,j)=>b.insertAdjacentHTML('afterend',outlineParts(targets[j],j)));
  outline={list,buttons,targets,count:$('.tocCount strong'),active:-1,pin:null,top:0};
  measureOutline()
 }
@@ -85,17 +91,19 @@ function locateOutline(target,offset=0){
  target.scrollIntoView({block:'start',behavior:'instant'});
  if(offset)scrollBy(0,offset);
  outline.pin={index,y:scrollY};
- if(page==='doc'){
+ if(nav.page==='doc'){
   target.classList.add('focused')
  }else{
   target.classList.add('ccHighlight')
  }
 }
 function refreshOutline(){
- if(!ready||!outline)return;
+ if(!nav.ready||!outline)return;
  measureOutline();
- if(page==='chapter')ccScroll();else syncOutline();
+ if(nav.page==='chapter')feature.course.ccScroll();else syncOutline();
  revealOutline()
 }
 window.addEventListener('resize',refreshOutline);
 main.addEventListener('toggle',refreshOutline,true);
+
+export { locateOutline, mountOutline, outline, outlineParts, outlineView, refreshOutline, revealOutline, syncOutline, updateOutlineMark };
