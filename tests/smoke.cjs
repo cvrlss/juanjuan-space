@@ -77,10 +77,37 @@ async function checkMySQL(owner,guest){
  }
  await owner.act('home')
  await read(owner)
+ assert.equal(await owner.locator('.reader .q').count(),17)
+ assert.equal(await owner.locator('.tocLink').count(),17)
+ assert.equal(await owner.locator('#q16-8 .answerPart').count(),3)
+ const colors=await owner.locator('.reader .q').evaluateAll(cards=>cards.map(card=>
+  [...new Set([...card.querySelectorAll('aside')].map(el=>getComputedStyle(el).backgroundColor))]))
+ assert(colors.every(c=>c.length===1))
+ assert.equal(new Set(colors.slice(0,4).flat()).size,4)
+ assert.deepEqual(colors.slice(4),colors.slice(0,-4))
+ const third=await owner.locator('[data-source="16-19"] .answer').textContent()
+ await edit(owner,'q16-18','合并题中的独立案例')
+ await edit(owner,'q16-23','独立的 MVCC 答案')
  await edit(owner,'q16-0','云端答案甲')
  await guest.reload()
  await read(guest)
  await guest.getByText('云端答案甲').first().waitFor()
+ assert.equal(await guest.locator('[data-source="16-18"] .answer').textContent(),'合并题中的独立案例')
+ assert.equal(await guest.locator('[data-source="16-19"] .answer').textContent(),third)
+ assert.equal(await guest.locator('#q16-23 .answer').textContent(),'独立的 MVCC 答案')
+ assert.match(await guest.locator('#q16-15').textContent(),/binlog/)
+ await guest.act('search')
+ await guest.fill('.find','合并题中的独立案例')
+ await guest.act('jump','16-8')
+ await guest.waitForSelector('#q16-8.focused')
+ // Leave the reader first: its pagehide handler persists the open session.
+ await guest.act('home')
+ await guest.evaluate(()=>{
+  const key='zhizhan.study.v2',v=JSON.parse(localStorage.getItem(key))
+  v.stars['16-19']=true;v.grades['16-8']=3;v.grades['16-18']=1
+  v.last='16-19'
+  localStorage.setItem(key,JSON.stringify(v))
+ })
  // Keep a stale session cache, legacy local copy and an unrelated private note.
  for(const p of [guest,owner])await p.evaluate(()=>{
   const storage='zhizhan.space.v1',hub=JSON.parse(localStorage.getItem(storage))
@@ -107,6 +134,9 @@ async function checkMySQL(owner,guest){
  const current=await stored()
  assert(!current.edits['q16-0'])
  assert(current.edits['q16-4'])
+ assert.equal(await guest.locator('#q16-8 .fav').count(),1)
+ assert.equal(await guest.locator('#q16-8 .grade.on').getAttribute('data-n'),'1')
+ assert.equal(await guest.locator('.reader .q').count(),17)
  assert.equal(current.cc[0].marks[0].note,'私人记录')
  assert.doesNotMatch(await guest.locator('#q16-0').innerText(),/临时本机|云端答案甲/)
  await guest.act('search')

@@ -45,7 +45,10 @@ onUpdated(loadPictures)
     <template v-else>网站修改加载失败，当前内容可能不是最新版。<button class="quiet blue" type="button" @click="retry">重新同步</button></template>
    </p>
    <div ref="intro" id="chapterIntro" v-html="introMarkup(reading('d'+index,topic.intro))"/>
-   <QuestionCard v-for="q in topic.qs" :key="q.id" :q="q" :initial="!s.recite"/>
+   <template v-for="q in topic.qs" :key="q.id">
+    <div v-if="q.section" class="bankSection">{{q.section}}</div>
+    <QuestionCard :q="q" :initial="!s.recite"/>
+   </template>
    <div class="spread">
     <button v-if="index" class="outline" data-act="doc" :data-v="index-1"><Icon name="left"/>上一篇</button>
     <button v-else class="outline" data-act="go" data-v="bank">返回题库</button>

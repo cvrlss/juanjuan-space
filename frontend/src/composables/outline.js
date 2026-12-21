@@ -1,4 +1,4 @@
-import {s, tag} from '../stores/study.js'
+import {gradeOf, starred, tag} from '../stores/study.js'
 import {$, I, btn, esc, main} from '../utils/dom.js'
 import { feature } from "../router/feature";
 import { nav } from "../router/navigation";
@@ -13,7 +13,7 @@ function outlineMark(j){
   return (m.note?'<span title="有笔记">'+I('pen','sm')+'</span>':'')+(m.star?'<span class="fav" title="已收藏">'+I('star','sm')+'</span>':'')
  }
  const q=docs[nav.idx].qs[j];
- return (s.grades[q.id]?tag(q):'')+(s.stars[q.id]?'<span class="fav" title="已收藏">'+I('star','sm')+'</span>':'')
+ return (gradeOf(q)?tag(q):'')+(starred(q)?'<span class="fav" title="已收藏">'+I('star','sm')+'</span>':'')
 }
 function updateOutlineMark(j){
  if(!outline)return;

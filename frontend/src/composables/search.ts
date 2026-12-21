@@ -19,7 +19,10 @@ function entries(full:boolean){
  if(!full)return rows
  for(const d of docs){
   rows.push(['intro',d.i,'八股题库 · '+d.cat,d.title,'','d'+d.i])
-  for(const q of d.qs)rows.push(['jump',q.id,d.name,q.t,'','q'+q.id])
+  for(const q of d.qs){
+   const extra=q.parts?.map(p=>p.t).join(' ')||''
+   rows.push(['jump',q.id,d.name,q.t,extra,...(q.parts||[q]).map(p=>'q'+p.id)])
+  }
  }
  cc.units.forEach((u,n)=>{
   rows.push(['ccRead',n,ccTitle,u.title,ccTopics[n]])

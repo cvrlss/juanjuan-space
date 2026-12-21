@@ -5,6 +5,7 @@ from PIL import Image
 from build_bank import build_bank, plain
 from build_algo import build_algo
 from build_course import build_course
+from mysql_cards import organize_mysql
 
 root = Path(__file__).resolve().parents[1]
 content = root/'content'
@@ -40,6 +41,7 @@ def generate():
         groups[key]=group
         catalog[key]={part:260000 if key.startswith('z') else 150000 for part in fields if part!='heading'} | extra
     docs,pics=build_bank(picture)
+    organize_mysql(docs[16])
     course=build_course(content,picture)
     alg=build_algo(content,picture)
     art={k:[picture((src/'art'/(x+'.webp')).read_bytes(),'webp') for x in items] for k,items in
@@ -50,10 +52,11 @@ def generate():
         key=f'd{n}'
         rows={key:{'body':d.pop('intro')}}
         entry(group,key,rows[key],title=100)
-        for q in d['qs']:
-            key='q'+q['id']
-            rows[key]={'body':q.pop('a'),'heading':q.pop('h')}
-            entry(group,key,rows[key],title=500)
+        for card in d['qs']:
+            for q in card.get('parts', [card]):
+                key='q'+q['id']
+                rows[key]={'body':q.pop('a'),'heading':q.pop('h')}
+                entry(group,key,rows[key],title=500)
         for key,row in rows.items():
             search[key]={'body':plain(row['body'])}
             for match in re.finditer(r'<img [^>]*data-pic="(\d+)"[^>]*>',row['body']):

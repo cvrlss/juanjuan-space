@@ -24,15 +24,36 @@
   white-space: break-spaces;
 }
 
-/* The rail, background, bold labels and bullets share one accent. */
-.prose.answer.md-reading aside[data-accent=teal]    { --tone: #26b795; --ink: #126958 }
-.prose.answer.md-reading aside[data-accent=apricot]{ --tone: #ec9152; --ink: #924511 }
-.prose.answer.md-reading aside[data-accent=violet]  { --tone: #9475e6; --ink: #6342b0 }
-.prose.answer.md-reading aside[data-accent=blue]    { --tone: #5299e5; --ink: #215e9b }
-.prose.answer.md-reading aside[data-accent] {
+/* Each question keeps one accent across all of its answer blocks. */
+.q[data-accent=teal]    { --card-tone: #26b795; --card-ink: #126958 }
+.q[data-accent=apricot] { --card-tone: #ec9152; --card-ink: #924511 }
+.q[data-accent=violet]  { --card-tone: #9475e6; --card-ink: #6342b0 }
+.q[data-accent=blue]    { --card-tone: #5299e5; --card-ink: #215e9b }
+.dark .q[data-accent] { --card-ink: color-mix(in srgb, var(--card-tone), white 46%) }
+.q[data-accent] .prose.answer aside {
+  --tone: var(--card-tone);
+  --ink: var(--card-ink);
   background: color-mix(in srgb, var(--tone) 8%, var(--panel));
   border-left-color: color-mix(in srgb, var(--tone) 62%, transparent);
 }
-.dark .prose.answer.md-reading aside[data-accent] {
-  --ink: color-mix(in srgb, var(--tone), white 46%);
+.bankSection {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--muted);
+  margin: 1.8em .25em .85em;
 }
+.bankSection::after { content: ""; flex: 1; height: 1px; background: var(--line) }
+.answerPart + .answerPart { margin-top: 1.4em }
+.partHeading { display: flex; align-items: flex-start; gap: .75em; margin-bottom: .6em }
+.partHeading h3 {
+  font-size: var(--read);
+  font-weight: 600;
+  line-height: 1.65;
+  color: var(--txt);
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+.partHeading .bookEdit { margin-left: auto; flex-shrink: 0 }

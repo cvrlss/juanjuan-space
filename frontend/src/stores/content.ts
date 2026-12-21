@@ -8,7 +8,10 @@ export const offline=import.meta.env.MODE==='portable'
 export const portable:Record<string,unknown>=offline?JSON.parse(document.getElementById('parts')!.textContent!):{}
 // Only mutable headings and visible bodies participate in Vue updates.
 for(const [i,topic] of docs.entries()){
- topic.qs=topic.qs.map(q=>shallowReactive(q))
+ topic.qs=topic.qs.map(q=>{
+  if(q.parts)q.parts=q.parts.map(part=>shallowReactive(part))
+  return shallowReactive(q)
+ })
  docs[i]=shallowReactive(topic)
 }
 for(const [i,unit] of cc.units.entries()){

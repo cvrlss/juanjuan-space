@@ -2,10 +2,10 @@
 import Icon from '../components/Icon.vue'
 import QuestionList from '../components/QuestionList.vue'
 import BankBar from '../components/BankBar.vue'
-import {s,revisit,labels} from '../stores/study'
+import {gradeOf,revisit,labels} from '../stores/study'
 import {nav} from '../router/navigation'
 const items=revisit()
-const filtered=nav.filter?items.filter(q=>s.grades[q.id]===nav.filter):items
+const filtered=nav.filter?items.filter(q=>gradeOf(q)===nav.filter):items
 </script>
 <template>
  <BankBar/>

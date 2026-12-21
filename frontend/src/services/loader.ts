@@ -1,6 +1,6 @@
 import {alg, cc, offline, pathsJSON, portable, integrity, type Edits} from '../stores/content'
 import {bookFields, revisionValues, edition} from './editor.js'
-import {byId} from '../stores/study.js'
+import {sourceById} from '../stores/study.js'
 import {loadGroup} from './publish'
 
 export const available=new Set<string>()
@@ -20,7 +20,7 @@ function hydrate(rows: Edits){
  for(const [key,data] of Object.entries(rows)){
   const item=bookFields.get(key)
   for(const [part,value] of Object.entries(data)){
-   if(part==='heading') byId[key.slice(1)].heading=value
+   if(part==='heading') sourceById[key.slice(1)].heading=value
    else item.fields[part].text=edition[key]?.[part]??value
   }
   item.write(revisionValues(key))

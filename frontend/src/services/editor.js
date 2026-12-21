@@ -28,7 +28,7 @@ function bookIndex(){
    d.title=v.title;d.name=v.title===bookFields.get('d'+i).fields.title.text?name:v.title.replace(/^[^\p{L}\p{N}]+/u,'')||v.title;
    d.intro=v.body;d.text=txt(v.body)
   },()=>d.cat+' · 八股题库');
-  for(const q of d.qs){
+  for(const q of d.qs.flatMap(card=>card.parts||[card])){
    const base=esc(q.t),number=q.t.match(/^\d+[.、]\s*/)?.[0]||'',label=q.t.slice(number.length);
    add('q'+q.id,'编辑题目',{title:title('题目',label,500),body:rich('答案',q.a)},v=>{
     q.t=number+v.title;

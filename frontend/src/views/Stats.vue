@@ -2,8 +2,8 @@
 import BankBar from '../components/BankBar.vue'
 import Icon from '../components/Icon.vue'
 import {docs} from '../stores/content'
-import {s,questions,labels,tones,count,ratio,done,bankCategories} from '../stores/study'
-const seen=questions.filter(q=>s.seen[q.id]).length
+import {seen as wasSeen,questions,labels,tones,count,ratio,done,bankCategories} from '../stores/study'
+const seen=questions.filter(wasSeen).length
 const totals=[3,2,1,0].map(n=>({n,count:count(questions,n)}))
 </script>
 <template>
