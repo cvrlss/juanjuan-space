@@ -23,3 +23,16 @@
   border-radius: .3em;
   white-space: break-spaces;
 }
+
+/* The rail, background, bold labels and bullets share one accent. */
+.prose.answer.md-reading aside[data-accent=teal]    { --tone: #26b795; --ink: #126958 }
+.prose.answer.md-reading aside[data-accent=apricot]{ --tone: #ec9152; --ink: #924511 }
+.prose.answer.md-reading aside[data-accent=violet]  { --tone: #9475e6; --ink: #6342b0 }
+.prose.answer.md-reading aside[data-accent=blue]    { --tone: #5299e5; --ink: #215e9b }
+.prose.answer.md-reading aside[data-accent] {
+  background: color-mix(in srgb, var(--tone) 8%, var(--panel));
+  border-left-color: color-mix(in srgb, var(--tone) 62%, transparent);
+}
+.dark .prose.answer.md-reading aside[data-accent] {
+  --ink: color-mix(in srgb, var(--tone), white 46%);
+}

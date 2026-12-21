@@ -187,15 +187,22 @@ function markCode(root:DocumentFragment,kind:Kind,key:string){
  }
 }
 
-export function formatDocument(html:string,key:string):string{
+const accents=['teal','apricot','violet','blue']
+export function formatDocument(html:string,key:string,first?:number):string{
  if(!html||!['q','d','s','r','a','z'].includes(key[0]))return html
  const kind=key[0] as Kind
- const id=key+'\0'+html
+ const id=key+':'+(first??'')+'\0'+html
  const cached=cache.get(id)
  if(cached!==undefined)return cached
  const template=document.createElement('template')
  template.innerHTML=html
  const root=template.content,original=root.textContent
+ if(kind==='q'&&first!==undefined){
+  // Keep the semantic class for the editor. Only the reader uses this accent.
+  root.querySelectorAll('aside').forEach((box,i)=>{
+   box.setAttribute('data-accent',accents[(first+i)%accents.length])
+  })
+ }
  if(kind==='q'||kind==='d'){
   for(const span of root.querySelectorAll<HTMLElement>('span[style]')){
    if(span.closest('pre,code,a')||!/^color:\s*#(?:2058a8|096956|995409|1c304b|526580);?$/i.test(span.getAttribute('style')!.trim()))continue
