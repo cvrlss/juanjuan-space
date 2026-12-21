@@ -2,10 +2,14 @@ import {checkOrigin,reply,fail} from '../middleware/http.js'
 import {session} from '../middleware/session.js'
 import {ownerRepository} from '../repositories/owner.js'
 import {revisionRepository} from '../repositories/revisions.js'
+import {learningRepository} from '../repositories/learning.js'
+import {learning} from './learning.js'
 import {library,edit} from './library.js'
 import {authenticate,logout} from './account.js'
 
 const endpoints=new Map([
+ ['GET /api/learning',learning],
+ ['PUT /api/learning',learning],
  ['GET /api/library',library],
  ['PUT /api/edit',edit],
  ['POST /api/logout',logout],
@@ -23,7 +27,7 @@ export async function dispatch({request:req,env}){
   const now=Math.floor(Date.now()/1000)
   const owners=ownerRepository(env.DB)
   const auth=await session(req,owners,now)
-  return await handle({req,params:url.searchParams,now,auth,owners,revisions:revisionRepository(env.DB)})
+  return await handle({req,params:url.searchParams,now,auth,owners,personal:learningRepository(env.DB),revisions:revisionRepository(env.DB)})
  }catch(err){
   return err.status&&err.status<500?reply({error:err.message},err.status):reply({error:'unavailable'},503)
  }

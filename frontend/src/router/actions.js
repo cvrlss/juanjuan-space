@@ -11,6 +11,7 @@ import {findItem, record} from '../stores/workspace.js'
 import { waitForPart } from "../services/loader";
 import { feature, waitForFeature } from "./feature";
 import { editContent, editionFile, openReview, reopenEdit, showEdits } from "../services/editor.js";
+import {profile} from '../stores/profile.js'
 import { accountForm, siteLogout } from "../features/account.js";
 
 import { algoLabel } from "../stores/algorithm.js";
@@ -86,6 +87,8 @@ document.addEventListener('click',e=>{
  switch(a){
  case 'theme':s.dark=!s.dark;theme();topbar();save();if(modal.open)settings();break;
  case 'settings':settings();break;
+ case 'syncNow':profile.retry?.();break;
+ case 'mergeGuest':profile.merge?.();break;
  case 'login':accountForm();break;
  case 'logout':siteLogout();break;
  case 'password':accountForm(true);break;

@@ -1,3 +1,4 @@
+import {profile} from '../stores/profile.js'
 import { activeMod, openItem, openMod, renderNote, which } from "../features/modules.js";
 import { go } from "../router/actions.js";
 import { nav } from "../router/navigation";
@@ -19,7 +20,7 @@ export function openNote(item,engine){
  const values={title:item?.title||'',body:item&&kind!=='link'?item.richHTML||renderNote(item.body):'',url:kind==='link'?item?.body||'':''}
  openEditor({
   label:item?'编辑内容':'添加内容',context:mod.name,personal:true,key:'note-'+(item?.id||'new-'+mod.id),
-  notice:'个人内容 · 仅保存在此浏览器',submit:'保存',values,
+  notice:profile.save?'个人内容 · 仅同步到站长账号':'个人内容 · 仅保存在此浏览器',submit:'保存',values,
   fields:{title:{label:'标题',limit:300},body:{label:'内容',rich:true,limit:4e6},url:{label:'网址',limit:4096}},
   before:`<div class="noteType">${Object.entries(kinds).map(([k,v])=>`<button type="button" data-kind="${k}">${I(v[1],'sm')}${v[0]}</button>`).join('')}<label id="pick">${I('upload','sm')} 导入 Markdown<input type="file" accept=".md,.markdown,.txt" hidden></label></div>`,
   setup(controls,draft,change){

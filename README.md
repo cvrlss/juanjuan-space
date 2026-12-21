@@ -2,7 +2,14 @@
 
 [打开网站](https://www.juanjuan.bond/) · [查看自动发布记录](https://github.com/cvrlss/juanjuan-space/actions/workflows/deploy.yml)
 
-卷卷空间提供后端和 Agent 面试题、Claude Code 学习手册、Hot 100 和 CodeTop 练习。首页按需加载内容。访客可以直接学习，收藏、进度和个人笔记保存在浏览器中。站长可在网站编辑公开内容，修改保存在 Cloudflare D1。
+卷卷空间提供后端和 Agent 面试题、Claude Code 学习手册、Hot 100 和 CodeTop 练习。首页按需加载内容。访客可以直接学习，收藏、进度和个人笔记保存在浏览器中。站长可以编辑公开内容。登录 admin 后，个人学习记录也会自动同步到 Cloudflare D1，公开内容和个人记录分开保存。
+
+## 跨设备学习
+
+- 在电脑或手机的「学习设置」登录 admin。足迹、上次阅读位置、收藏、掌握程度、课程笔记、自建模块、计划和空间标题会同步。未保存的编辑器草稿、显示偏好和筛选条件留在设备上。
+- 只有确认属于自己的旧记录才使用「学习设置 → 合并本机旧记录」。合并补齐缺少的记录，已有云端进度优先，访客原件仍留在浏览器。退出后显示本机访客记录。备份恢复会替换当前记录，登录时也会同步到其他设备。
+- 页面先显示，确认站长会话后才加载同步代码。修改默认合并 800 毫秒后提交，切回页面、恢复网络或在设置中点「立即同步」会检查最新版本。前台页面每 30 秒检查一次，版本相同时不返回个人内容。离线修改暂存在本机，确认「已同步」后再清理浏览器数据。
+- 个人接口 `/api/learning` 要求有效站长会话。只提交变化的记录，版本冲突时读取最新数据并合并。个人记录使用 `site_learning` 的单独一行，序列化后上限为 1,750,000 字节。超出时保留待同步记录并提示备份。旧库首次收到授权请求时自动创建新表，不改动原有数据。
 
 ## 日常发布
 
@@ -39,7 +46,7 @@
 - 仅 `/api/*` 进入后端。`backend/functions/api/[[path]].js` 把请求交给 `routes`。`middleware` 负责请求与会话检查，`services` 处理内容约束与账号凭据，`repositories` 负责 D1 查询和写入。`migrations/0001_initial.sql` 用于空库初始化。
 - 首页读取轻量目录和版本摘要。进入专题、章节或单道算法题时，浏览器并行加载静态内容与对应的公开修改。同一标签页刷新时按版本复用公开修改。全文搜索在 Web Worker 内执行，搜索和导出需要完整公开修改时才读取全量快照。
 - 网站只在 D1 的 `site_edits` 中保留每个条目的最新公开内容，不提供历史恢复。`rev` 仅用于判断缓存是否过期和处理并发编辑。两台设备同时编辑时，旧版本提交会被拒绝，草稿留在本机。
-- 单文件不请求网站接口。个人备份只包含浏览器里的记录。要带走网站公开修改，在网站设置中选择「导出修订版网页」。
+- 单文件不请求网站接口。个人备份包含当前学习空间的记录。要带走网站公开修改，在网站设置中选择「导出修订版网页」。
 
 ### 内容标识
 
@@ -69,6 +76,7 @@ python scripts/configure.py --local
 cd backend
 npx --no-install wrangler d1 execute juanjuan-study --local --file migrations/0001_initial.sql
 npx --no-install wrangler d1 execute juanjuan-study --local --file migrations/0002_latest_only.sql
+npx --no-install wrangler d1 execute juanjuan-study --local --file migrations/0003_learning.sql
 npx --no-install wrangler pages dev public --ip 127.0.0.1 --port 8789 --local-protocol https
 ```
 

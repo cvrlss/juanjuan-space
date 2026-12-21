@@ -79,6 +79,11 @@ function updates(group:string){
 }
 async function loadIndex(){
  const {owner,items}:Index=await siteRequest('library?view=index')
+ if(owner&&!site.owner){
+  // Start only after the existing public index confirms the session.
+  // The public reader never waits for the private request.
+  void import('./learning.js').then(({connect})=>connect()).catch(()=>toast('个人同步未能启动，请刷新重试'))
+ }
  site.owner=owner
  site.failed=false
  document.documentElement.classList.toggle('canEdit',owner)

@@ -1,3 +1,4 @@
+import {profile} from './profile.js'
 import {reactive} from 'vue'
 import {docs} from './content'
 import {root,txt,toast} from '../utils/dom.js'
@@ -31,7 +32,11 @@ function valid(x){
  a.offset=Number.isFinite(x.offset)?Math.max(-5000,Math.min(50000,x.offset)):0;return a
 }
 try{const x=localStorage.getItem(KEY)||localStorage.getItem(OLD);if(x)Object.assign(s,valid(JSON.parse(x)));localStorage.setItem(KEY,JSON.stringify(s))}catch{ok=false}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(s));ok=true}catch{ok=false;toast('无法保存到浏览器，请在设置中导出进度')}}
+function save(){try{
+ if(profile.save)profile.save(s)
+ else localStorage.setItem(KEY,JSON.stringify(s))
+ ok=true
+}catch{ok=false;toast('无法保存到浏览器，请在设置中导出进度')}}
 // Read every old mark without rewriting the stored records. An explicit
 // action on a merged card supersedes the individual marks on its parts.
 const starred=q=>q.parts?q.parts.some(p=>s.stars[p.id]):!!s.stars[q.id]

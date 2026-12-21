@@ -127,7 +127,7 @@ async function checkMySQL(owner,guest){
  })
  // Keep a stale session cache, legacy local copy and an unrelated private note.
  for(const p of [guest,owner])await p.evaluate(()=>{
-  const storage='zhizhan.space.v1',hub=JSON.parse(localStorage.getItem(storage))
+  const storage='zhizhan.space.v1',hub=JSON.parse(localStorage.getItem(storage))||{title:'卷卷空间',mods:[],log:[],plans:[]}
   hub.edits={'q16-0':{title:'临时本机题干',body:'<p>临时本机文稿</p>'},'q16-4':{body:'<p>无冲突的旧数据</p>'}}
   hub.cc={0:{marks:{0:{note:'私人记录'}}}}
   localStorage.setItem(storage,JSON.stringify(hub))
@@ -285,6 +285,7 @@ async function portable(browser){
   for(const mobile of [false,true])await require('./editor-lists.cjs')(b,mobile)
   await require('./views.cjs')(b,BASE)
   await checkData(b)
+  await require('./learning.cjs')(b)
   await checkSite(b)
   for(const mobile of [true,false])await browse(b,BASE,mobile)
   await portable(b)

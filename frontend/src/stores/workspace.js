@@ -1,3 +1,4 @@
+import {profile} from './profile.js'
 import {shallowRef} from 'vue'
 import {byId} from './study.js'
 import {$, colors, toast} from '../utils/dom.js'
@@ -46,8 +47,17 @@ function initHub(){try{rawHub=localStorage.getItem(HUB)||'';if(rawHub)workspace.
 function problem(msg){
  const p=$('#feedback');if(p){p.textContent=msg;p.hidden=false}else toast(msg)
 }
+export function replaceSpace(value){workspace.value=hub=value}
 function commit(fn){
  try{
+  if(profile.save){
+   const draft=structuredClone(hub)
+   fn(draft)
+   checkSpace(draft)
+   profile.save(null,draft)
+   replaceSpace(draft)
+   return true
+  }
   if(!storeReady)throw Error();
   if((localStorage.getItem(HUB)||'')!==rawHub){problem('另一个页面更新了数据，请刷新后再试。');return false}
   const draft=structuredClone(hub);fn(draft);const v=JSON.stringify(checkSpace(draft));

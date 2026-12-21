@@ -3,6 +3,7 @@ import {KEY, OLD, byId, count, questions, ratio, s, valid} from '../stores/study
 import {$, I, btn, colors, esc, ico, icon, main, toast} from '../utils/dom.js'
 import { cc, docs, offline } from "../stores/content";
 import { editCountButton } from "../services/editor.js";
+import { site } from '../services/publish'
 import { accountLine } from "./account.js";
 import { openItem } from "./modules.js";
 import { algoBy, algoLabel, algoLog, openAlgorithm, readChapter } from "../stores/algorithm.js";
@@ -70,8 +71,8 @@ function visit(id){
 function settings(){
  popup('学习设置',`${accountLine()}<div class="spread spaced"><span>首页标题</span>${btn('rename',esc(hub.title)+I('pen','sm'),'quiet')}</div><div class="spread spaced">正文字号<div class="row">${btn('size','−','outline','-1')}<b id="size">${s.size}px</b>${btn('size','+','outline','1')}</div></div><div class="spread spaced">外观${btn('theme',I(s.dark?'sun':'moon')+(s.dark?'切换浅色':'切换深色'),'outline')}</div>
  <div class="spread spaced"><span>首页插画</span><div class="switch">${btn('scene','毛绒卷卷',hub.lake?'':'on','cat')}${btn('scene','湖畔书房',hub.lake?'on':'','lake')}</div></div>
- <div class="revShare"><div class="spread">${editCountButton()}${btn('edition',I('save','sm')+'导出修订版网页','outline')}</div><p class="fine">修订版包含题目、题解和代码等修改。自建模块、私人笔记、合并了旧版个人记录的题解修改和学习进度仅保存在个人备份中。</p></div>
- <h3>本地数据</h3><p class="fine spaced">${offline?'内容修改保存在此浏览器。':'站长发布后，刷新即可看到最新内容。网站不保留编辑历史。'}私人笔记、进度和草稿仅保存在此浏览器，请定期备份。支持导入旧版八股学习进度。</p><div class="row wrap">${btn('backup',I('save')+'导出备份','outline')}${btn('restore',I('upload')+'恢复备份','outline')}</div><p class="fine spaced">Ctrl K 搜索　·　Esc 关闭弹窗　·　抽题时用空格查看答案，方向键切题。</p>`)
+ <div class="revShare"><div class="spread">${editCountButton()}${btn('edition',I('save','sm')+'导出修订版网页','outline')}</div><p class="fine">修订版包含题目、题解和代码等修改。自建模块、私人笔记、合并了旧版个人记录的题解修改和学习进度不会写入公开网页。</p></div>
+ <h3>个人备份</h3><p class="fine spaced">${offline?'内容修改和个人记录保存在此浏览器。':'站长发布后，刷新即可看到最新内容。网站不保留编辑历史。未登录时个人记录仅保存在此浏览器。'}未保存的草稿不会同步，请定期备份。支持导入旧版八股学习进度。</p><div class="row wrap">${btn('backup',I('save')+'导出备份','outline')}${btn('restore',I('upload')+'恢复备份','outline')}</div><p class="fine spaced">Ctrl K 搜索　·　Esc 关闭弹窗　·　抽题时用空格查看答案，方向键切题。</p>`)
 }
 function download(name,data,mime){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:mime}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
@@ -84,7 +85,7 @@ $('#load').onchange=async e=>{
   const x=JSON.parse(await f.text());if(![KEY,OLD].includes(x.app))throw Error();
   const old=x.app===OLD;
   pending={data:valid(x.data),hub:old?null:checkSpace(x.hub,true)};
-  popup('恢复备份',`<p class="spaced">${old?'旧版备份只替换八股学习进度、题目收藏和阅读设置。现有个人模块和计划会保留。':'这份备份含 '+pending.hub.mods.length+' 个自建模块和 '+Object.keys(pending.hub.edits||{}).length+' 处内容修改，恢复会替换当前的内容修改、模块、笔记、计划、收藏和进度。'}</p><div id="feedback" hidden></div><div class="row wrap">${btn('backup','先备份当前数据','outline')}${btn('close','取消','outline')}${btn('confirm','确认恢复','primary')}</div>`)
+  popup('恢复备份',`<p class="spaced">${old?'旧版备份只替换八股学习进度、题目收藏和阅读设置。现有个人模块和计划会保留。':'这份备份含 '+pending.hub.mods.length+' 个自建模块和 '+Object.keys(pending.hub.edits||{}).length+' 处内容修改，恢复会替换当前的内容修改、模块、笔记、计划、收藏和进度。'}${site.owner?'恢复后将同步到其他登录设备。':''}</p><div id="feedback" hidden></div><div class="row wrap">${btn('backup','先备份当前数据','outline')}${btn('close','取消','outline')}${btn('confirm','确认恢复','primary')}</div>`)
  }catch{popup('无法恢复','<p class="spaced">请选择卷卷空间导出的 JSON 备份。</p>')}
 };
 

@@ -151,6 +151,14 @@ function refreshAlgoEdit(){
  updateAlgoDirectory()
  document.title=algoLabel(algoCurrent)+' · 卷卷空间'
 }
+export function syncTask(){
+ if(!taskState)return
+ const r=algoRecord(algoCurrent)
+ taskState.star=!!r.star
+ taskState.grade=r.grade||0
+ updateAlgoDirectory()
+ taskState.planned=hub.plans.some(p=>p.day===dayKey()&&p.read==='alg:'+algoCurrent)
+}
 function algoTask(){
  const problem=algoBy[algoCurrent],top=algoFilters.source==='top'
  const company=alg.companies[algoFilters.company],record=algoRecord(algoCurrent)

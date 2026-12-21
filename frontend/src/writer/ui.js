@@ -67,7 +67,7 @@ function field(part,f,v){
 export function openEditor(config,engine){
  attachStyles()
  const {fields,values,key}=config
- const draftKey='jj.draft.1.'+(site?.owner&&!config.personal?'public.':'')+key
+ const draftKey='jj.draft.1.'+(site?.owner?(config.personal?'admin.':'public.'):'')+key
  let draft={},timer,busy=false,closed=false
  try{
   const raw=JSON.parse(localStorage.getItem(draftKey))

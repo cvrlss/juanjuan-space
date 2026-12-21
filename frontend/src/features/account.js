@@ -1,3 +1,4 @@
+import {profile} from '../stores/profile.js'
 import {$, btn, modal} from '../utils/dom.js'
 import {problem} from '../stores/workspace.js'
 import { form } from "./modules.js";
@@ -6,7 +7,8 @@ import { offline } from "../stores/content";
 import {siteRequest} from '../api/client'
 function accountLine(){
  if(offline)return '';
- return '<div class="spread spaced" id="accountLine"><span>'+(site.owner?'站长 · admin':'站长管理')+'</span><div class="row">'+(site.owner?btn('password','修改密码','quiet')+btn('logout','退出','outline'):btn('login','站长登录','outline'))+'</div></div>'
+ const sync=site.owner?'<div class="row wrap fine"><span role="status">个人记录 · '+profile.status+'</span>'+btn('syncNow','立即同步','quiet')+(profile.merge?btn('mergeGuest','合并本机旧记录','quiet'):'')+'</div>':''
+ return '<div id="accountLine"><div class="spread spaced"><span>'+(site.owner?'站长 · admin':'站长管理')+'</span><div class="row">'+(site.owner?btn('password','修改密码','quiet')+btn('logout','退出','outline'):btn('login','站长登录','outline'))+'</div></div>'+sync+'</div>'
 }
 // v1 used the original identifier in the password salt. Keep it stable across login renames.
 async function passProof(password){
@@ -18,20 +20,32 @@ function accountForm(changing=false){
  form(changing?'修改密码':'站长登录',`<label>账号<input name="username" autocomplete="username" required maxlength="60" value="admin" ${changing?'readonly':'autofocus'}></label>
  <label>${changing?'当前密码':'密码'}<input type="password" name="password" required autocomplete="current-password" maxlength="256"></label>
  ${changing?'<label>新密码<input type="password" name="next" minlength="12" maxlength="256" autocomplete="new-password" required placeholder="至少 12 位"></label><label>确认新密码<input type="password" name="confirm" required autocomplete="new-password"></label>':''}
- <p class="fine spaced">${changing?'修改后需要在所有设备重新登录。':'仅站长可修改公开内容。私人笔记、进度和草稿不会上传。请在自己的设备上登录，用完后退出。'}</p>`,changing?'确认修改':'登录',async fd=>{
+ <p class="fine spaced">${changing?'修改后需要在所有设备重新登录。':'登录后自动同步个人足迹、收藏、进度、计划和笔记，仅自己可见。访客旧记录可在设置里单独合并。草稿只留在本机。'}</p>`,changing?'确认修改':'登录',async fd=>{
   const f=$('#editor'),name=fd.get('username').trim();
   if(changing&&fd.get('next')!==fd.get('confirm'))return problem('两次输入的新密码不一致。');
   f.inert=true;const b=f.querySelector('[type=submit]'),label=b.textContent;b.textContent='验证中…';
   try{
    const proof=await passProof(fd.get('password'));
    const next=changing?await passProof(fd.get('next')):undefined;
+   if(changing)await beforeExit()
    await siteRequest(changing?'password':'login',{name,proof,next});
+   if(changing)endSession()
    modal.dataset.dirty='';location.reload()
   }catch(e){f.inert=false;b.textContent=label;problem(e.message)}
  });
  $('#editor').classList.add('accountForm')
 }
+async function beforeExit(){
+ if(profile.flush&&!await profile.flush()&&!confirm('仍有记录待同步，会保留在本机，重新登录后重试。确认继续？'))throw Error('已取消')
+}
+function endSession(){
+ profile.stop?.()
+ try{localStorage.setItem('jj.signedOut',String(Date.now()))}catch{}
+}
+if(!offline)window.addEventListener('storage',e=>{
+ if(e.key==='jj.signedOut'&&site.owner){profile.stop?.();location.reload()}
+})
 async function siteLogout(){
- try{await siteRequest('logout',{});location.reload()}catch(e){alert(e.message)}
+ try{await beforeExit();await siteRequest('logout',{});endSession();location.reload()}catch(e){alert(e.message)}
 }
 export { accountForm, accountLine, siteLogout };

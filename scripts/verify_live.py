@@ -1,6 +1,7 @@
 """Read-only production check. Never print items returned by the library API."""
 from pathlib import Path
 import json
+import os
 import subprocess
 import time
 
@@ -21,6 +22,10 @@ def check():
     for resource in [manifest['frontend/src/main.ts']['file'], *manifest['frontend/src/main.ts']['css']]:
         if fetch(resource) != (public/resource).read_bytes():
             raise ValueError('Published entry files do not match build')
+    private = subprocess.check_output(['curl','-sS','-o',os.devnull,'-w','%{http_code}',
+                                       '--max-time','18','-H','X-Juan: 1',site+'api/learning'])
+    if private != b'401':
+        raise ValueError('Private learning records are not protected')
     library = json.loads(fetch('api/library?view=index'))
     if library.get('owner') is not False or not isinstance(library.get('items'), list):
         raise ValueError('Public library API check failed')

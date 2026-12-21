@@ -5,7 +5,8 @@ const ranking=require('../content/algorithm/codetop/ranking.json').companies[0].
 const select=(key,val)=>'[data-act="'+key+'"]'+(val==null?'':'[data-v="'+val+'"]')
 async function open(browser,url,mobile=false){
  const local=url.startsWith('https://127.0.0.1:')
- const p=await browser.newPage({ignoreHTTPSErrors:local,viewport:{width:mobile?390:1440,height:880},isMobile:mobile,hasTouch:mobile})
+ const context=await browser.newContext({ignoreHTTPSErrors:local,viewport:{width:mobile?390:1440,height:880},isMobile:mobile,hasTouch:mobile})
+ const p=await context.newPage()
  p.setDefaultTimeout(local?12000:40000)
  p.act=(a,v)=>p.locator(select(a,v)).first().click()
  p.data=[];p.api=[];p.errors=[];p.workers=[]
@@ -109,6 +110,7 @@ async function browse(browser,url,mobile){
  await p.waitForSelector('.answer')
  assert.deepEqual(p.errors,[])
  assert(!p.api.includes('edit'))
+ assert(!p.api.some(x=>x.startsWith('learning')))
  console.log(mobile?'Mobile':'Desktop','passed: topics, course, review, Hot 100, CodeTop, Java, progress, search and quiz')
  await p.context().close()
 }

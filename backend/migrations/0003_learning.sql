@@ -1,0 +1,3 @@
+CREATE TABLE IF NOT EXISTS site_learning (
+ owner INTEGER PRIMARY KEY CHECK(owner=1), rev INTEGER NOT NULL, records TEXT NOT NULL
+);

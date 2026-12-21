@@ -1,0 +1,224 @@
+import {siteRequest} from '../api/client'
+import {profile} from '../stores/profile.js'
+import {s,theme} from '../stores/study.js'
+import {hub,newId,replaceSpace} from '../stores/workspace.js'
+import {accountLine} from '../features/account.js'
+import {home,topbar} from '../features/space.js'
+import {feature} from '../router/feature'
+import {nav} from '../router/navigation'
+import {go,remember} from '../router/actions.js'
+import {modal,toast} from '../utils/dom.js'
+import {applyEdits} from './editor.js'
+import {pack,packStudy,unpack,combine,same,applyChanges} from './learningRecords.js'
+
+const queue='jj.admin.outbox.v1'
+const readQueue=()=>JSON.parse(localStorage.getItem(queue)||'{}')
+const hasKeys=obj=>Object.keys(obj).length>0
+let rev=-1,base={},visible={},guest={},stopped=false,writing=false
+let timer,job,refreshLater=false
+const preferences='jj.admin.preferences.v1'
+function savePreferences(study,space){
+ const {size,list,dark,recite}=study
+ const {still,lake,compact,algoView}=space
+ const data=JSON.stringify({study:{size,list,dark,recite},space:{still,lake,compact,algoView}})
+ if(localStorage.getItem(preferences)!==data)localStorage.setItem(preferences,data)
+}
+function status(message){
+ if(profile.status===message)return
+ profile.status=message
+ const el=document.getElementById('accountLine')
+ if(el)el.outerHTML=accountLine()
+}
+function schedule(delay=800){
+ clearTimeout(timer)
+ if(!stopped)timer=setTimeout(()=>sync(),delay)
+}
+function enqueue(patch){
+ const pending=readQueue()
+ for(const [key,value] of Object.entries(patch)){
+  pending[key]={id:newId(),from:pending[key]?pending[key].from:base[key]??null,value}
+ }
+ localStorage.setItem(queue,JSON.stringify(pending))
+ status('等待同步')
+ schedule()
+}
+function changed(study=s,space=hub){
+ if(stopped)throw Error('session')
+ savePreferences(study||s,space)
+ // Scroll tracking changes the question cursor, never the large note bodies.
+ const next=study?packStudy(study):pack(s,space)
+ const patch={}
+ for(const k of new Set([...Object.keys(visible),...Object.keys(next)])){
+  if(study&&k!=='position'&&!/^(grades|stars|seen)\//.test(k))continue
+  if(!same(visible[k],next[k]))patch[k]=next[k]??null
+ }
+ if(hasKeys(patch)){
+  enqueue(patch)
+  visible=applyChanges(visible,patch)
+ }
+}
+function refresh(){
+ if(modal.open||document.activeElement?.matches('textarea,input,select,[contenteditable=true]')){
+  refreshLater=true
+  return
+ }
+ refreshLater=false
+ const y=scrollY
+ if(nav.page==='home')home()
+ else if(['journal','star','clock','stats','bank','course'].includes(nav.page))go(nav.page)
+ else if(nav.page==='algo')feature.algo.algoHome()
+ else if(nav.page==='algoTask')feature.algo.syncTask()
+ else return
+ scrollTo(0,y)
+}
+function display(records){
+ if(Object.keys(records).length===Object.keys(visible).length&&
+    Object.keys(records).every(k=>same(visible[k],records[k])))return
+ const {study,space}=unpack(records,s,hub)
+ const keys=new Set([...Object.keys(hub.edits||{}),...Object.keys(space.edits||{})])
+ Object.assign(s,study)
+ replaceSpace(space)
+ visible=pack(s,hub)
+ if(keys.size)applyEdits(space.edits,keys)
+ refresh()
+}
+function acknowledge(sent){
+ // Changes made during a request stay in the outbox, including undo.
+ const pending=readQueue()
+ for(const [k,op] of Object.entries(sent)){
+  if(pending[k]?.id===op.id)delete pending[k]
+  else if(pending[k])pending[k].from=op.value
+ }
+ if(hasKeys(pending))localStorage.setItem(queue,JSON.stringify(pending))
+ else localStorage.removeItem(queue)
+}
+async function exchange(ending){
+ for(let tries=0;tries<5&&!stopped;tries++){
+  if(rev<0||!localStorage.getItem(queue)){
+   const result=await siteRequest('learning?since='+rev)
+   if(stopped)return
+   if(!result.records&&!localStorage.getItem(queue)){
+    status('已同步')
+    return true
+   }
+   if(result.records){
+    unpack(result.records,s,hub)
+    base=result.records
+   }
+   rev=result.rev
+  }
+  const pending=readQueue()
+  const patch=combine(base,pending)
+  const merged=applyChanges(base,patch)
+  display(merged)
+  if(!hasKeys(patch)){
+   if(hasKeys(pending))acknowledge(pending)
+   status('已同步')
+   return true
+  }
+  status('同步中…')
+  try{
+   writing=true
+   const body={rev,patch}
+   const small=ending&&new Blob([JSON.stringify(body)]).size<60000
+   const saved=await siteRequest('learning',body,'PUT',small)
+   if(stopped)return
+   rev=saved.rev
+   base=merged
+   acknowledge(pending)
+   if(!localStorage.getItem(queue)){
+    status('已同步')
+    return true
+   }
+  }catch(e){
+   if(e.status!==409)throw e
+   rev=-1
+  }finally{writing=false}
+ }
+ throw Error('retry')
+}
+function sync(ending=false){
+ clearTimeout(timer)
+ if(stopped)return Promise.resolve(false)
+ if(job)return job
+ // Keep an open editor's original base for conflict detection.
+ if(!ending&&rev>=0&&modal.open&&modal.querySelector('form')&&!localStorage.getItem(queue)){
+  schedule(5000)
+  return Promise.resolve(true)
+ }
+ job=exchange(ending).catch(e=>{
+  if(e.status===401){stop();location.reload();return false}
+  if(e.status===413)toast('个人记录过大，请在设置中导出备份并精简笔记')
+  status(e.status===413?'记录过大，未同步，请导出备份':'同步暂停，稍后自动重试')
+  if(e.status!==413)schedule(12000)
+  return false
+ }).finally(()=>{job=null})
+ return job
+}
+function merge(){
+ if(rev<0)return toast('请等云端记录加载完成再合并')
+ if(!confirm('确认这些是你自己的记录吗？将本浏览器的访客足迹、收藏、进度、计划和笔记合入 admin。云端已有进度优先，访客原件仍留在本机。'))return
+ const entries=Object.fromEntries(Object.entries(guest).map(([k,value])=>[k,{from:null,value}]))
+ const patch=combine(visible,entries,true)
+ const merged=applyChanges(visible,patch)
+ try{
+  unpack(merged,s,hub)
+  if(hasKeys(patch))enqueue(patch)
+  profile.merge=null
+  status('正在同步…')
+  display(merged)
+  sync()
+ }catch{toast('合并未完成，请先导出备份并检查空间')}
+}
+function stop(){
+ stopped=true
+ clearTimeout(timer)
+ nav.ready=false
+ clearTimeout(nav.scrollT)
+}
+export function connect(){
+ if(profile.save)return
+ guest=pack(s,hub)
+ try{
+  const prefs=JSON.parse(localStorage.getItem(preferences))
+  if(prefs?.study&&prefs?.space){
+   for(const k of ['size','list','dark','recite'])if(prefs.study[k]!==undefined)s[k]=prefs.study[k]
+   for(const k of ['still','lake','compact','algoView'])if(prefs.space[k]!==undefined)hub[k]=prefs.space[k]
+   theme();topbar()
+  }
+ }catch{/* Device preferences are optional. */}
+ // Do not let a shared computer's guest history become the owner's history.
+ visible=guest
+ profile.save=changed
+ profile.retry=()=>{status('正在同步…');sync()}
+ profile.stop=stop
+ profile.merge=hasKeys(guest)?merge:null
+ profile.flush=async()=>{
+  remember()
+  if(job)await job
+  return !localStorage.getItem(queue)||await sync()
+ }
+ display({})
+ if(['entry','module','drill'].includes(nav.page)&&!modal.open)go('home')
+ status('正在同步…')
+ sync()
+ modal.addEventListener('close',()=>{if(refreshLater&&!modal.open)refresh()})
+ document.addEventListener('focusout',()=>setTimeout(()=>{if(refreshLater&&!modal.open)refresh()},0))
+ window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+ window.addEventListener('online',()=>schedule(100))
+ window.addEventListener('focus',()=>schedule(300))
+ window.addEventListener('storage',e=>{
+  if(e.key===queue)schedule(500)
+ })
+ function leaving(){
+  if(stopped)return
+  remember()
+  if(!writing&&localStorage.getItem(queue))sync(true)
+ }
+ window.addEventListener('pagehide',leaving)
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)leaving()
+  else schedule(100)
+ })
+ setInterval(()=>{if(!document.hidden&&!stopped&&!job)sync()},30000)
+}
