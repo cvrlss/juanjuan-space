@@ -18,6 +18,7 @@ import json from 'highlight.js/lib/languages/json'
 import {edit} from './ui'
 import {openNote} from './note'
 import {toolbar} from './toolbar'
+import {toggleLines} from './lineLists'
 const lowlight=createLowlight({java,python,sql,javascript,json})
 const callout=Node.create({
  name:'callout',group:'block',content:'block+',defining:true,
@@ -36,6 +37,13 @@ const picture=Node.create({
 })
 const layout=Extension.create({
  name:'layout',
+ addKeyboardShortcuts(){
+  return {
+   'Mod-Shift-8':()=>toggleLines(this.editor,'bullet'),
+   'Mod-Shift-7':()=>toggleLines(this.editor,'ordered'),
+   'Mod-Shift-9':()=>toggleLines(this.editor,'task')
+  }
+ },
  addGlobalAttributes(){return [{types:['paragraph','heading'],attributes:{
   spacing:{default:null,parseHTML:e=>e.style.lineHeight||null,renderHTML:a=>a.spacing?{style:'line-height:'+a.spacing}:{}},
   indent:{default:0,parseHTML:e=>parseInt(e.style.paddingLeft)||0,renderHTML:a=>a.indent?{style:'padding-left:'+a.indent+'em'}:{}}

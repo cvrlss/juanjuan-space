@@ -265,6 +265,7 @@ async function portable(browser){
  const b=await chromium.launch({channel:'chrome',headless:true})
  try{
   await require('./format.cjs')(b)
+  for(const mobile of [false,true])await require('./editor-lists.cjs')(b,mobile)
   await require('./views.cjs')(b,BASE)
   await checkData(b)
   await checkSite(b)

@@ -1,3 +1,4 @@
+import {listActive,toggleLines} from './lineLists'
 import {isURL, problem} from '../stores/workspace.js'
 const paths={
  undo:'M9 5 4 10l5 5M4 10h10a6 6 0 0 1 6 6v2',redo:'M15 5l5 5-5 5m5-5H10a6 6 0 0 0-6 6v2',
@@ -22,7 +23,7 @@ function buttons(keys){
 const palette=['#333345','#73748a','#9053de','#3767d6','#007d80','#27834c','#b66814','#cd3939','#bb3371','#ffffff']
 const fills=['#ffe69e','#ffccba','#ffcbda','#ead8ff','#c8e2ff','#aff0ef','#c2ecd0','#e5eaee','#efdece','#fdeeb3']
 const marks={bold:'bold',italic:'italic',underline:'underline',strike:'strike',bullet:'bulletList',ordered:'orderedList',task:'taskList',code:'code',quote:'blockquote',table:'table',link:'link',note:'callout',pre:'codeBlock'}
-const commands={undo:'undo',redo:'redo',bold:'toggleBold',italic:'toggleItalic',underline:'toggleUnderline',strike:'toggleStrike',bullet:'toggleBulletList',ordered:'toggleOrderedList',task:'toggleTaskList',quote:'toggleBlockquote',code:'toggleCode',line:'setHorizontalRule'}
+const commands={undo:'undo',redo:'redo',bold:'toggleBold',italic:'toggleItalic',underline:'toggleUnderline',strike:'toggleStrike',quote:'toggleBlockquote',code:'toggleCode',line:'setHorizontalRule'}
 const levels=['正文','一级标题','二级标题','三级标题']
 const options=items=>items.map(([v,l])=>`<button type="button" data-option="${v}">${l}</button>`).join('')
 const callouts={info:'核心知识点',color2:'面试回答',warning:'易错点',extra:'补充理解'}
@@ -36,6 +37,7 @@ function content(k,e){
  if(k==='table')return e.isActive('table')?options([['addRowBefore','上方插入行'],['addRowAfter','下方插入行'],['addColumnBefore','左侧插入列'],['addColumnAfter','右侧插入列'],['deleteRow','删除当前行'],['deleteColumn','删除当前列'],['deleteTable','删除表格']]):options([['2','2 行 × 2 列'],['3','3 行 × 3 列'],['4','4 行 × 4 列']])
 }
 function run(e,k,v){
+ if(['bullet','ordered','task'].includes(k))return toggleLines(e,k)
  const chain=e.chain().focus()
  if(commands[k])return chain[commands[k]]().run()
  switch(k){
@@ -88,7 +90,7 @@ export function toolbar(form,opts){
   if(!ed||ed.isDestroyed)return
   for(const btn of btns){
    const k=btn.dataset.cmd
-   if(marks[k])btn.setAttribute('aria-pressed',ed.isActive(marks[k]))
+   if(marks[k])btn.setAttribute('aria-pressed',marks[k].endsWith('List')?listActive(ed,marks[k]):ed.isActive(marks[k]))
    if(k==='block')btn.textContent=ed.isActive('codeBlock')?'代码块':levels[ed.getAttributes('heading').level]||'正文'
    if(k==='size')btn.textContent=parseInt(ed.getAttributes('textStyle').fontSize)||16
    if(k==='color'||k==='highlight')btn.style.setProperty('--swatch',(k==='color'?ed.getAttributes('textStyle').color:ed.getAttributes('highlight').color)||(k==='color'?'#9053de':'#ffcf76'))
