@@ -3,6 +3,7 @@ import {cc} from '../stores/content'
 import {ccTitle,ccDone,ccState,ccNext,ccPlanBtn,courseLog} from '../stores/course'
 import {hub, two} from '../stores/workspace.js'
 import {printArt} from '../utils/studio'
+import HomeLink from '../components/HomeLink.vue'
 import Icon from '../components/Icon.vue'
 defineProps<{paths:[number,number,string][]}>()
 const next=ccNext(), done=ccDone(),last=hub.log.some((x:{id:string})=>courseLog(x.id))
@@ -10,7 +11,7 @@ const units=cc.units.map((u,i)=>({...u,i,state:ccState(i),notes:Object.values(cc
 const count=cc.q.filter((q)=>'star' in q&&q.star).length
 </script>
 <template>
- <div class="ccMain"><div class="ccbar spread"><button data-act="home" class="quiet"><Icon name="left" size="sm"/>学习首页</button>
+ <div class="ccMain"><div class="ccbar spread"><HomeLink label="学习首页"/>
  <div class="row"><button class="quiet" data-act="ccNotes" data-v=""><Icon name="pen" size="sm"/>我的笔记</button><button class="quiet" data-act="ccSources" data-v=""><Icon name="link" size="sm"/>原文索引</button></div></div>
  <section class="ccHero hero"><span style="display:contents" v-html="printArt('course',true)"/>
  <h1>{{ccTitle}}</h1><p>{{units.length-1}} 篇长文<span>·</span>{{units.reduce((n,u)=>n+u.sections.length,0)}} 个小节<span>·</span>1 篇面试总结</p>

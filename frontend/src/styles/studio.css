@@ -28,9 +28,23 @@ button:active{transform:scale(.98)}
 button.icon{border-radius:50%}
 header#top{height:var(--bar);padding:0;box-shadow:none;background:linear-gradient(var(--bg) 2%,color-mix(in srgb,var(--bg) 80%,transparent) 57%,transparent);backdrop-filter:none;pointer-events:none;z-index:5}
 .toprow{
- width:fit-content;max-width:96%;height:55px;gap:17px;padding:6px 10px 6px 17px;pointer-events:auto;
+ position:relative;width:fit-content;max-width:96%;height:55px;gap:17px;padding:6px 10px 6px 17px;pointer-events:auto;
  border-radius:100px;border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 86%,transparent);
  box-shadow:var(--float);backdrop-filter:saturate(135%) blur(24px)
+}
+.toprow .dockedHome{
+ position:absolute;top:calc(50% - 19px);left:calc(50% - 50vw + var(--home-left));height:38px;padding:0 14px;
+ gap:6px;white-space:nowrap;border:1px solid var(--line);border-radius:24px;
+ color:var(--primary);background:var(--panel);box-shadow:var(--float);font-size:14px
+}
+.toprow .dockedHome:hover{background:var(--lite)}
+@media(max-width:960px){
+ .toprow .dockedHome{position:static;height:36px;padding:0 14px;gap:5px;border:0;background:var(--lite);box-shadow:none}
+ .toprow .dockedHome + .brand,
+ .toprow .dockedHome ~ .primarynav [data-v="home"]{display:none}
+}
+@media(max-width:354px){
+ .toprow .dockedHome{padding:0 9px;gap:3px;font-size:13px}
 }
 .dark .toprow{background:#1a1921db;border-color:#ffffff1c}
 .toprow .brand{gap:8px;margin:0;font-size:17px;letter-spacing:.5px;color:var(--txt);white-space:nowrap}

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HomeLink from './HomeLink.vue'
 import Icon from './Icon.vue'
 import {favs,revisit} from '../stores/study'
 import {nav} from '../router/navigation'
@@ -6,7 +7,7 @@ import {nav} from '../router/navigation'
 <template>
  <div class="bankbar spread">
   <div class="row">
-   <button data-act="home" class="quiet"><Icon name="left" size="sm"/>首页</button>
+   <HomeLink/>
    <Icon name="right" size="sm muted"/>
    <button data-act="go" data-v="bank" class="quiet" :class="{blue:nav.page==='bank'}">八股题库</button>
   </div>
