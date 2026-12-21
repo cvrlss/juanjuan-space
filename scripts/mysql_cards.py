@@ -21,7 +21,6 @@ CARDS = [
     ('', '', [17]),
     ('其他高频问题', '', [20]),
     ('', '', [21]),
-    ('', '', [22]),
 ]
 
 
@@ -45,10 +44,20 @@ def split_logs(source):
             dict(id='16-23', t=isolation, h=isolation, a=right))
 
 
-def organize_mysql(topic):
+def renumber(card, number):
+    card['h'] = re.sub(r'^(<span[^>]*>)\d+([.、])', rf'\g<1>{number}\2', card['h'])
+    assert plain(card['h']) == re.sub(r'^\d+', str(number), card['t'])
+    card['t'] = plain(card['h'])
+
+
+def organize_mysql(topic, practice):
     sources = {q['id']: q.copy() for q in topic['qs']}
     assert set(sources) == {f'16-{i}' for i in range(23)}
     sources['16-15'], sources['16-23'] = split_logs(sources['16-15'])
+    # Keep the published answer and existing study records under their original key.
+    ranking = sources.pop('16-22')
+    renumber(ranking, len(practice['qs']) + 1)
+    practice['qs'].append(ranking)
     cards = []
     for number, (section, label, ids) in enumerate(CARDS, 1):
         parts = [sources.pop(f'16-{i}') for i in ids]
@@ -63,11 +72,9 @@ def organize_mysql(topic):
             card = dict(id=f'16-{ids[0]}', t=f'{number}. {label}', parts=parts)
         else:
             card, = parts
-            card['h'] = re.sub(r'^(<span[^>]*>)\d+([.、])', rf'\g<1>{number}\2', card['h'])
-            assert plain(card['h']) == re.sub(r'^\d+', str(number), card['t'])
-            card['t'] = plain(card['h'])
+            renumber(card, number)
         if section:
             card['section'] = section
         cards.append(card)
-    assert not sources and len(cards) == 17
+    assert not sources and len(cards) == 16
     topic['qs'] = cards

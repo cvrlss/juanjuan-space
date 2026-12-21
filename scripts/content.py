@@ -41,7 +41,7 @@ def generate():
         groups[key]=group
         catalog[key]={part:260000 if key.startswith('z') else 150000 for part in fields if part!='heading'} | extra
     docs,pics=build_bank(picture)
-    organize_mysql(docs[16])
+    organize_mysql(topic=docs[16], practice=docs[15])
     course=build_course(content,picture)
     alg=build_algo(content,picture)
     art={k:[picture((src/'art'/(x+'.webp')).read_bytes(),'webp') for x in items] for k,items in

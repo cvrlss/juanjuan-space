@@ -36,7 +36,11 @@ function go(name,i=nav.idx,id='',offset=0){
  const route=routeGroups[name]
  const resume=()=>go(name,i,id,offset)
  if(route&&waitForFeature(route,resume))return
- if(name==='doc'&&id&&byId[id])id=byId[id].id
+ if(name==='doc'&&id&&byId[id]){
+  const card=byId[id]
+  i=card.i
+  id=card.id
+ }
  if(name==='doc'&&waitForPart('bank-'+i,docs[i].name,resume))return
  if((name==='drill'||name==='entry'&&findItem(entryId).kind!=='link')&&waitForPart('md','个人笔记',resume))return
 

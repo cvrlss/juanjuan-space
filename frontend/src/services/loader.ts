@@ -125,6 +125,8 @@ export function waitForPart(key:string,label:string,resume:()=>void){
  return !available.has(key)&&waitUntil(()=>fetchPart(key),label,resume)
 }
 export function editPart(key:string){
+ // A question can move between topics without changing its permanent ID.
+ if(key[0]==='q')return 'bank-'+sourceById[key.slice(1)].i
  const n=key.slice(1).split('-')[0]
  if('azj'.includes(key[0]))return 'algo-'+n
  if(key[0]==='r')return 'review'
