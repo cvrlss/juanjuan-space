@@ -11,7 +11,6 @@ import {findItem, record} from '../stores/workspace.js'
 import { waitForPart } from "../services/loader";
 import { feature, waitForFeature } from "./feature";
 import { editContent, editionFile, openReview, reopenEdit, showEdits } from "../services/editor.js";
-import { historyDialog } from "../services/publish";
 import { accountForm, siteLogout } from "../features/account.js";
 
 import { algoLabel } from "../stores/algorithm.js";
@@ -77,7 +76,6 @@ document.addEventListener('click',e=>{
   modal.className='zoom';modal.innerHTML=`<div class="spread"><small>${esc(el.alt)}　·　点击图片切换原始大小</small>${icon('close','close','关闭')}</div><img data-act="zoom" alt="原图">`;modal.querySelector('img').src=el.src;modal.showModal();return
  }
  const a=el.dataset.act,v=el.dataset.v,q=byId[v];
- if(a==='history'){historyDialog(v);return}
  if(a.startsWith('ah')){if(!waitForFeature('algo',()=>feature.algo.algoAction(a,v,el)))feature.algo.algoAction(a,v,el);return}
  if(a.startsWith('cc')){if(!waitForFeature('course',()=>feature.course.courseAction(a,v,el)))feature.course.courseAction(a,v,el);return}
  switch(a){

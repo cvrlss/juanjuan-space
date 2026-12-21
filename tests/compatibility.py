@@ -4,6 +4,7 @@ from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+import sqlite3
 
 root = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(root/'scripts'))
@@ -13,6 +14,24 @@ def read(path):
     return json.loads(path.read_bytes())
 
 class Compatibility(unittest.TestCase):
+    def test_latest_only_migration(self):
+        migrations=root/'backend/migrations'
+        db=sqlite3.connect(':memory:')
+        self.addCleanup(db.close)
+        db.executescript((migrations/'0001_initial.sql').read_text('utf8'))
+        db.execute("INSERT INTO site_owner VALUES(1,'admin','local','mock')")
+        db.execute("INSERT INTO site_edits VALUES('q16-0',1,'{}',1)")
+        db.execute("UPDATE site_edits SET rev=2,fields=?,updated=2",(json.dumps({'body':'new'}),))
+        self.assertEqual(db.execute('SELECT rev FROM site_history').fetchall(),[(1,)])
+        before=db.execute('SELECT * FROM site_edits').fetchall()
+        for _ in range(2):
+            db.executescript((migrations/'0002_latest_only.sql').read_text('utf8'))
+        self.assertEqual(db.execute('SELECT * FROM site_edits').fetchall(),before)
+        self.assertEqual(db.execute('SELECT * FROM site_owner').fetchall(),[(1,'admin','local','mock')])
+        db.execute('UPDATE site_edits SET rev=3')
+        self.assertEqual(db.execute('SELECT rev FROM site_edits').fetchall(),[(3,)])
+        self.assertEqual(db.execute("SELECT name FROM sqlite_master WHERE name IN ('site_history','keep_edits')").fetchall(),[])
+
     def test_old_keys_and_field_limits(self):
         new=read(root/'build/catalog.json')
         for row in read(root/'tests/legacy.json'):

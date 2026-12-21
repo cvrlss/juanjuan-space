@@ -7,12 +7,12 @@
 ## 日常发布
 
 1. 修改源码或题库，提交并推送到 `main`。
-2. 打开 [GitHub Actions](https://github.com/cvrlss/juanjuan-space/actions/workflows/deploy.yml) 查看执行情况。工作流会安装锁定的依赖、构建网页、校验资源、编译 Pages Functions，并在 Chrome 中测试手机和桌面布局、旧备份、离线导出、站长保存、双端冲突和版本恢复。
+2. 打开 [GitHub Actions](https://github.com/cvrlss/juanjuan-space/actions/workflows/deploy.yml) 查看执行情况。工作流会安装锁定的依赖、构建网页、校验资源、编译 Pages Functions，并在 Chrome 中测试手机和桌面布局、旧备份、离线导出、站长保存、双端冲突和刷新同步。
 3. 检查通过且密钥齐全时，工作流将静态资源和 Functions 一起发布到 Cloudflare Pages 的 `juanjuan` 项目。发布后会检查正式域名的首页、题目数据和访客接口。以运行摘要中的「已发布并验证」为准。
 
 需要重新发布时，打开工作流，选择 **Run workflow**，分支选 `main`。旧提交的工作流重跑时会检查当前分支，避免把后来发布的更新覆盖。要回退代码，可以撤销相应提交并将新提交推送到 `main`。
 
-网页内由站长保存的公开修改优先于仓库内相同字段的默认内容。发布不会清空 D1、重建站长账号或重置密码。仓库没有保存线上数据库、站长密码或个人学习记录。
+刷新后，网站已发布的条目按当前公开版本显示，未修改的字段沿用内置内容。完整同步后，浏览器清除同一条目的旧本机副本，不影响个人笔记和进度。发布不会清空 D1、重建站长账号或重置密码。仓库没有保存线上数据库、站长密码或个人学习记录。
 
 ## 目录
 
@@ -38,7 +38,7 @@
 - `scripts/content.py` 调用 `build_bank.py`、`build_algo.py` 和 `build_course.py`，生成内容目录、分组数据、搜索索引和 D1 字段清单。Vite 从 `frontend/src/main.ts` 分别构建在线与离线脚本。`scripts/assemble.py` 组装 `backend/public` 和 `build/卷卷空间.html`。这两个输出均由构建生成，直接修改会被覆盖。
 - 仅 `/api/*` 进入后端。`backend/functions/api/[[path]].js` 把请求交给 `routes`。`middleware` 负责请求与会话检查，`services` 处理内容约束与账号凭据，`repositories` 负责 D1 查询和写入。`migrations/0001_initial.sql` 用于空库初始化。
 - 首页读取轻量目录和版本摘要。进入专题、章节或单道算法题时，浏览器并行加载静态内容与对应的公开修改。同一标签页刷新时按版本复用公开修改。全文搜索在 Web Worker 内执行，搜索和导出需要完整公开修改时才读取全量快照。
-- 站长保存后，已修改条目旁可打开「编辑历史」。有两个以上网站版本时，可对比并恢复旧版本。恢复会新建一版。两台设备同时编辑时，旧版本提交会被拒绝，草稿留在本机。
+- 网站只在 D1 的 `site_edits` 中保留每个条目的最新公开内容，不提供历史恢复。`rev` 仅用于判断缓存是否过期和处理并发编辑。两台设备同时编辑时，旧版本提交会被拒绝，草稿留在本机。
 - 单文件不请求网站接口。个人备份只包含浏览器里的记录。要带走网站公开修改，在网站设置中选择「导出修订版网页」。
 
 ### 内容标识
@@ -68,6 +68,7 @@ python tests/smoke.py
 python scripts/configure.py --local
 cd backend
 npx --no-install wrangler d1 execute juanjuan-study --local --file migrations/0001_initial.sql
+npx --no-install wrangler d1 execute juanjuan-study --local --file migrations/0002_latest_only.sql
 npx --no-install wrangler pages dev public --ip 127.0.0.1 --port 8789 --local-protocol https
 ```
 

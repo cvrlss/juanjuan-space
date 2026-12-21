@@ -5,6 +5,7 @@ import { feature } from "../router/feature";
 import {download, historyBlock, home, pending, resumeBank, visit} from './space.js'
 import {commit, findItem, hub, isURL, modIcons, newId, parentOf, problem, record} from '../stores/workspace.js'
 import { nav } from "../router/navigation";
+import { discardSuperseded } from "../services/publish";
 import { applyEdits } from "../services/editor.js";
 import { toggleMotion } from "../utils/decor.js";
 import { markdown, waitForPart, writers } from "../services/loader";
@@ -99,6 +100,7 @@ function spaceAction(a,v,el){
   if(pending.hub){
     const keys=new Set([...Object.keys(hub.edits||{}),...Object.keys(pending.hub.edits||{})]);
     if(!commit(h=>{delete h.cc;delete h.edits;delete h.algo;delete h.algoView;Object.assign(h,pending.hub)}))return;
+    discardSuperseded(keys)
     applyEdits(hub.edits,keys)
    }
   nav.ready=false;Object.assign(s,pending.data);save();feature.algo?.resetAlgoState();go('home');toast(ok?'已恢复备份':'当前浏览器无法保存学习进度');break

@@ -11,5 +11,3 @@ html:not(.canEdit) .bookEdit{display:none!important}
 .skeleton i:nth-child(3){width:63%;animation-delay:.24s}
 @keyframes jj-skeleton{to{opacity:.35}}
 @media(prefers-reduced-motion:reduce){.skeleton i{animation:none}}
-.historyBtn.waiting{display:none}
-.historyBtn{color:var(--muted);display:inline-flex;flex:none}

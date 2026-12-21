@@ -5,9 +5,9 @@ import {ccTitle,ccTopics,ccMark} from '../stores/course.js'
 import {hub, two} from '../stores/workspace.js'
 import {algoLabel,algoRecord} from '../stores/algorithm.js'
 import {jsonPart} from '../services/loader'
-import {site,allPublished} from '../services/publish'
+import {allPublished} from '../services/publish'
 import {match,type Row,type Hit} from '../utils/match'
-import {edition} from '../services/editor.js'
+import {visibleEdits} from '../services/editor.js'
 let turn=0,timer=0,worker:Worker|undefined
 let index:Edits|undefined
 function entries(full:boolean){
@@ -38,12 +38,10 @@ function entries(full:boolean){
 }
 function edits(){
  const result:Edits={}
- for(const source of [offline?edition:site.published,hub.edits||{}] as Edits[]){
-  for(const [key,fields] of Object.entries(source)){
-   const parts=result[key]??={}
-   for(const [field,text] of Object.entries(fields)){
-    if(field!=='title')parts[field]=field==='code'?text:txt(text)
-   }
+ for(const [key,fields] of Object.entries(visibleEdits() as Edits)){
+  const parts=result[key]??={}
+  for(const [field,text] of Object.entries(fields)){
+   if(field!=='title')parts[field]=field==='code'?text:txt(text)
   }
  }
  return result

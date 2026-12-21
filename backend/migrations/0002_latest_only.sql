@@ -1,0 +1,2 @@
+DROP TRIGGER IF EXISTS keep_edits;
+DROP TABLE IF EXISTS site_history;

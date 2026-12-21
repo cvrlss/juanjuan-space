@@ -4,7 +4,7 @@ import { cc, docs, offline, originals } from "../stores/content";
 import { algoLabel, algoRecord, isAlgoEdit, readChapter, registerAlgoFields } from "../stores/algorithm.js";
 import { feature, waitForFeature } from "../router/feature";
 import {s} from '../stores/study.js'
-import {$, I, all, btn, esc, icon, toast, txt} from '../utils/dom.js'
+import {$, I, all, btn, esc, toast, txt} from '../utils/dom.js'
 import {hub, isURL, two} from '../stores/workspace.js'
 import { editPart, waitForPart, writers } from "./loader";
 import { mountOutline, outline, refreshOutline } from "../composables/outline.js";
@@ -151,9 +151,18 @@ function verifyEdits(edits,ingest=false){
   }
  }
 }
+// Each public revision is a complete diff against the built-in entry. An omitted
+// field can mean the owner deliberately returned it to the built-in value.
+function hasPublicRevision(key){
+ return !offline&&Object.hasOwn(site.versions,key)
+}
+function activeChanges(key,edits=hub.edits){
+ if(hasPublicRevision(key))return site.published[key]||{}
+ return edits?.[key]||{}
+}
 function revisionValues(key,edits=hub.edits){
- const values={};
- for(const [part,f] of Object.entries(bookFields.get(key).fields))if(!f.demo)values[part]=edits?.[key]?.[part]??site.published[key]?.[part]??f.text;
+ const values={},changes=activeChanges(key,edits);
+ for(const [part,f] of Object.entries(bookFields.get(key).fields))if(!f.demo)values[part]=changes[part]??f.text;
  return values
 }
 function applyEdits(edits,keys=Object.keys(edits||{})){
@@ -168,22 +177,25 @@ function loadEdits(){
  applyEdits(hub.edits)
 }
 function editButton(key,text='编辑',compact=false){
- const item=bookFields.get(key),changed=!!hub.edits?.[key];
- return btn('revise',I('pen','sm')+(compact?'':'<span>'+text+'</span>'),'quiet bookEdit'+(changed?' changed':'')+(compact?' compactEdit':''),key,item.label+(changed?'，已修改':''))+(!offline&&(site.versions[key]||!site.owner)?icon('history','clock','编辑历史',key,'bookEdit historyBtn'+(site.versions[key]?'':' waiting')):'')
+ const item=bookFields.get(key),changed=!!hub.edits?.[key]&&!hasPublicRevision(key);
+ return btn('revise',I('pen','sm')+(compact?'':'<span>'+text+'</span>'),'quiet bookEdit'+(changed?' changed':'')+(compact?' compactEdit':''),key,item.label+(changed?'，已修改':''))
 }
-async function editionFile(){
- if(!offline)try{await allPublished()}catch{toast("未能获取网站修改，请重试");return}
- // Build from the original empty shell and the static scripts. No live page, journal or browser state.
+// Keep reading, full-text search and the exported edition on the same revision.
+function visibleEdits(forExport=false){
  const data={};
  const published=offline?edition:site.published
  for(const key of new Set([...Object.keys(published),...Object.keys(hub.edits||{})])){
-  if(key[0]==='z'&&algoRecord(key.slice(1)).privateSolution){
+  if(forExport&&key[0]==='z'&&algoRecord(key.slice(1)).privateSolution){
    if(published[key])data[key]=published[key];
    continue
   }
-  data[key]={...published[key],...hub.edits?.[key]}
+  data[key]={...published[key],...activeChanges(key)}
  }
- try{await exportEdition(data)}catch{toast('导出未完成，请检查网络后重试')}
+ return data
+}
+async function editionFile(){
+ if(!offline)try{await allPublished()}catch{toast('未能获取网站修改，请重试');return}
+ try{await exportEdition(visibleEdits(true))}catch{toast('导出未完成，请检查网络后重试')}
 }
 
 function ensureEditor(key,resume){
@@ -237,12 +249,15 @@ function refreshRevision(key){
  }
 }
 
+function localEditKeys(){
+ return Object.keys(hub.edits||{}).filter(key=>!hasPublicRevision(key))
+}
 function editCountButton(){
- const n=Object.keys(hub.edits||{}).length;
+ const n=localEditKeys().length;
  return n?btn('editList','已修改 '+n+' 项'+I('right','sm'),'quiet blue','','查看已修改的内容'):'<h3>内容修改</h3>'
 }
 function showEdits(){
- const rows=Object.keys(hub.edits||{}).reverse().map(key=>{
+ const rows=localEditKeys().reverse().map(key=>{
   const entry=bookFields.get(key);
   return btn('reopen',`<div class="grow"><small>${esc(entry.context())}</small><b class="cut">${esc(isAlgoEdit(key)?algoLabel(+key.slice(1)):revisionValues(key).title)}</b></div>${I('pen','sm')}`,'',key)
  });
@@ -267,4 +282,4 @@ function reopenEdit(key){
 }
 
 
-export { applyEdits, bookFields, bookIndex, cleanRich, editButton, editContent, editCountButton, edition, editionFile, initEditor, introMarkup, loadEdits, openReview, refreshRevision, reopenEdit, reviewHTML, reviewPrefix, reviewText, revisionValues, sectionKey, sectionMarkup, setupBlocks, showEdits, verifyEdits };
+export { visibleEdits, applyEdits, bookFields, bookIndex, cleanRich, editButton, editContent, editCountButton, edition, editionFile, initEditor, introMarkup, loadEdits, openReview, refreshRevision, reopenEdit, reviewHTML, reviewPrefix, reviewText, revisionValues, sectionKey, sectionMarkup, setupBlocks, showEdits, verifyEdits };

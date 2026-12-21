@@ -21,7 +21,7 @@ export function edit(key,engine){
  const publish=publicSite?.owner
  const baseVersion=publicSite.versions[key]||0
  if(legacy)values.body=publish?revisionValues(key,{}).body:algoSolution(algoBy[key.slice(1)])
- const local=publish&&!legacy&&hub.edits?.[key]
+ const local=publish&&!baseVersion&&!legacy&&hub.edits?.[key]
  if(local&&!confirm('这条内容有旧的本机修改。编辑器将显示本机版本，点击「保存到网站」会公开这一项，请先检查是否含私人内容。'))return
  openEditor({key,label:item.label,context:item.context(),fields:item.fields,values,
   submit:publish?'保存到网站':'保存修改',

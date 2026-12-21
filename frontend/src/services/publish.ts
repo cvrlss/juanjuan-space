@@ -9,7 +9,7 @@ import {toast, modal} from '../utils/dom.js'
 import {go} from '../router/actions.js'
 import {algoRecord} from '../stores/algorithm.js'
 import {nav} from '../router/navigation'
-import {editPart,available,fetchPart,waitUntil} from './loader'
+import {editPart,available,waitUntil} from './loader'
 import {feature} from '../router/feature'
 
 type Rows=[string,number,FieldMap][]
@@ -20,12 +20,23 @@ const loaded=new Set<string>()
 const active=new Map<string,Promise<void>>()
 let startup:Promise<void>|undefined
 const cacheKey=(key:string)=>'jj.public.v1.'+key
+// Drop only a superseded copy after the complete public version passes validation.
+// Legacy solutions may contain private notes and must never be discarded or published.
+export function discardSuperseded(keys:Iterable<string>){
+ if(offline||!hub.edits)return
+ const stale=Array.from(keys).filter(key=>loaded.has(key)&&hub.edits?.[key]&&
+  !(key.startsWith('z')&&(algoRecord(key.slice(1)).privateSolution||algoRecord(key.slice(1)).note)))
+ if(stale.length)commit((h:{edits?:Edits})=>{
+  for(const key of stale)delete h.edits?.[key]
+ })
+}
 function store(key:string,rev:number,fields:FieldMap){
  if(!bookFields.has(key)||site.versions[key]>rev)return
  verifyEdits({[key]:fields},true)
  site.published[key]=fields
  site.versions[key]=rev
  loaded.add(key)
+ discardSuperseded([key])
  applyEdits(hub.edits,[key])
  try{sessionStorage.setItem(cacheKey(key),JSON.stringify([rev,fields]))}catch{/* optional cache */}
 }
@@ -34,6 +45,7 @@ function cached(key:string){
  try{
   const [rev,fields]=JSON.parse(sessionStorage.getItem(cacheKey(key))||'[]')
   if(rev===site.versions[key]){store(key,rev,fields);return true}
+  if(rev!=null)sessionStorage.removeItem(cacheKey(key))
  }catch{/* invalid cache entries are fetched again */}
  return false
 }
@@ -74,15 +86,12 @@ async function loadIndex(){
  for(const [key,rev,title] of items){
   if(!bookFields.has(key)||loaded.has(key))continue
   site.versions[key]=rev
-  if(title!=null){
-   verifyEdits({[key]:{title}},true)
-   site.published[key]={title}
+  if(title!=null)verifyEdits({[key]:{title}},true)
+  site.published[key]=title==null?{}:{title}
+  if(title!=null||hub.edits?.[key]){
    applyEdits(hub.edits,[key])
    titles.push(key)
   }
- }
- if(owner)for(const button of document.querySelectorAll<HTMLElement>('.historyBtn.waiting')){
-  if(site.versions[button.dataset.v!])button.classList.remove('waiting')
  }
  const line=document.getElementById('accountLine')
  if(line)line.outerHTML=accountLine()
@@ -101,12 +110,20 @@ export function startLibrary(){
  })
  return startup
 }
+export const syncStatus=shallowReactive(new Map<string,'loading'|'failed'>())
 export async function loadGroup(group:string){
  if(offline)return
  // Static reading remains usable when D1 is slow. Late changes refresh only the current screen.
+ syncStatus.set(group,'loading')
  const job=startLibrary().then(async()=>{
-  if(!site.failed)await updates(group)
- }).catch(()=>{toast('本次未能获取网站修改，将显示内置内容');if(site.owner)throw Error('更新未加载')})
+  if(site.failed)throw Error('版本索引未加载')
+  await updates(group)
+  syncStatus.delete(group)
+ }).catch(()=>{
+  syncStatus.set(group,'failed')
+  if(!site.failed)toast('未能获取网站修改，当前内容可能不是最新版')
+  if(site.owner)throw Error('更新未加载')
+ })
  if(site.owner)return job
  await Promise.race([job,new Promise(resolve=>setTimeout(resolve,250))])
 }
@@ -122,25 +139,12 @@ export function waitForRevision(key:string,resume:()=>void){
  return !offline&&!!site.versions[key]&&!loaded.has(key)&&
         waitUntil(()=>updates(editPart(key)),'同步网站修改',resume)
 }
-export async function saveRevision(key:string,fields:FieldMap,expected=site.versions[key]||0,restore=false){
+export async function saveRevision(key:string,fields:FieldMap,expected=site.versions[key]||0){
  if(!site.owner)throw Error('请先登录站长账号。')
  if(site.versions[key]&&!loaded.has(key))throw Error('网站修改仍在加载，请刷新后重试。')
  verifyEdits({[key]:fields},true)
- if(!restore&&JSON.stringify(fields)===JSON.stringify(site.published[key]||{}))return true
+ if(JSON.stringify(fields)===JSON.stringify(site.published[key]||{}))return true
  const {rev}=await siteRequest<{rev:number}>('edit',{key,version:expected,fields},'PUT')
- if(!restore&&hub.edits?.[key]&&!(key.startsWith('z')&&algoRecord(key.slice(1)).note)){
-  if(!commit((h:{edits:Edits})=>delete h.edits[key])){delete hub.edits[key];alert('网站已保存，本机旧修改未清理。请备份后刷新。')}
- }
  store(key,rev,fields)
  return true
-}
-export async function historyDialog(key:string){
- if(!site.owner)return
- try{
-  const part=editPart(key)
-  await fetchPart(part)
-  if(!loaded.has(key))await updates(part)
-  const {showHistory}=await import('../components/history')
-  showHistory(key)
- }catch{toast('暂时无法打开编辑历史，请重试。')}
 }

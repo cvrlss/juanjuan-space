@@ -27,7 +27,8 @@ def prepare(folder, password):
     proof = derive(password, 'juanjuan.bond:owner:v1:juan-admin', 600000)
     verifier = derive(proof, salt, 12000)
     init = folder/'init.sql'
-    init.write_text((pages/'migrations/0001_initial.sql').read_text('utf8') +
+    schema = '\n'.join(p.read_text('utf8') for p in sorted((pages/'migrations').glob('*.sql')))
+    init.write_text(schema +
                     f"\nINSERT INTO site_owner VALUES(1,'admin','{salt}','{verifier}');\n", 'utf8')
     subprocess.run(cli+['d1','execute','juanjuan-study','--local','--persist-to',str(folder),
                         '--file',str(init)], cwd=pages, check=True, env=env, stdout=subprocess.DEVNULL)
