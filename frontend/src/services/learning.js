@@ -15,7 +15,7 @@ const queue='jj.admin.outbox.v1'
 const readQueue=()=>JSON.parse(localStorage.getItem(queue)||'{}')
 const hasKeys=obj=>Object.keys(obj).length>0
 let rev=-1,base={},visible={},guest={},stopped=false,writing=false
-let timer,job,refreshLater=false
+let timer,job,refreshLater=false,source='',receipts=[]
 const preferences='jj.admin.preferences.v1'
 function savePreferences(study,space){
  const {size,list,dark,recite}=study
@@ -97,36 +97,47 @@ async function exchange(ending){
   if(rev<0||!localStorage.getItem(queue)){
    const result=await siteRequest('learning?since='+rev)
    if(stopped)return
-   if(!result.records&&!localStorage.getItem(queue)){
+   if(!source&&!result.records&&!localStorage.getItem(queue)){
     status('已同步')
     return true
    }
    if(result.records){
     unpack(result.records,s,hub)
+    receipts=result.initial||[]
+    if(source&&(receipts.includes(source)||receipts.length>=2))finishImport()
     base=result.records
    }
    rev=result.rev
   }
   const pending=readQueue()
-  const patch=combine(base,pending)
+  // Flush pending account edits first. Recompute guest additions against
+  // the latest cloud state after any conflict, never replay a stale snapshot.
+  const importing=!!source&&!hasKeys(pending)
+  const patch=importing?importPatch(base):combine(base,pending)
   const merged=applyChanges(base,patch)
-  display(merged)
-  if(!hasKeys(patch)){
+  if(!importing)display(merged)
+  else unpack(merged,s,hub)
+  if(!importing&&!hasKeys(patch)){
    if(hasKeys(pending))acknowledge(pending)
+   if(source)continue
    status('已同步')
    return true
   }
   status('同步中…')
   try{
    writing=true
-   const body={rev,patch}
+   const body=importing?{rev,patch,source}:{rev,patch}
    const small=ending&&new Blob([JSON.stringify(body)]).size<60000
    const saved=await siteRequest('learning',body,'PUT',small)
    if(stopped)return
    rev=saved.rev
    base=merged
    acknowledge(pending)
-   if(!localStorage.getItem(queue)){
+   if(importing){
+    finishImport()
+    if(!localStorage.getItem(queue))display(merged)
+   }
+   if(!source&&!localStorage.getItem(queue)){
     status('已同步')
     return true
    }
@@ -142,7 +153,7 @@ function sync(ending=false){
  if(stopped)return Promise.resolve(false)
  if(job)return job
  // Keep an open editor's original base for conflict detection.
- if(!ending&&rev>=0&&modal.open&&modal.querySelector('form')&&!localStorage.getItem(queue)){
+ if(!source&&!ending&&rev>=0&&modal.open&&modal.querySelector('form')&&!localStorage.getItem(queue)){
   schedule(5000)
   return Promise.resolve(true)
  }
@@ -155,11 +166,32 @@ function sync(ending=false){
  }).finally(()=>{job=null})
  return job
 }
+function finishImport(){
+ source=''
+ profile.merge=null
+ if(location.hash.startsWith('#join-'))history.replaceState(history.state,'',location.pathname+location.search)
+}
+async function initialLink(){
+ if(!location.hash.startsWith('#join-')||stopped)return
+ const {invited}=await import('./initialMerge.js')
+ if(!await invited()||stopped)return
+ if(job)await job
+ if(stopped)return
+ if(!hasKeys(guest))return finishImport()
+ const key='jj.admin.initialSource.v1'
+ source=localStorage.getItem(key)||newId()
+ localStorage.setItem(key,source)
+ rev=-1
+ await sync()
+}
+function importPatch(target=visible){
+ const entries=Object.fromEntries(Object.entries(guest).map(([k,value])=>[k,{from:null,value}]))
+ return combine(target,entries,true)
+}
 function merge(){
  if(rev<0)return toast('请等云端记录加载完成再合并')
  if(!confirm('确认这些是你自己的记录吗？将本浏览器的访客足迹、收藏、进度、计划和笔记合入 admin。云端已有进度优先，访客原件仍留在本机。'))return
- const entries=Object.fromEntries(Object.entries(guest).map(([k,value])=>[k,{from:null,value}]))
- const patch=combine(visible,entries,true)
+ const patch=importPatch()
  const merged=applyChanges(visible,patch)
  try{
   unpack(merged,s,hub)
@@ -202,6 +234,9 @@ export function connect(){
  if(['entry','module','drill'].includes(nav.page)&&!modal.open)go('home')
  status('正在同步…')
  sync()
+ const startImport=()=>initialLink().catch(()=>toast('未完成合并，请重新打开链接'))
+ startImport()
+ window.addEventListener('hashchange',startImport)
  modal.addEventListener('close',()=>{if(refreshLater&&!modal.open)refresh()})
  document.addEventListener('focusout',()=>setTimeout(()=>{if(refreshLater&&!modal.open)refresh()},0))
  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})

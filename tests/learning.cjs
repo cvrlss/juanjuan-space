@@ -142,6 +142,16 @@ module.exports=async browser=>{
   assert.equal((await api(desktop))[0],401)
   assert(!await desktop.getByText('电脑私有计划',{exact:true}).count())
   assert(!await desktop.evaluate(()=>JSON.stringify(localStorage).includes('仅本人可见的笔记')))
+  // The two initial imports use the same revision check as normal edits.
+  const [one,two,three]=await phone.evaluate(()=>Array.from({length:3},()=>crypto.randomUUID()))
+  const register=async source=>api(phone,{rev:(await api(phone))[1].rev,source,patch:{}})
+  assert.equal((await register(one))[0],200)
+  assert.equal((await register(one))[0],409)
+  assert.equal((await register(two))[0],200)
+  assert.equal((await register(three))[0],409)
+  const snapshot=(await api(phone))[1]
+  assert.deepEqual(snapshot.initial,[one,two])
+  assert(!Object.hasOwn(snapshot.records,'initial'))
   assert.deepEqual([...desktop.errors,...phone.errors],[])
   console.log('Passed: separate guest, opt-in import, desktop/mobile sync, rebase, resume, notes, algorithm, offline retry and logout')
  }finally{await desktop.context().close();await phone.context().close()}

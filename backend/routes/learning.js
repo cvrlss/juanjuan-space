@@ -27,13 +27,23 @@ export async function learning({auth,req,params,personal,now}){
   const since=Number(params.get('since')??-1)
   if(!Number.isSafeInteger(since))fail(400,'format')
   const row=await personal.read(since)
-  return reply({rev:row?.rev??0,records:row?.records?JSON.parse(row.records):row?undefined:{}})
+  const records=row?.records?JSON.parse(row.records):row?undefined:{}
+  const initial=records?.initial
+  if(records)delete records.initial
+  return reply({rev:row?.rev??0,records,initial})
  }
- const {rev,patch}=await parse(req,limit+50000)
- if(!Number.isSafeInteger(rev)||rev<0||!patch||typeof patch!=='object'||Array.isArray(patch)||!Object.keys(patch).length)fail(400,'format')
+ const {rev,patch,source}=await parse(req,limit+50000)
+ if(!Number.isSafeInteger(rev)||rev<0||!patch||typeof patch!=='object'||Array.isArray(patch)||(!source&&!Object.keys(patch).length))fail(400,'format')
  const row=await personal.read(-1)
  if((row?.rev??0)!==rev)fail(409,'conflict')
  const records=row?JSON.parse(row.records):{}
+ // Save the initial import and its receipt in one conditional D1 write.
+ if(source!==undefined){
+  if(typeof source!=='string'||!/^[a-f0-9-]{36}$/.test(source))fail(400,'format')
+  const initial=records.initial??=[]
+  if(initial.includes(source)||initial.length>=2)fail(409,'conflict')
+  initial.push(source)
+ }
  for(const [key,value] of Object.entries(patch)){
   if(key.length>120||!allowed.test(key)||!validRecord(key,value))fail(400,'format')
   if(value===null)delete records[key]

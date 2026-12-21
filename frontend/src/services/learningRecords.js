@@ -99,9 +99,13 @@ export function combine(base,changes,importing=false){
  for(const [key,{from,value,id:changeId}] of Object.entries(changes)){
   const remote=base[key]??null
   if(same(remote,value))continue
-  if(key.startsWith('log/')&&value&&remote>value)continue
+  if(key.startsWith('log/')&&value&&remote){
+   if(value>remote)patch[key]=value
+   continue
+  }
   if(!same(from,remote)&&remote!==null){
    if(key.startsWith('item/')&&value&&value.body!==remote.body){
+    if(importing&&Object.values(base).some(item=>item?.body===value.body&&item.title===(value.title+'（另一份）').slice(0,300)))continue
     const id=changeId||newId()
     patch[key.slice(0,key.lastIndexOf('/')+1)+id]={...value,id,title:(value.title+'（另一份）').slice(0,300)}
     continue

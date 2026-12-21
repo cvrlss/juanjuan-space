@@ -1,5 +1,5 @@
 import {offline, type Edits, type FieldMap} from '../stores/content'
-import {accountLine} from '../features/account.js'
+import {accountLine,accountForm} from '../features/account.js'
 import {siteRequest} from '../api/client'
 import {shallowReactive} from 'vue'
 import {applyEdits,verifyEdits,bookFields,refreshRevision} from './editor.js'
@@ -83,6 +83,13 @@ async function loadIndex(){
   // Start only after the existing public index confirms the session.
   // The public reader never waits for the private request.
   void import('./learning.js').then(({connect})=>connect()).catch(()=>toast('个人同步未能启动，请刷新重试'))
+ }
+ if(!owner&&location.hash.startsWith('#join-')&&!modal.open){
+  void import('./initialMerge.js').then(async ({invited})=>{
+   if(await invited()&&!modal.open){
+    accountForm()
+   }
+  })
  }
  site.owner=owner
  site.failed=false
