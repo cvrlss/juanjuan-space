@@ -1,0 +1,25 @@
+.prose.md-reading {
+  line-height: 1.85;
+  overflow-wrap: anywhere;
+}
+.prose.md-reading :where(ul, ol):not([data-type]) {
+  padding-inline-start: 1.55em;
+  margin-block: .45em .9em;
+}
+.prose.md-reading ul:not([data-type]) { list-style-type: disc }
+.prose.md-reading li:not([data-type]) { margin-block: .32em }
+.prose.md-reading li:not([data-type])::marker { color: var(--ink, var(--primary)) }
+.prose.md-reading li > p:only-child { margin: 0 }
+.prose.md-reading :is(aside, blockquote, li) > :first-child { margin-top: 0 }
+.prose.md-reading :is(aside, blockquote, li) > :last-child { margin-bottom: 0 }
+.prose.md-reading p:has(+ :is(ul, ol)) { margin-bottom: .35em }
+.prose.md-reading :is(ul, ol) + p:has(> strong:first-child) { margin-top: 1.1em }
+.prose.md-reading :is(b, strong) { font-weight: 650 }
+.prose.md-reading code:not(pre code) {
+  font-size: .9em;
+  font-family: ui-monospace, Consolas, monospace;
+  background: color-mix(in srgb, currentColor 7%, transparent);
+  padding: .1em .3em;
+  border-radius: .3em;
+  white-space: break-spaces;
+}

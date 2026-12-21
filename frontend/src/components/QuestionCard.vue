@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {reading} from '../services/reading'
 import {onMounted,onUpdated,ref} from 'vue'
 import {s,labels,tones} from '../stores/study'
 import {pics} from '../stores/content'
@@ -27,7 +28,7 @@ onUpdated(attachImages)
   </div>
   <div class="body">
    <template v-if="opened">
-    <div class="prose answer" v-html="q.a"/>
+    <div class="prose answer md-reading" v-html="reading('q'+q.id,q.a)"/>
     <div class="grades">
      <span class="fine">掌握程度</span>
      <button v-for="n in [1,2,3]" :key="n" class="grade" :class="{on:s.grades[q.id]===n}" data-act="grade"

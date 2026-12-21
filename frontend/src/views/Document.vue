@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {reading} from '../services/reading'
 import {onMounted,onUpdated,ref} from 'vue'
 import BankBar from '../components/BankBar.vue'
 import QuestionCard from '../components/QuestionCard.vue'
@@ -43,7 +44,7 @@ onUpdated(loadPictures)
     <template v-if="syncStatus.get(group)==='loading'">正在同步网站修改…</template>
     <template v-else>网站修改加载失败，当前内容可能不是最新版。<button class="quiet blue" type="button" @click="retry">重新同步</button></template>
    </p>
-   <div ref="intro" id="chapterIntro" v-html="introMarkup(topic)"/>
+   <div ref="intro" id="chapterIntro" v-html="introMarkup(reading('d'+index,topic.intro))"/>
    <QuestionCard v-for="q in topic.qs" :key="q.id" :q="q" :initial="!s.recite"/>
    <div class="spread">
     <button v-if="index" class="outline" data-act="doc" :data-v="index-1"><Icon name="left"/>上一篇</button>

@@ -30,7 +30,7 @@ const count=cc.q.filter(q=>q.topic===index).length
      <span style="display:contents" v-html="editButton('u'+index,'编辑篇名',true)"/>
     </div>
     <div class="ccMeta">{{unit.sections.length}} 个小节{{count?'　 ·　 '+count+' 个问题':''}}<span style="display:contents" v-html="ccPlanBtn(index)"/></div>
-    <div class="prose ccProse">
+    <div class="prose ccProse md-reading">
      <CourseSection v-for="(section,j) in unit.sections" :key="section.uid" :section="section" :position="j"/>
     </div>
     <div class="ccEnd">

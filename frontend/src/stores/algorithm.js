@@ -33,9 +33,9 @@ function validateAlgo(space,check,ingest){
 }
 // Older backups stored a private note separately. Show it once, in the same
 // editable text. Keep its original for reset and never export a merged revision.
-function algoSolution(p){
+function algoSolution(p,body=p.explain){
  const r=algoRecord(p.id);
- return r.note&&!r.privateSolution?p.explain+'<div>'+r.note+'</div>':p.explain
+ return r.note&&!r.privateSolution?body+'<div>'+r.note+'</div>':body
 }
 const revisedSolution=id=>!!(hub.edits?.['z'+id]||algoRecord(id).note);
 function registerAlgoFields(){

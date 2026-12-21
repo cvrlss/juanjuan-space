@@ -211,11 +211,12 @@ function editContent(key){
  const type=key.startsWith('j')?'java':'rich';
  writers[type].edit(key)
 }
-function introMarkup(d){
- return d.intro?`<details class="box intro" ${s.recite?'':'open'}><summary>章节导语</summary><div class="prose">${d.intro}</div></details>`:''
+function introMarkup(body){
+ return body?`<details class="box intro" ${s.recite?'':'open'}><summary>章节导语</summary><div class="prose md-reading">${body}</div></details>`:''
 }
-function sectionMarkup(section,j){
- return `<div class="sectionHeading"><h2>${esc(section.title)}</h2>${editButton(sectionKey(nav.ccIndex,j))}</div>${section.blocks.map(b=>b.html??(b.img?feature.course.ccFigure(b):feature.course.ccDemo(b.demo))).join('')}`
+function sectionMarkup(section,j,reading){
+ const key=sectionKey(nav.ccIndex,j)
+ return `<div class="sectionHeading"><h2>${esc(section.title)}</h2>${editButton(key)}</div>${section.blocks.map(b=>b.html!=null?reading(key,b.html,b.key):(b.img?feature.course.ccFigure(b):feature.course.ccDemo(b.demo))).join('')}`
 }
 function setupBlocks(scope,step=0,levels=[]){
  scope.querySelectorAll('[data-ccimg]').forEach(el=>{el.src=cc.fig[el.dataset.ccimg].url});

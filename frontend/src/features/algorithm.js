@@ -1,3 +1,4 @@
+import {reading} from '../services/reading'
 import {$, I, all, btn, esc, icon, modal, toast} from '../utils/dom.js'
 import { nav } from "../router/navigation";
 import {commit, dayKey, hub, newId} from '../stores/workspace.js'
@@ -133,7 +134,7 @@ function algoPreview(id){
  if(waitForPart('algo-'+id,algoLabel(id),()=>algoPreview(id)))return;
 
  const p=algoBy[id];
- popup(esc(algoLabel(id)),`<div class="row spaced">${algPill(p)}<small>${esc(p.topic)}</small><span class="grow"></span>${btn('ahRead','进入练习'+I('arr','sm'),'primary',id)}</div><div class="prose aProse">${p.statement}${algoPictures(p)}<details><summary>解题思路</summary>${algoSolution(p)}</details></div>`);
+ popup(esc(algoLabel(id)),`<div class="row spaced">${algPill(p)}<small>${esc(p.topic)}</small><span class="grow"></span>${btn('ahRead','进入练习'+I('arr','sm'),'primary',id)}</div><div class="prose aProse md-reading">${reading('a'+p.id,p.statement)}${algoPictures(p)}<details><summary>解题思路</summary>${algoSolution(p,reading('z'+p.id,p.explain))}</details></div>`);
  for(const el of modal.querySelectorAll('.aPictures img')){el.removeAttribute('data-pic');el.removeAttribute('tabindex');el.removeAttribute('role')}
  fillAlgoPictures(modal)
 }

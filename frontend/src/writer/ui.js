@@ -1,3 +1,4 @@
+import {reading} from '../services/reading'
 import {$, I, esc, modal, toast, txt} from '../utils/dom.js'
 import {commit, hub, problem} from '../stores/workspace.js'
 import { applyEdits, bookFields, cleanRich, refreshRevision, reviewHTML, revisionValues } from "../services/editor.js";
@@ -117,7 +118,9 @@ export function openEditor(config,engine){
   const v=recovered?draft[part]:values[part]
   let c
   if(f.rich||f.review||f.code){
-   const initial=f.review?reviewHTML(v):v
+   const initial=!config.personal&&!recovered&&!f.code
+    ?reading(key,v,part)
+    :f.review?reviewHTML(v):v
    c=manager.mount(box.querySelector('.revMount'),part,f.code?v:cleanRich(initial,!!config.personal),f)
   }else{
    const el=box.querySelector('textarea')

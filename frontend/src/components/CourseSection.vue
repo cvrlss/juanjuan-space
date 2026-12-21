@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {reading} from '../services/reading'
 import {ref,onMounted,onBeforeUpdate,onUpdated} from 'vue'
 import type {Section} from '../types/content'
 import {sectionMarkup,setupBlocks} from '../services/editor'
@@ -15,5 +16,5 @@ onMounted(()=>setupBlocks(container.value))
 onUpdated(()=>setupBlocks(container.value,step,levels))
 </script>
 <template>
- <section ref="container" :id="'lesson'+position" :data-sec="position" v-html="sectionMarkup(section,position)"/>
+ <section ref="container" :id="'lesson'+position" :data-sec="position" v-html="sectionMarkup(section,position,reading)"/>
 </template>

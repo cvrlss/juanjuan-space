@@ -234,6 +234,7 @@ async function portable(browser){
 ;(async()=>{
  const b=await chromium.launch({channel:'chrome',headless:true})
  try{
+  await require('./format.cjs')(b)
   await require('./views.cjs')(b,BASE)
   await checkData(b)
   await checkSite(b)

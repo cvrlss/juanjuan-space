@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {reading} from '../services/reading'
 import {computed,ref,onMounted,onUpdated} from 'vue'
 import {editButton} from '../services/editor'
 import {algoLabel,algoSolution} from '../stores/algorithm'
@@ -18,7 +19,7 @@ const {tab,body,panels,select,width,setWidth,start,drag,showSide,sideHidden,togg
 const tabs=[['desc','题目描述','book'],['solve','题解','bolt'],['code','代码','code']]
 const code=computed(()=>props.highlight(p.code))
 const isDesc=computed(()=>tab.value==='desc')
-const text=computed(()=>isDesc.value?p.statement:'<h3>解题思路</h3>'+algoSolution(p))
+const text=computed(()=>isDesc.value?reading('a'+p.id,p.statement):'<h3>解题思路</h3>'+algoSolution(p,reading('z'+p.id,p.explain)))
 function images(){
  if(body.value&&tab.value!=='code')props.loadPictures(body.value)
 }
@@ -68,7 +69,7 @@ onUpdated(images)
         <span class="aDiff" :class="p.difficulty">{{difficulty}}</span><span>{{p.topic}}</span>
         <span v-if="top">{{company}} · 频度 {{frequency}}</span>
        </div>
-       <div class="prose aProse">
+       <div class="prose aProse md-reading">
         <div style="display:contents" v-html="text"/>
         <p v-if="!isDesc&&p.official"><a :href="p.official" target="_blank" rel="noopener noreferrer">力扣官方题解 ↗</a></p>
         <div v-if="isDesc?p.images.length:p.diagrams.length" style="display:contents" v-html="pictures(p,!isDesc)"/>
