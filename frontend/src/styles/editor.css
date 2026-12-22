@@ -30,6 +30,8 @@
 .prose :is(h1,h2,h3,h4,h5,h6){font-weight:680;line-height:1.45;margin:1.1em 0 .45em}
 .prose h1{font-size:1.65em}.prose h2{font-size:1.4em}.prose h3{font-size:1.16em}
 .prose :is(li,td,th)>p:only-child{margin:0}
+.prose .tableWrapper{max-width:100%;overflow-x:auto;margin:14px 0}
+.prose .tableWrapper>table{display:table;table-layout:fixed;width:100%;margin:0;overflow:visible;overflow-wrap:anywhere}
 .prose blockquote{margin:14px 0;border-left:3px solid var(--primary);padding:.4em 1em;background:var(--lite)}
 .prose aside.extra{--ink:#3372aa;--tone:#3d91da}
 .prose span[style*="color:"] :is(strong,b,mark),.prose mark :is(strong,b){color:inherit}

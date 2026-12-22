@@ -47,7 +47,9 @@ dialog#modal.revision{width:min(95vw,1030px);height:min(calc(var(--screen)*.92),
 .writeArea aside.info{--tone:#936eed;--ink:#6940ae}
 .writeArea li[data-type=taskItem] label{margin:0;display:inline-flex;cursor:pointer}
 .writeArea input[type=checkbox]{accent-color:var(--primary);width:16px;height:16px}
-.writeArea td,.writeArea th{position:relative;min-width:100px}
+.writeArea td,.writeArea th{position:relative}
+.revMount .writeArea.resize-cursor,.writeArea.resize-cursor *{cursor:col-resize}
+.writeArea .column-resize-handle{position:absolute;top:-1px;bottom:-1px;right:-2px;width:4px;background:var(--primary);pointer-events:none;z-index:2}
 .writeArea .selectedCell{background:var(--lite)}
 .writeArea .ProseMirror-selectednode{outline:2px solid var(--primary)}
 .writeArea .ProseMirror-separator{display:inline!important;margin:0!important;border:0!important;height:0!important;width:0!important}

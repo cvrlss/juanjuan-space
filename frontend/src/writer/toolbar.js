@@ -34,7 +34,21 @@ function content(k,e){
  if(k==='note')return options(Object.entries(callouts).map(([id,n])=>[id,`<i class="spot ${id}"></i>${n}`]).concat([['','取消提示框']]))
  if(k==='pre')return options([['java','Java'],['python','Python'],['javascript','JavaScript'],['sql','SQL'],['json','JSON'],['text','纯文本'],['','转为正文']])
  if(k==='align')return options([['left','左对齐'],['center','居中'],['right','右对齐'],['more','增加缩进'],['less','减少缩进']])+'<small>行间距</small>'+options([1,1.25,1.5,1.8,2,2.5].map(n=>[n,n+' 倍']))
- if(k==='table')return e.isActive('table')?options([['addRowBefore','上方插入行'],['addRowAfter','下方插入行'],['addColumnBefore','左侧插入列'],['addColumnAfter','右侧插入列'],['deleteRow','删除当前行'],['deleteColumn','删除当前列'],['deleteTable','删除表格']]):options([['2','2 行 × 2 列'],['3','3 行 × 3 列'],['4','4 行 × 4 列']])
+ if(k==='table')return e.isActive('table')?'<small>拖动列分隔线调整宽度</small>'+options([['autoWidth','恢复自动列宽'],['addRowBefore','上方插入行'],['addRowAfter','下方插入行'],['addColumnBefore','左侧插入列'],['addColumnAfter','右侧插入列'],['deleteRow','删除当前行'],['deleteColumn','删除当前列'],['deleteTable','删除表格']]):options([['2','2 行 × 2 列'],['3','3 行 × 3 列'],['4','4 行 × 4 列']])
+}
+function autoWidth({tr}){
+ const {$from}=tr.selection
+ for(let d=$from.depth;d>0;d--){
+  if($from.node(d).type.name!=='table')continue
+  const start=$from.start(d)
+  $from.node(d).descendants((node,pos)=>{
+   if(node.type.name==='tableRow')return true
+   if(node.attrs.colwidth)tr.setNodeMarkup(start+pos,null,{...node.attrs,colwidth:null})
+   return false
+  })
+  return true
+ }
+ return false
 }
 function run(e,k,v){
  if(['bullet','ordered','task'].includes(k))return toggleLines(e,k)
@@ -65,7 +79,9 @@ function run(e,k,v){
   return chain.updateAttributes(type,+v?{spacing:v}:{indent:Math.min(8,Math.max(0,indent+(v==='more'?2:-2)))}).run()
  }
  case 'pre':return (v?chain.setCodeBlock({language:v}):chain.setParagraph()).run()
- case 'table':return (+v?chain.insertTable({rows:+v,cols:+v,withHeaderRow:true}):chain[v]()).run()
+ case 'table':
+  if(v==='autoWidth')return chain.command(autoWidth).run()
+  return (+v?chain.insertTable({rows:+v,cols:+v,withHeaderRow:true}):chain[v]()).run()
  }
 }
 export function toolbar(form,opts){

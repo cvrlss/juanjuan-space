@@ -74,6 +74,29 @@ function initEditor(){
 // Rebuild allowed markup in an inert tree. Do not transfer arbitrary attributes or CSS.
 const richTags=new Set('P DIV BR HR UL OL LI H1 H2 H3 H4 H5 H6 STRONG B I EM U S DEL MARK SUB SUP CODE PRE ASIDE BLOCKQUOTE A SPAN TABLE THEAD TBODY TFOOT TR TH TD'.split(' '));
 const reviewPrefix='<!--jj-rich-v1-->';
+export const minColumnWidth=64;
+// The cell attributes are the source of truth. Never copy table/col CSS from pasted HTML.
+function sizeTable(table){
+ const row=table.rows[0]
+ if(!row||![...row.cells].some(c=>c.hasAttribute('colwidth')))return
+ const cols=document.createElement('colgroup'),wrap=document.createElement('div')
+ let total=0,fixed=true
+ for(const cell of row.cells){
+  const widths=(cell.getAttribute('colwidth')||'').split(',').map(Number)
+  for(let i=0;i<cell.colSpan;i++){
+   const col=document.createElement('col')
+   if(widths[i])col.style.width=widths[i]+'px'
+   else fixed=false
+   total+=widths[i]||minColumnWidth
+   cols.append(col)
+  }
+ }
+ table.style[fixed?'width':'minWidth']=total+'px'
+ table.prepend(cols)
+ wrap.className='tableWrapper'
+ table.replaceWith(wrap)
+ wrap.append(table)
+}
 const reviewHTML=v=>v.startsWith(reviewPrefix)?v.slice(reviewPrefix.length):v.split('\n').map(t=>'<p>'+esc(t)+'</p>').join('');
 function cleanRich(input,personal=false){
  const src=document.createElement('template'),out=document.createElement('template');
@@ -128,10 +151,16 @@ function cleanRich(input,personal=false){
      const n=Number(node.getAttribute(key));if(Number.isInteger(n)&&n>1&&n<=50)child.setAttribute(key,n)
     }
    }
-   if(tag==='SPAN'&&!child.attributes.length)child=parent;
+   if((tag==='TD'||tag==='TH')&&node.hasAttribute('colwidth')){
+    const widths=node.getAttribute('colwidth').split(',');
+    if(widths.length===child.colSpan&&widths.every(w=>/^\d{1,4}$/.test(w)&&+w<=4096)&&widths.some(Number))
+     child.setAttribute('colwidth',widths.map(w=>+w?Math.max(minColumnWidth,+w):0).join(','))
+   }
+   if((tag==='SPAN'&&!child.attributes.length)||(tag==='DIV'&&node.classList.contains('tableWrapper')))child=parent;
    else parent.append(child)
   }
   for(const n of node.childNodes)walk(n,child,level+1)
+  if(tag==='TABLE')sizeTable(child)
  }
  for(const n of src.content.childNodes)walk(n,out.content,0);
  return out.innerHTML

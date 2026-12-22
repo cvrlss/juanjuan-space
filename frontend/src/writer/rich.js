@@ -1,10 +1,11 @@
-import { cleanRich, reviewPrefix } from "../services/editor.js";
+import { cleanRich, minColumnWidth, reviewPrefix } from "../services/editor.js";
 import { renderNote } from "../features/modules.js";
 import { pics } from "../stores/content";
 import {Editor,Node,Mark,Extension} from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
 import {TaskList,TaskItem} from '@tiptap/extension-list'
 import {TableKit} from '@tiptap/extension-table'
+import {TableView} from '@tiptap/pm/tables'
 import {TextStyle,Color,FontSize,BackgroundColor} from '@tiptap/extension-text-style'
 import TextAlign from '@tiptap/extension-text-align'
 import Highlight from '@tiptap/extension-highlight'
@@ -52,7 +53,10 @@ const layout=Extension.create({
 function extensions(){
  return [StarterKit.configure({codeBlock:false,link:{openOnClick:false,autolink:false,linkOnPaste:false},trailingNode:false}),
   ...['sub','sup'].map(name=>Mark.create({name,parseHTML:()=>[{tag:name}],renderHTML:()=>[name,0]})),
-  callout,picture,layout,TaskList,TaskItem.configure({nested:true}),TableKit,TextStyle,Color,FontSize,BackgroundColor,
+  callout,picture,layout,TaskList,TaskItem.configure({nested:true}),
+  // Use ProseMirror's view so undo also clears inline widths on formerly sized columns.
+  TableKit.configure({table:{resizable:true,cellMinWidth:minColumnWidth,handleWidth:6,View:TableView}}),
+  TextStyle,Color,FontSize,BackgroundColor,
   Highlight.configure({multicolor:true}),TextAlign.configure({types:['heading','paragraph']}),
   CodeBlockLowlight.configure({lowlight,enableTabIndentation:true,defaultLanguage:'java'})]
 }
@@ -73,8 +77,42 @@ function highlightCode(html){
  }
  return t.innerHTML
 }
+// The table plugin handles mouse events. Translate only touches on a column edge,
+// leaving text selection and normal scrolling in the rest of the cell alone.
+function touchColumns(form,opts){
+ let drag
+ const mouse=(target,type,x,y)=>target.dispatchEvent(new MouseEvent(type,{
+  bubbles:true,cancelable:true,clientX:x,clientY:y,buttons:type==='mouseup'?0:1,view:window
+ }))
+ function finish(event){
+  if(!drag)return
+  const {area,x,y}=drag
+  drag=null
+  mouse(window,'mouseup',event.type==='touchend'?Math.round(event.changedTouches[0].clientX):x,y)
+  mouse(area,'mouseleave',x,y)
+ }
+ form.addEventListener('touchstart',event=>{
+  if(drag||event.touches.length!==1||!event.cancelable)return
+  const cell=event.target.closest('.writeArea th,.writeArea td')
+  if(!cell)return
+  const x=Math.round(event.touches[0].clientX),y=event.touches[0].clientY
+  const {left,right}=cell.getBoundingClientRect(),area=cell.closest('.writeArea')
+  if(Math.min(x-left,right-x)>10)return
+  mouse(cell,'mousemove',x-left<right-x?left+2:right-2,y)
+  if(!area.classList.contains('resize-cursor'))return
+  event.preventDefault()
+  drag={area,x,y}
+  mouse(cell,'mousedown',x,y)
+ },{...opts,passive:false})
+ form.addEventListener('touchmove',event=>{
+  if(drag)mouse(window,'mousemove',event.touches[0].clientX,drag.y)
+ },opts)
+ form.addEventListener('touchend',finish,opts)
+ form.addEventListener('touchcancel',finish,opts)
+}
 function engine(form,opts,changed,personal){
  const ui=toolbar(form,opts)
+ touchColumns(form,opts)
  const editors=[]
  return {
   mount(el,part,content,field){
