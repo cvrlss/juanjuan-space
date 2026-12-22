@@ -115,7 +115,7 @@ document.addEventListener('click',e=>{
  case 'start':if(s.last){const last=byId[s.last];go('doc',last.i,last.j===0&&s.offset===0?'':s.last,s.offset)}else go('doc',docs.find(d=>d.cat===nav.cat).i);break;
  case 'search':search();break;
  case 'up':scrollTo(0,0);break;
- case 'outline':popup('跳转到题目','<div class="results">'+docs[nav.idx].qs.map(t=>btn('locate',`<div class="grow">${esc(t.t)}</div>${tag(t)}`,outline.active===t.j?'hot':'','q'+t.id)).join('')+'</div>');break;
+ case 'outline':popup('跳转到题目','<div class="results">'+docs[nav.idx].qs.map(t=>btn('locate',`<div class="grow">${esc(t.toc||t.t)}</div>${tag(t)}`,outline.active===t.j?'hot':'','q'+t.id)).join('')+'</div>');break;
  case 'read':{remember();let id=scrollY>80?s.last:'';s.recite=!!+v;save();go('doc',nav.idx,id);break}
  case 'random':random(v);break;
  case 'begin':begin();break;

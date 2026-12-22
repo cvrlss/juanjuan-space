@@ -10,8 +10,9 @@ const name=course?'本篇目录':'题目目录'
 const rows=computed(()=>course?
  cc.units[nav.ccIndex].sections.map((s,j)=>({target:'lesson'+j,num:String(j+1).padStart(2,'0'),label:s.title})):
  docs[nav.idx].qs.map((q,j)=>{
-  const printed=q.t.match(/^(\d+)[.、]\s*/)
-  return {target:'q'+q.id,num:(printed?.[1]||String(j+1)).padStart(2,'0'),label:q.t.slice(printed?.[0].length||0)}
+  const title=q.toc||q.t
+  const printed=title.match(/^(\d+)[.、]\s*/)
+  return {target:'q'+q.id,num:(printed?.[1]||String(j+1)).padStart(2,'0'),label:title.slice(printed?.[0].length||0)}
  }))
 </script>
 <template>

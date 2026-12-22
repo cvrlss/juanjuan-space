@@ -20,7 +20,7 @@ function entries(full:boolean){
  for(const d of docs){
   rows.push(['intro',d.i,'八股题库 · '+d.cat,d.title,'','d'+d.i])
   for(const q of d.qs){
-   const extra=q.parts?.map(p=>p.t).join(' ')||''
+   const extra=q.parts?.map(p=>p.t).join(' ')||q.toc||''
    rows.push(['jump',q.id,d.name,q.t,extra,...(q.parts||[q]).map(p=>'q'+p.id)])
   }
  }

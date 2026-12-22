@@ -55,6 +55,18 @@ class Compatibility(unittest.TestCase):
                 for q in docs[0]['qs']:
                     self.assertIn(q['id'],q['a'])
 
+    def test_redis_cards(self):
+        sheet=read(root/'build/shell.json')
+        cards=sheet['docs'][18]['qs']
+        self.assertEqual(len(cards),16)
+        self.assertEqual([i for i,q in enumerate(cards,1) if q.get('section')],[1,4,7,11,12])
+        self.assertEqual([q['id'] for q in cards],
+                         [f'18-{i}' for i in (5,1,2,3,20,7,9,13,10,11,8,6,14,15,19,0)])
+        ids=[part['id'] for q in cards for part in q.get('parts',[q])]
+        self.assertCountEqual(ids,[f'18-{i}' for i in range(21)])
+        for i,q in enumerate(cards,1):
+            self.assertTrue(q.get('toc',q['t']).startswith(f'{i}. '))
+
     def test_resources(self):
         sheet=read(root/'build/shell.json')
         catalog=read(root/'build/catalog.json')

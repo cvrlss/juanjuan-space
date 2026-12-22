@@ -69,6 +69,41 @@ async function checkData(browser){
  console.log('Passed: legacy imports, local-only records, cancellation, deduplication, retry')
  await p.context().close()
 }
+async function checkRedis(owner,guest){
+ await owner.act('home')
+ await owner.act('go','bank')
+ await owner.act('doc',18)
+ await owner.waitForSelector('#q18-10 .answer')
+ assert.equal(await owner.locator('.reader .q').count(),16)
+ assert.equal(await owner.locator('.reader .q .bookEdit:visible').count(),21)
+ const sibling=await owner.locator('[data-source="18-12"] .answer').textContent()
+ await edit(owner,'q18-17','独立修改延迟双删案例')
+ await guest.act('home')
+ await guest.evaluate(()=>{
+  const key='zhizhan.study.v2',data=JSON.parse(localStorage.getItem(key))
+  data.stars['18-17']=true
+  data.grades['18-10']=3
+  data.grades['18-12']=2
+  data.last='18-17'
+  data.offset=0
+  localStorage.setItem(key,JSON.stringify(data))
+  const space='zhizhan.space.v1',h=JSON.parse(localStorage.getItem(space))||{title:'卷卷空间',mods:[],plans:[]}
+  h.log=[{id:'d18',time:Date.now()}]
+  localStorage.setItem(space,JSON.stringify(h))
+ })
+ await guest.reload()
+ await guest.act('resume')
+ await guest.waitForSelector('#q18-10.focused')
+ await guest.getByText('独立修改延迟双删案例').first().waitFor()
+ assert.equal(await guest.locator('[data-source="18-12"] .answer').textContent(),sibling)
+ assert.equal(await guest.locator('#q18-10 .fav').count(),1)
+ assert.equal(await guest.locator('#q18-10 .grade.on').getAttribute('data-n'),'2')
+ await guest.act('search')
+ await guest.fill('.find','独立修改延迟双删案例')
+ await guest.act('jump','18-10')
+ await guest.waitForSelector('#q18-10.focused')
+ console.log('Passed: Redis legacy progress, resume, favorite, separate edits and search')
+}
 async function checkMySQL(owner,guest){
  const read=async p=>{
   await p.act('go','bank')
@@ -223,6 +258,7 @@ async function checkSite(browser){
  assert.equal((await raw(owner,'library?view=index'))[1].items.find(r=>r[0]==='z103')[1],3)
  assert.equal((await raw(owner,'history?key=z103&rev=2'))[0],404)
  await checkMySQL(owner,guest)
+ await checkRedis(owner,guest)
  await guest.act('settings')
  const download=guest.waitForEvent('download',{timeout:60000})
  await guest.act('edition')
