@@ -1,15 +1,32 @@
 import {reply,parse,fail} from '../middleware/http.js'
 import {partKeys,validateEdit} from '../services/catalog.js'
 
-const edits=rows=>rows.results.map(({id,rev,fields})=>[id,rev,JSON.parse(fields)])
+function edits(rows){
+ const items=[]
+ for(const {id,rev,fields} of rows.results){
+  const data=JSON.parse(fields)
+  if(!id.startsWith('b'))items.push([id,rev,data])
+  else for(const [key,title] of Object.entries(data.titles))items.push(['q'+key,rev,{title,body:data.bodies[key]}])
+ }
+ return items
+}
 
 export async function library({auth,params,revisions}){
  if(params.get('view')==='index'){
   const [owner,rows]=await Promise.all([auth.valid(),revisions.index()])
-  return reply({owner,items:rows.results.map(({id,rev,title})=>[id,rev,title])})
+  const items=[],layouts=[]
+  for(const {id,rev,title,layout} of rows.results){
+   if(!layout){items.push([id,rev,title]);continue}
+   const {plan,titles}=JSON.parse(layout)
+   layouts.push([Number(id.slice(1)),rev,plan])
+   for(const [key,name] of Object.entries(titles))items.push(['q'+key,rev,name])
+  }
+  return reply({owner,items,layouts:layouts.length?layouts:undefined})
  }
  if(params.has('part')){
-  const rows=await revisions.byKeys(partKeys(params.get('part')))
+  const part=params.get('part'),keys=[...partKeys(part)]
+  if(part.startsWith('bank-'))keys.push('b'+part.slice(5))
+  const rows=await revisions.byKeys(keys)
   return reply({items:edits(rows)})
  }
  // Retain the full snapshot for search, export and already-open clients.

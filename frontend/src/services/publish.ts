@@ -2,7 +2,8 @@ import {offline, type Edits, type FieldMap} from '../stores/content'
 import {accountLine,accountForm} from '../features/account.js'
 import {siteRequest} from '../api/client'
 import {shallowReactive} from 'vue'
-import {applyEdits,verifyEdits,bookFields,refreshRevision} from './editor.js'
+import {registerPlan,applyEdits,verifyEdits,bookFields,refreshRevision} from './editor.js'
+import {plans,sourceById} from '../stores/study.js'
 import {home} from '../features/space.js'
 import {hub, commit} from '../stores/workspace.js'
 import {toast, modal} from '../utils/dom.js'
@@ -13,9 +14,10 @@ import {editPart,available,waitUntil} from './loader'
 import {feature} from '../router/feature'
 
 type Rows=[string,number,FieldMap][]
-type Index={owner:boolean;items:[string,number,string|null][]}
+type Plan=[number,number,string[][]]
+type Index={owner:boolean;layouts?:Plan[];items:[string,number,string|null][]}
 type Site={owner:boolean;failed:boolean;published:Edits;versions:Record<string,number>;publish:typeof saveRevision}
-export const site:Site={owner:false,failed:false,published:{},versions:shallowReactive<Record<string,number>>({}),publish:saveRevision}
+export const site:Site=shallowReactive({owner:false,failed:false,published:{},versions:shallowReactive<Record<string,number>>({}),publish:saveRevision})
 const loaded=new Set<string>()
 const active=new Map<string,Promise<void>>()
 let startup:Promise<void>|undefined
@@ -78,7 +80,9 @@ function updates(group:string){
  return job
 }
 async function loadIndex(){
- const {owner,items}:Index=await siteRequest('library?view=index')
+ const {owner,items,layouts=[]}:Index=await siteRequest('library?view=index')
+ for(const [i,rev,plan] of layouts)registerPlan(i,rev,plan)
+ if(nav.page==='doc'&&layouts.some(([i])=>i===nav.idx))refreshRevision('d'+nav.idx)
  if(owner&&!site.owner){
   // Start only after the existing public index confirms the session.
   // The public reader never waits for the private request.
@@ -107,9 +111,9 @@ async function loadIndex(){
  }
  const line=document.getElementById('accountLine')
  if(line)line.outerHTML=accountLine()
- if(!modal.open&&titles.length&&!document.activeElement?.matches('input,textarea,select')){
+ if(!modal.open&&(titles.length||layouts.length)&&!document.activeElement?.matches('input,textarea,select')){
   if(nav.page==='home')home()
-  else if(['bank','course','algo','star','journal','clock'].includes(nav.page)){
+  else if(['bank','course','algo','star','journal','clock','stats'].includes(nav.page)){
    const y=scrollY;go(nav.page);scrollTo(0,y)
   }
  }
@@ -151,11 +155,34 @@ export function waitForRevision(key:string,resume:()=>void){
  return !offline&&!!site.versions[key]&&!loaded.has(key)&&
         waitUntil(()=>updates(editPart(key)),'同步网站修改',resume)
 }
+type BankResponse={id:string;rev:number;plan:string[][];titles:FieldMap;bodies:FieldMap}
+export async function changeBank(topic:number,version:number,change:object){
+ if(!site.owner)throw Error('请先登录站长账号。')
+ const result=await siteRequest<BankResponse>('bank',{topic,version,...change},'PUT')
+ const {id,rev,plan,titles,bodies}=result
+ if(plans.get(topic)?.plan.length!==plan.length)registerPlan(topic,rev,plan)
+ else plans.set(topic,{rev,plan})
+ for(const key of Object.keys(site.versions)){
+  const source=key.startsWith('q')&&sourceById[key.slice(1)]
+  if(source?.custom&&source.i===topic&&!Object.hasOwn(titles,source.id)){
+   delete site.versions[key];delete site.published[key];loaded.delete(key)
+   try{sessionStorage.removeItem(cacheKey(key))}catch{}
+  }
+ }
+ for(const [source,title] of Object.entries(titles)){
+  store('q'+source,rev,{title,body:bodies[source]})
+ }
+ return id
+}
 export async function saveRevision(key:string,fields:FieldMap,expected=site.versions[key]||0){
  if(!site.owner)throw Error('请先登录站长账号。')
  if(site.versions[key]&&!loaded.has(key))throw Error('网站修改仍在加载，请刷新后重试。')
  verifyEdits({[key]:fields},true)
  if(JSON.stringify(fields)===JSON.stringify(site.published[key]||{}))return true
+ if(key.startsWith('q')&&sourceById[key.slice(1)]?.custom){
+  await changeBank(sourceById[key.slice(1)].i,expected,{op:'update',target:key.slice(1),title:fields.title,body:fields.body})
+  return true
+ }
  const {rev}=await siteRequest<{rev:number}>('edit',{key,version:expected,fields},'PUT')
  store(key,rev,fields)
  return true

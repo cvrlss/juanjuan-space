@@ -17,7 +17,7 @@ import python from 'highlight.js/lib/languages/python'
 import sql from 'highlight.js/lib/languages/sql'
 import javascript from 'highlight.js/lib/languages/javascript'
 import json from 'highlight.js/lib/languages/json'
-import {edit} from './ui'
+import {edit,openEditor} from './ui'
 import {openNote} from './note'
 import {toolbar} from './toolbar'
 import {toggleLines} from './lineLists'
@@ -164,4 +164,4 @@ function engine(form,opts,changed,personal){
   dismiss:ui.dismiss,destroy:()=>{ui.destroy();editors.forEach(e=>e.destroy())}
  }
 }
-export default {edit:key=>edit(key,engine),note:item=>openNote(item,engine)}
+export default {edit:key=>edit(key,engine),note:item=>openNote(item,engine),create:config=>openEditor(config,engine)}

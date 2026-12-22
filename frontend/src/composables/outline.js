@@ -16,7 +16,7 @@ function outlineMark(j){
  return (gradeOf(q)?tag(q):'')+(starred(q)?'<span class="fav" title="已收藏">'+I('star','sm')+'</span>':'')
 }
 function updateOutlineMark(j){
- if(!outline)return;
+ if(!outline?.buttons[j])return;
  const mark=outline.buttons[j].querySelector('.tocMark');
  mark.innerHTML=outlineMark(j)
 }

@@ -58,3 +58,15 @@
   margin: 0;
 }
 .partHeading .bookEdit { margin-left: auto; flex-shrink: 0 }
+.bankManage.quiet{font-size:13px;color:var(--sub);padding:0 7px;height:32px}
+.bankAdd{display:flex;justify-content:flex-end;margin:12px 0}
+.bankAdd .outline{height:34px;font-size:13px;gap:5px}
+.bankTarget{line-height:1.7;color:var(--sub);overflow-wrap:anywhere;margin:14px 0}
+.bankOptions{display:grid;gap:5px}
+.bankOptions button{justify-content:flex-start;gap:10px;padding:12px;border-radius:10px}
+.bankOptions button:hover,.bankManage.quiet:hover{background:var(--lite)}
+.partHeading .removePart{flex:none;width:32px;height:32px;margin-left:-8px;color:var(--muted)}
+.partHeading .removePart:hover,.bankOptions .danger{color:var(--red)}
+.bankConfirm{justify-content:flex-end;gap:10px;margin-top:20px}
+.bankConfirm .primary{background:var(--red);color:white}
+.readingLayout:not(:has(.readToc)) .reader{grid-column:1/-1}

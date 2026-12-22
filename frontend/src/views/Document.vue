@@ -9,7 +9,8 @@ import {nav} from '../router/navigation'
 import {docs,pics} from '../stores/content'
 import {s,done} from '../stores/study'
 import {editButton,introMarkup} from '../services/editor'
-import {loadGroup,syncStatus} from '../services/publish'
+import {loadGroup,syncStatus,site} from '../services/publish'
+import {addQuestion} from '../features/bankManage'
 const index=nav.idx
 const group='bank-'+index
 function retry(){
@@ -27,7 +28,7 @@ onUpdated(loadPictures)
 <template>
  <BankBar/>
  <div class="readingLayout">
-  <ReadingOutline/>
+  <ReadingOutline v-if="topic.qs.length"/>
   <div class="reader">
    <div class="dochead">
     <div class="grow"><h1>{{topic.title}}</h1><p class="fine">{{topic.qs.length}} 道题　·　已掌握 <b id="master">{{done(topic)}}</b> 题</p></div>
@@ -37,7 +38,7 @@ onUpdated(loadPictures)
       <button data-act="read" data-v="1" :class="{on:s.recite}"><Icon name="eye"/>背诵</button>
      </div>
      <span style="display:contents" v-html="editButton('d'+index,'编辑专题',true)"/>
-     <button class="icon" data-act="random" data-v="doc" aria-label="本章随机抽题" title="本章随机抽题"><Icon name="shuffle"/></button>
+     <button v-if="topic.qs.length" class="icon" data-act="random" data-v="doc" aria-label="本章随机抽题" title="本章随机抽题"><Icon name="shuffle"/></button>
     </div>
    </div>
    <p v-if="syncStatus.has(group)" class="fine spaced" role="status">
@@ -45,6 +46,8 @@ onUpdated(loadPictures)
     <template v-else>网站修改加载失败，当前内容可能不是最新版。<button class="quiet blue" type="button" @click="retry">重新同步</button></template>
    </p>
    <div ref="intro" id="chapterIntro" v-html="introMarkup(reading('d'+index,topic.intro))"/>
+   <div v-if="site.owner" class="bankAdd"><button class="outline" data-bank="append" @click="addQuestion(index)"><Icon name="plus" size="sm"/>新增题目</button></div>
+   <p v-if="!topic.qs.length" class="empty">这个专题暂时没有题目</p>
    <template v-for="q in topic.qs" :key="q.id">
     <div v-if="q.section" class="bankSection">{{q.section}}</div>
     <QuestionCard :q="q" :initial="!s.recite"/>

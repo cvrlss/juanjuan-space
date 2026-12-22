@@ -3,7 +3,7 @@ import { go, popup, remember } from "../router/actions.js";
 import { cc, docs, offline, originals } from "../stores/content";
 import { algoLabel, algoRecord, isAlgoEdit, readChapter, registerAlgoFields } from "../stores/algorithm.js";
 import { feature, waitForFeature } from "../router/feature";
-import {s} from '../stores/study.js'
+import {s,installPlan,plans} from '../stores/study.js'
 import {$, I, all, btn, esc, toast, txt} from '../utils/dom.js'
 import {hub, isURL, two} from '../stores/workspace.js'
 import { editPart, waitForPart, writers } from "./loader";
@@ -203,10 +203,34 @@ function applyEdits(edits,keys=Object.keys(edits||{})){
 }
 /** @type {import('../stores/content').Edits} */
 let edition={};
+export function registerPlan(i,rev,plan){
+ for(const q of installPlan(i,rev,plan)){
+  const fields={title:{label:'题目',text:'',limit:500},body:{label:'答案',text:'',rich:true}}
+  bookFields.set('q'+q.id,{label:'编辑题目',fields,write(v){
+   q.t=v.title;q.a=v.body;q.body=txt(v.body)
+  },context:()=>docs[i].name+' · 第 '+(q.j+1)+' 题'})
+ }
+}
 function loadEdits(){
  edition=JSON.parse($('#edition').textContent);
+ const layouts=edition._layouts
+ delete edition._layouts
+ const custom={}
+ if(layouts)for(const key of Object.keys(edition)){
+  if(!bookFields.has(key)){custom[key]=edition[key];delete edition[key]}
+ }
  verifyEdits(edition,true);
  if(Object.keys(edition).length){applyEdits(edition);bookIndex()}
+ if(layouts){
+  for(const row of JSON.parse(layouts.data))registerPlan(...row)
+  verifyEdits(custom,true)
+  Object.assign(edition,custom)
+  applyEdits(custom)
+  for(const [key,v] of Object.entries(custom)){
+   const item=bookFields.get(key)
+   for(const [k,value] of Object.entries(v))item.fields[k].text=value
+  }
+ }
  applyEdits(hub.edits)
 }
 function editButton(key,text='编辑',compact=false){
@@ -228,7 +252,11 @@ function visibleEdits(forExport=false){
 }
 async function editionFile(){
  if(!offline)try{await allPublished()}catch{toast('未能获取网站修改，请重试');return}
- try{await exportEdition(visibleEdits(true))}catch{toast('导出未完成，请检查网络后重试')}
+ try{
+  const edits=visibleEdits(true)
+  if(plans.size)edits._layouts={data:JSON.stringify([...plans].map(([i,p])=>[i,p.rev,p.plan]))}
+  await exportEdition(edits)
+ }catch{toast('导出未完成，请检查网络后重试')}
 }
 
 function ensureEditor(key,resume){
@@ -276,7 +304,8 @@ function refreshRevision(key){
    if(outline!==current)return
    mountOutline()
    scrollTo(0,y)
-   outline.pin=current.pin
+   if(!outline)return
+   outline.pin=current.pin&&current.targets[current.pin.index]===outline.targets[current.pin.index]?current.pin:null
    refreshOutline()
    remember()
   })

@@ -122,7 +122,7 @@ export function openEditor(config,engine){
    const initial=!config.personal&&!recovered&&!f.code
     ?reading(key,v,part)
     :f.review?reviewHTML(v):v
-   const accent=key[0]==='q'&&part==='body'?editorAccent(byId[key.slice(1)],key,v):null
+   const accent=key[0]==='q'&&part==='body'?editorAccent(byId[key.slice(1)],key,v):config.accent
    c=manager.mount(box.querySelector('.revMount'),part,f.code?v:cleanRich(initial,!!config.personal),f,accent)
   }else{
    const el=box.querySelector('textarea')

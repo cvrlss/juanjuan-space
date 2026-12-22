@@ -10,8 +10,8 @@ function resumeLabel(){
  if(algoLog(id))label=algoLabel(+id.slice(4));
  else if(courseLog(id))label=cc.units[+id.slice(3)].title;
  else if(id&&findItem(id))label=findItem(id).title;
- else if(id?.startsWith('q'))label=docs[byId[id.slice(1)].i].name;
- else if(s.last)label=docs[byId[s.last].i].name;
+ else if(id?.startsWith('q')&&byId[id.slice(1)])label=docs[byId[id.slice(1)].i].name;
+ else if(byId[s.last])label=docs[byId[s.last].i].name;
  return label?`<span class="last cut">${esc(label)}</span>`:''
 }
 

@@ -104,6 +104,8 @@ def assemble():
     sheet['paths']['portable']=offline_edition(sheet,media)
     online(sheet)
     for name in ['catalog.json','groups.json']:shutil.copyfile(build/name,pages/name)
+    cards = [[[q['id'],[p['id'] for p in q.get('parts',[])]] for q in d['qs']] for d in sheet['docs']]
+    (pages/'cards.json').write_text(json.dumps(cards,separators=(',',':')),encoding='utf8')
     # Publish from a fresh output tree. Never ship stale files or local Wrangler state.
     public=pages/'public'
     with TemporaryDirectory(dir=build) as temp:

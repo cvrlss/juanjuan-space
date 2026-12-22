@@ -58,14 +58,14 @@ function historyBlock(key){
  return `<div class="results">${events}${plans?'<div class="historyplans"><small>当日计划</small>'+plans+'</div>':''}${events||plans?'':'<p class="spaced muted">这一天还没有学习记录。</p>'}</div>`
 }
 function resumeBank(){
- if(s.last){const q=byId[s.last];go('doc',q.i,q.j===0&&s.offset===0?'':q.id,s.offset)}
+ if(byId[s.last]){const q=byId[s.last];go('doc',q.i,q.j===0&&s.offset===0?'':q.id,s.offset)}
  else go('bank')
 }
 function visit(id){
  if(algoLog(id))return openAlgorithm(+id.slice(4),'desc','resume');
  if(courseLog(id))return readChapter(+id.slice(3));
  if(/^d\d+$/.test(id)){const i=+id.slice(1);if(byId[s.last]?.i===i)resumeBank();else go('doc',i)}
- else if(id?.startsWith('q')){const q=byId[id.slice(1)];go('doc',q.i,q.id)}
+ else if(id?.startsWith('q')&&byId[id.slice(1)]){const q=byId[id.slice(1)];go('doc',q.i,q.id)}
  else if(findItem(id))openItem(id);else resumeBank()
 }
 function settings(){

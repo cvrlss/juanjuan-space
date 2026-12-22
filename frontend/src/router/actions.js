@@ -20,7 +20,7 @@ function popup(title,body){
 }
 function remember(){
  if(nav.page==='chapter'&&nav.ready){feature.course.ccRemember();return}
- if(nav.page!=='doc'||!nav.ready)return;
+ if(nav.page!=='doc'||!nav.ready||!outline?.targets.length)return;
  const boxes=outline.targets;
  const q=boxes[syncOutline()];
  s.last=q.dataset.id;s.offset=scrollY<10?0:Math.round(outline.top-q.getBoundingClientRect().top);
@@ -63,11 +63,11 @@ function go(name,i=nav.idx,id='',offset=0){
  document.title=(nav.page==='algoTask'?algoLabel(feature.algo.algoCurrent):nav.page==='chapter'?cc.units[nav.ccIndex].title:nav.page==='doc'?docs[nav.idx].name:pages[nav.page])+' · 卷卷空间';
  if(nav.page==='doc'){
   record('d'+nav.idx);
-  s.last=id||docs[nav.idx].qs[0].id;s.offset=0;save();
+  s.last=byId[id]?.id||docs[nav.idx].qs[0]?.id||'';s.offset=0;save();
  }
  mountOutline();scrollTo(0,0);
  if(id){
-  const target=$('#q'+id);if(target)locateOutline(target,offset)
+  const target=$('#q'+id);if(target&&outline)locateOutline(target,offset)
  }
  if(nav.page==='chapter')feature.course.ccJump();
  nav.ready=true;remember()
@@ -108,11 +108,11 @@ document.addEventListener('click',e=>{
  case 'doc':go('doc',v);break;
  case 'intro':if(waitForFeature('bank',()=>el.click())||waitForPart('bank-'+v,docs[v].name,()=>el.click()))return;go('doc',v);if($('.intro'))$('.intro').open=true;break;
  case 'locate':if(modal.open)modal.close();locateOutline(document.getElementById(v));remember();revealOutline();break;
- case 'jump':go('doc',q.i,q.id);break;
+ case 'jump':if(q)go('doc',q.i,q.id);break;
  case 'cat':nav.cat=v;feature.bank.bank();break;
  case 'grid':s.list=!!+v;save();feature.bank.bank();break;
  case 'filter':nav.filter=+v;feature.bank.review();break;
- case 'start':if(s.last){const last=byId[s.last];go('doc',last.i,last.j===0&&s.offset===0?'':s.last,s.offset)}else go('doc',docs.find(d=>d.cat===nav.cat).i);break;
+ case 'start':if(byId[s.last]){const last=byId[s.last];go('doc',last.i,last.j===0&&s.offset===0?'':s.last,s.offset)}else go('doc',docs.find(d=>d.cat===nav.cat).i);break;
  case 'search':search();break;
  case 'up':scrollTo(0,0);break;
  case 'outline':popup('跳转到题目','<div class="results">'+docs[nav.idx].qs.map(t=>btn('locate',`<div class="grow">${esc(t.toc||t.t)}</div>${tag(t)}`,outline.active===t.j?'hot':'','q'+t.id)).join('')+'</div>');break;

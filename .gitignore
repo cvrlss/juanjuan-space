@@ -32,6 +32,7 @@ __pycache__/
 /scripts/juan-site.tar
 /backend/catalog.json
 /backend/groups.json
+/backend/cards.json
 /backend/public/
 /backend/wrangler.json
 *.zip

@@ -5,6 +5,7 @@ import {revisionRepository} from '../repositories/revisions.js'
 import {learningRepository} from '../repositories/learning.js'
 import {learning} from './learning.js'
 import {library,edit} from './library.js'
+import {changeBank} from './bank.js'
 import {authenticate,logout} from './account.js'
 
 const endpoints=new Map([
@@ -12,6 +13,7 @@ const endpoints=new Map([
  ['PUT /api/learning',learning],
  ['GET /api/library',library],
  ['PUT /api/edit',edit],
+ ['PUT /api/bank',changeBank],
  ['POST /api/logout',logout],
  ['POST /api/login',ctx=>authenticate(ctx,false)],
  ['POST /api/password',ctx=>authenticate(ctx,true)]
