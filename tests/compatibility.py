@@ -55,6 +55,30 @@ class Compatibility(unittest.TestCase):
                 for q in docs[0]['qs']:
                     self.assertIn(q['id'],q['a'])
 
+    def test_study_layouts(self):
+        sheet=read(root/'build/shell.json')
+        groups=read(root/'build/groups.json')
+        docs=sheet['docs']
+        indices=[i for i in range(len(docs)) if i not in (15,16,18)]
+        self.assertEqual(len(indices),25)
+        self.assertEqual(sum(len(docs[i]['qs']) for i in indices),243)
+        self.assertEqual(groups['q12-7'],'bank-11')
+        sources=[]
+        for i in indices:
+            cards=docs[i]['qs']
+            self.assertTrue(cards[0]['section'])
+            for n,card in enumerate(cards,1):
+                self.assertTrue(card.get('toc',card['t']).startswith(f'{n}. '))
+                parts=card.get('parts',[card])
+                self.assertEqual(card['id'],parts[0]['id'])
+                for part in parts:
+                    key='q'+part['id']
+                    self.assertEqual(groups[key],f'bank-{i}')
+                    sources.append(key)
+        self.assertEqual(len(sources),272)
+        self.assertCountEqual(sources,[key for key in groups if key.startswith('q')
+                                      and int(key[1:].split('-')[0]) in indices])
+
     def test_redis_cards(self):
         sheet=read(root/'build/shell.json')
         cards=sheet['docs'][18]['qs']
@@ -88,9 +112,10 @@ class Compatibility(unittest.TestCase):
                 self.assertIn('class ',rows['j'+n]['code'])
         for i,doc in enumerate(sheet['docs']):
             rows=load(f'bank-{i}')
-            for q in doc['qs']:
-                row=rows['q'+q['id']]
-                self.assertTrue(row['body'] and row['heading'])
+            for card in doc['qs']:
+                for q in card.get('parts',[card]):
+                    row=rows['q'+q['id']]
+                    self.assertTrue(row['body'] and row['heading'])
         for i,unit in enumerate(sheet['cc']['units']):
             rows=load(f'course-{i}')
             for section in unit['sections']:

@@ -29,9 +29,10 @@ function bookIndex(){
    d.intro=v.body;d.text=txt(v.body)
   },()=>d.cat+' · 八股题库');
   for(const q of d.qs.flatMap(card=>card.parts||[card])){
-   const base=esc(q.t),number=q.t.match(/^\d+[.、]\s*/)?.[0]||'',label=q.t.slice(number.length);
+   const toc=q.toc,base=esc(q.t),number=q.t.match(/^\d+[.、]\s*/)?.[0]||'',label=q.t.slice(number.length);
    add('q'+q.id,'编辑题目',{title:title('题目',label,500),body:rich('答案',q.a)},v=>{
     q.t=number+v.title;
+    if(toc)q.toc=v.title===label?toc:undefined;
     q.h=v.title===label?(q.heading||base):'<span style="color:#2058a8">'+esc(number.trim())+'</span> <span style="color:#1c304b">'+esc(v.title)+'</span>';
     q.a=v.body;q.body=txt(v.body)
    },()=>d.name+' · 第 '+(q.j+1)+' 题')
