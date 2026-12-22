@@ -69,9 +69,12 @@ function run(e,k,v){
   if(e.state.selection.empty&&!e.isActive('link'))return chain.insertContent({type:'text',text:attrs.href,marks:[{type:'link',attrs}]}).run()
   return chain.extendMarkRange('link').setLink(attrs).run()
  }
- case 'note':
+ case 'note':{
   if(!v)return chain.lift('callout').run()
-  return (e.isActive('callout')?chain.updateAttributes('callout',{tone:v}):chain.wrapIn('callout',{tone:v})).run()
+  const attrs={tone:v}
+  if(e.storage.callout.serial!=null)attrs.pick=++e.storage.callout.serial
+  return (e.isActive('callout')?chain.updateAttributes('callout',attrs):chain.wrapIn('callout',attrs)).run()
+ }
  case 'align':{
   if(['left','center','right'].includes(v))return chain.setTextAlign(v).run()
   if(['more','less'].includes(v)&&e.isActive('listItem'))return chain[v==='more'?'sinkListItem':'liftListItem']('listItem').run()

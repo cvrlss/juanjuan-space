@@ -25,12 +25,13 @@
 }
 
 /* Each question keeps one accent across all of its answer blocks. */
-.q[data-accent=teal]    { --card-tone: #26b795; --card-ink: #126958 }
-.q[data-accent=apricot] { --card-tone: #ec9152; --card-ink: #924511 }
-.q[data-accent=violet]  { --card-tone: #9475e6; --card-ink: #6342b0 }
-.q[data-accent=blue]    { --card-tone: #5299e5; --card-ink: #215e9b }
-.dark .q[data-accent] { --card-ink: color-mix(in srgb, var(--card-tone), white 46%) }
-.q[data-accent] .prose.answer aside {
+:is(.q,.revMount)[data-accent=teal]    { --card-tone: #26b795; --card-ink: #126958 }
+:is(.q,.revMount)[data-accent=apricot] { --card-tone: #ec9152; --card-ink: #924511 }
+:is(.q,.revMount)[data-accent=violet]  { --card-tone: #9475e6; --card-ink: #6342b0 }
+:is(.q,.revMount)[data-accent=blue]    { --card-tone: #5299e5; --card-ink: #215e9b }
+.dark :is(.q,.revMount)[data-accent] { --card-ink: color-mix(in srgb, var(--card-tone), white 46%) }
+.q[data-accent] .prose.answer aside,
+.revMount[data-accent] .prose.writeArea aside {
   --tone: var(--card-tone);
   --ink: var(--card-ink);
   background: color-mix(in srgb, var(--tone) 8%, var(--panel));

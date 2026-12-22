@@ -136,6 +136,41 @@ async function checkRedis(owner,guest){
  await guest.waitForSelector('#q18-10.focused')
  console.log('Passed: Redis legacy progress, resume, favorite, separate edits and search')
 }
+async function checkAccents(owner,guest,read){
+ const choose=async(key,tone,hex)=>{
+  await owner.act('revise',key)
+  const box=owner.locator('#edit-body aside').first()
+  await box.locator('p,li').first().click()
+  await owner.click('.revTools [data-cmd=note]')
+  await owner.click('.revMenu [data-option="'+tone+'"]')
+  assert.equal(await box.evaluate(el=>getComputedStyle(el).getPropertyValue('--tone').trim()),hex)
+  await save(owner)
+ }
+ const verify=async(p,id,hex)=>{
+  const tones=await p.locator('#'+id+' .answer aside').evaluateAll(nodes=>
+   [...new Set(nodes.map(el=>getComputedStyle(el).getPropertyValue('--tone').trim()))])
+  assert.deepEqual(tones,[hex])
+  const colors=await p.locator('.reader .q').evaluateAll(cards=>cards.map(c=>c.querySelector('aside'))
+   .filter(Boolean).map(el=>getComputedStyle(el).backgroundColor))
+  assert(colors.every((c,i)=>!i||c!==colors[i-1]))
+ }
+ // Choosing the original semantic class must still override the automatic shade.
+ await choose('q16-5','info','#9475e6')
+ await verify(owner,'q16-5','#9475e6')
+ await choose('q16-6','color2','#26b795')
+ await verify(owner,'q16-6','#26b795')
+ await choose('q16-7','extra','#5299e5')
+ await verify(owner,'q16-6','#5299e5')
+ await choose('q16-5','extra','#5299e5')
+ await verify(owner,'q16-5','#5299e5')
+ await choose('q16-2','warning','#ec9152')
+ await guest.reload()
+ await read(guest)
+ await guest.waitForSelector('#q16-2 aside[data-pick]')
+ await verify(guest,'q16-5','#5299e5')
+ await verify(guest,'q16-2','#ec9152')
+ console.log('Passed: saved callout colors, merged cards, adjacent conflicts, guest refresh')
+}
 async function checkMySQL(owner,guest){
  const read=async p=>{
   await p.act('go','bank')
@@ -162,6 +197,7 @@ async function checkMySQL(owner,guest){
  assert(colors.every(c=>c.length===1))
  assert.equal(new Set(colors.slice(0,4).flat()).size,4)
  assert.deepEqual(colors.slice(4),colors.slice(0,-4))
+ await checkAccents(owner,guest,read)
  const third=await owner.locator('[data-source="16-19"] .answer').textContent()
  await edit(owner,'q16-18','合并题中的独立案例')
  await edit(owner,'q16-23','独立的 MVCC 答案')

@@ -131,7 +131,10 @@ function cleanRich(input,personal=false){
     child.dataset.type='taskItem';child.dataset.checked=String(node.dataset.checked==='true')
    }
    if(tag==='CODE'&&/^language-[a-z0-9_-]+$/i.test(node.className))child.className=node.className;
-   if(tag==='ASIDE')child.className=['info','color2','warning','extra'].includes(node.className)?node.className:'info';
+   if(tag==='ASIDE'){
+    child.className=['info','color2','warning','extra'].includes(node.className)?node.className:'info';
+    if(/^\d{1,12}$/.test(node.dataset.pick))child.dataset.pick=node.dataset.pick
+   }
    if(tag==='MARK')child.style.backgroundColor=color(st.backgroundColor)||'#ffe1a0';
    if(tag==='SPAN'){
     if(color(st.color))child.style.color=st.color;

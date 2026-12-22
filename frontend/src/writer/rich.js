@@ -1,4 +1,5 @@
 import { cleanRich, minColumnWidth, reviewPrefix } from "../services/editor.js";
+import {calloutColors} from '../services/reading'
 import { renderNote } from "../features/modules.js";
 import { pics } from "../stores/content";
 import {Editor,Node,Mark,Extension} from '@tiptap/core'
@@ -21,11 +22,15 @@ import {openNote} from './note'
 import {toolbar} from './toolbar'
 import {toggleLines} from './lineLists'
 const lowlight=createLowlight({java,python,sql,javascript,json})
-const callout=Node.create({
+const callout=accent=>Node.create({
  name:'callout',group:'block',content:'block+',defining:true,
- addAttributes(){return {tone:{default:'info',parseHTML:e=>e.className}}},
+ addStorage(){return {serial:accent?.serial}},
+ addAttributes(){return {
+  tone:{default:'info',parseHTML:e=>e.className},
+  pick:{default:null,parseHTML:e=>accent?Number(e.dataset.pick??accent.legacy(e.className)):null}
+ }},
  parseHTML:()=>[{tag:'aside'}],
- renderHTML:({node})=>['aside',{class:node.attrs.tone},0]
+ renderHTML:({node})=>['aside',{class:node.attrs.tone,'data-pick':node.attrs.pick},0]
 })
 const picture=Node.create({
  name:'picture',group:'inline',inline:true,atom:true,draggable:false,
@@ -50,10 +55,10 @@ const layout=Extension.create({
   indent:{default:0,parseHTML:e=>parseInt(e.style.paddingLeft)||0,renderHTML:a=>a.indent?{style:'padding-left:'+a.indent+'em'}:{}}
  }}]}
 })
-function extensions(){
+function extensions(accent){
  return [StarterKit.configure({codeBlock:false,link:{openOnClick:false,autolink:false,linkOnPaste:false},trailingNode:false}),
   ...['sub','sup'].map(name=>Mark.create({name,parseHTML:()=>[{tag:name}],renderHTML:()=>[name,0]})),
-  callout,picture,layout,TaskList,TaskItem.configure({nested:true}),
+  callout(accent),picture,layout,TaskList,TaskItem.configure({nested:true}),
   // Use ProseMirror's view so undo also clears inline widths on formerly sized columns.
   TableKit.configure({table:{resizable:true,cellMinWidth:minColumnWidth,handleWidth:6,View:TableView}}),
   TextStyle,Color,FontSize,BackgroundColor,
@@ -115,9 +120,20 @@ function engine(form,opts,changed,personal){
  touchColumns(form,opts)
  const editors=[]
  return {
-  mount(el,part,content,field){
+  mount(el,part,content,field,accent){
+   function preview(e){
+    if(!accent)return
+    let color=accent.color,serial=accent.serial
+    for(const box of el.querySelectorAll('aside[data-pick]')){
+     const pick=Number(box.dataset.pick)
+     if(pick>serial){serial=pick;color=calloutColors[box.className]}
+    }
+    e.storage.callout.serial=Math.max(serial,e.storage.callout.serial)
+    if(color)el.dataset.accent=color
+    else delete el.dataset.accent
+   }
    const editor=new Editor({
-    element:el,extensions:extensions(),content,injectCSS:false,
+    element:el,extensions:extensions(accent),content,injectCSS:false,
     editorProps:{
      attributes:{class:'writeArea prose',id:'edit-'+part,'aria-labelledby':'label-'+part,role:'textbox','aria-multiline':'true',spellcheck:'false'},
      transformPastedHTML:html=>cleanRich(html,personal),
@@ -134,8 +150,9 @@ function engine(form,opts,changed,personal){
     },
     onFocus:({editor:e})=>ui.active(e),
     onSelectionUpdate:({editor:e})=>ui.active(e),
-    onUpdate:({editor:e})=>{changed(part);ui.active(e)}
+    onUpdate:({editor:e})=>{preview(e);changed(part);ui.active(e)}
    })
+   preview(editor)
    if(!editors.length)ui.active(editor)
    editors.push(editor)
    return {

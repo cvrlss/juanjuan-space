@@ -1,4 +1,5 @@
-import {reading} from '../services/reading'
+import {editorAccent,reading} from '../services/reading'
+import {byId} from '../stores/study.js'
 import {$, I, esc, modal, toast, txt} from '../utils/dom.js'
 import {commit, hub, problem} from '../stores/workspace.js'
 import { applyEdits, bookFields, cleanRich, refreshRevision, reviewHTML, revisionValues } from "../services/editor.js";
@@ -121,7 +122,8 @@ export function openEditor(config,engine){
    const initial=!config.personal&&!recovered&&!f.code
     ?reading(key,v,part)
     :f.review?reviewHTML(v):v
-   c=manager.mount(box.querySelector('.revMount'),part,f.code?v:cleanRich(initial,!!config.personal),f)
+   const accent=key[0]==='q'&&part==='body'?editorAccent(byId[key.slice(1)],key,v):null
+   c=manager.mount(box.querySelector('.revMount'),part,f.code?v:cleanRich(initial,!!config.personal),f,accent)
   }else{
    const el=box.querySelector('textarea')
    el.value=v;el.oninput=()=>changed(part)
