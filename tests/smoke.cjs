@@ -14,8 +14,8 @@ const edit=async(p,key,value)=>{
  await p.fill('#edit-body',value)
  await save(p)
 }
-async function login(browser){
- const p=await open(browser,BASE)
+async function login(browser,mobile=false){
+ const p=await open(browser,BASE,mobile)
  await p.act('settings')
  await p.act('login')
  await p.fill('[name=username]','admin')
@@ -281,6 +281,7 @@ async function checkSite(browser){
  assert.equal((await raw(guest,'history?key=z103'))[0],404)
  assert.equal((await raw(guest,'edit','PUT'))[0],401)
  assert.equal((await raw(guest,'bank','PUT'))[0],401)
+ assert.equal((await raw(guest,'topic-order','PUT'))[0],401)
  await task(owner)
  await task(second)
  await second.act('revise','z103')
@@ -330,6 +331,7 @@ async function checkSite(browser){
  await checkRedis(owner,guest)
  await checkLayouts(owner,guest)
  await require('./manage.cjs')(owner,guest,save,edit)
+ const ordered=await require('./topic-order.cjs')(owner,guest,login,browser)
  await guest.act('settings')
  const download=guest.waitForEvent('download',{timeout:60000})
  await guest.act('edition')
@@ -342,6 +344,8 @@ async function checkSite(browser){
  assert.deepEqual([...copy.api,...copy.data,...copy.errors],[])
  await copy.act('home')
  await copy.act('go','bank')
+ await copy.waitForSelector('.topicGrid .card')
+ assert.deepEqual(await copy.locator('.topicGrid .card').evaluateAll(els=>els.map(el=>+el.dataset.v)),ordered)
  await copy.act('doc',16)
  await copy.getByText('云端答案乙').first().waitFor()
  await copy.act('home')

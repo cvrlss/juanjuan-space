@@ -33,6 +33,7 @@ __pycache__/
 /backend/catalog.json
 /backend/groups.json
 /backend/cards.json
+/backend/categories.json
 /backend/public/
 /backend/wrangler.json
 *.zip

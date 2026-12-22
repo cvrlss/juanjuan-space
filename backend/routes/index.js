@@ -4,7 +4,7 @@ import {ownerRepository} from '../repositories/owner.js'
 import {revisionRepository} from '../repositories/revisions.js'
 import {learningRepository} from '../repositories/learning.js'
 import {learning} from './learning.js'
-import {library,edit} from './library.js'
+import {library,edit,orderTopics} from './library.js'
 import {changeBank} from './bank.js'
 import {authenticate,logout} from './account.js'
 
@@ -14,6 +14,7 @@ const endpoints=new Map([
  ['GET /api/library',library],
  ['PUT /api/edit',edit],
  ['PUT /api/bank',changeBank],
+ ['PUT /api/topic-order',orderTopics],
  ['POST /api/logout',logout],
  ['POST /api/login',ctx=>authenticate(ctx,false)],
  ['POST /api/password',ctx=>authenticate(ctx,true)]

@@ -5,6 +5,7 @@ import { nav } from "./navigation";
 import { search } from "../composables/search";
 import { collection, journal, dismiss, drillView, entryId, entryView, moduleView, spaceAction } from "../features/modules.js";
 import { cc, docs } from "../stores/content";
+import {topicsIn} from '../stores/topicOrder'
 import { locateOutline, mountOutline, outline, refreshOutline, revealOutline, syncOutline } from "../composables/outline.js";
 import {backup, home, settings, topbar} from '../features/space.js'
 import {findItem, record} from '../stores/workspace.js'
@@ -112,7 +113,7 @@ document.addEventListener('click',e=>{
  case 'cat':nav.cat=v;feature.bank.bank();break;
  case 'grid':s.list=!!+v;save();feature.bank.bank();break;
  case 'filter':nav.filter=+v;feature.bank.review();break;
- case 'start':if(byId[s.last]){const last=byId[s.last];go('doc',last.i,last.j===0&&s.offset===0?'':s.last,s.offset)}else go('doc',docs.find(d=>d.cat===nav.cat).i);break;
+ case 'start':if(byId[s.last]){const last=byId[s.last];go('doc',last.i,last.j===0&&s.offset===0?'':s.last,s.offset)}else go('doc',topicsIn(nav.cat)[0].i);break;
  case 'search':search();break;
  case 'up':scrollTo(0,0);break;
  case 'outline':popup('跳转到题目','<div class="results">'+docs[nav.idx].qs.map(t=>btn('locate',`<div class="grow">${esc(t.toc||t.t)}</div>${tag(t)}`,outline.active===t.j?'hot':'','q'+t.id)).join('')+'</div>');break;

@@ -1,7 +1,7 @@
 export function revisionRepository(db){
  const sql=(query,...args)=>db.prepare(query).bind(...args)
  return {
-  index:()=>sql("SELECT id,rev,json_extract(fields,'$.title') AS title,CASE WHEN id LIKE 'b%' THEN json_remove(fields,'$.bodies') END AS layout FROM site_edits").all(),
+  index:()=>sql("SELECT id,rev,json_extract(fields,'$.title') AS title,CASE WHEN id LIKE 'b%' THEN json_remove(fields,'$.bodies') WHEN id LIKE 'order:%' THEN fields END AS layout FROM site_edits").all(),
   one:key=>sql('SELECT rev,fields FROM site_edits WHERE id=?',key).first(),
   snapshot:()=>sql('SELECT id,rev,fields FROM site_edits').all(),
   byKeys:keys=>sql('SELECT id,rev,fields FROM site_edits WHERE id IN (SELECT value FROM json_each(?))',JSON.stringify(keys)).all(),

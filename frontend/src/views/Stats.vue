@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import BankBar from '../components/BankBar.vue'
 import Icon from '../components/Icon.vue'
-import {docs} from '../stores/content'
+import {topicsIn} from '../stores/topicOrder'
 import {seen as wasSeen,questions,labels,tones,count,ratio,done,bankCategories} from '../stores/study'
 const seen=questions.filter(wasSeen).length
 const totals=[3,2,1,0].map(n=>({n,count:count(questions,n)}))
@@ -20,7 +20,7 @@ const totals=[3,2,1,0].map(n=>({n,count:count(questions,n)}))
  </div>
  <section v-for="c in bankCategories" :key="c" class="box">
   <div class="spread"><h3>{{c}}</h3><small>已掌握 / 总题数</small></div>
-  <button v-for="d in docs.filter(d=>d.cat===c)" :key="d.i" class="statrow" data-act="doc" :data-v="d.i">
+  <button v-for="d in topicsIn(c)" :key="d.i" class="statrow" data-act="doc" :data-v="d.i">
    <span>{{d.name}}</span><span class="track"><i :style="{width:ratio(done(d),d.qs.length)+'%'}"/></span><small>{{done(d)}} / {{d.qs.length}}</small>
   </button>
  </section>

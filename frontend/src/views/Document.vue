@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {reading} from '../services/reading'
-import {onMounted,onUpdated,ref} from 'vue'
+import {computed,onMounted,onUpdated,ref} from 'vue'
+import {topicSequence} from '../stores/topicOrder'
 import BankBar from '../components/BankBar.vue'
 import QuestionCard from '../components/QuestionCard.vue'
 import ReadingOutline from '../components/ReadingOutline.vue'
@@ -18,6 +19,8 @@ function retry(){
  loadGroup(group).catch(()=>{})
 }
 const topic=docs[index]
+const sequence=computed(topicSequence)
+const position=computed(()=>sequence.value.indexOf(topic))
 const intro=ref<HTMLElement>()
 function loadPictures(){
  intro.value?.querySelectorAll<HTMLImageElement>('img[data-pic]:not([src])').forEach(el=>el.src=pics[el.dataset.pic!])
@@ -53,9 +56,9 @@ onUpdated(loadPictures)
     <QuestionCard :q="q" :initial="!s.recite"/>
    </template>
    <div class="spread">
-    <button v-if="index" class="outline" data-act="doc" :data-v="index-1"><Icon name="left"/>上一篇</button>
+    <button v-if="position>0" class="outline" data-act="doc" :data-v="sequence[position-1].i"><Icon name="left"/>上一篇</button>
     <button v-else class="outline" data-act="go" data-v="bank">返回题库</button>
-    <button v-if="index<docs.length-1" class="primary" data-act="doc" :data-v="index+1">下一篇<Icon name="arr"/></button>
+    <button v-if="position<sequence.length-1" class="primary" data-act="doc" :data-v="sequence[position+1].i">下一篇<Icon name="arr"/></button>
     <button v-else class="primary" data-act="go" data-v="stats">查看进度</button>
    </div>
   </div>

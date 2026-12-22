@@ -4,6 +4,7 @@ import { cc, docs, offline, originals } from "../stores/content";
 import { algoLabel, algoRecord, isAlgoEdit, readChapter, registerAlgoFields } from "../stores/algorithm.js";
 import { feature, waitForFeature } from "../router/feature";
 import {s,installPlan,plans} from '../stores/study.js'
+import {setOrder,topicOrders} from '../stores/topicOrder'
 import {$, I, all, btn, esc, toast, txt} from '../utils/dom.js'
 import {hub, isURL, two} from '../stores/workspace.js'
 import { editPart, waitForPart, writers } from "./loader";
@@ -213,6 +214,10 @@ export function registerPlan(i,rev,plan){
 }
 function loadEdits(){
  edition=JSON.parse($('#edition').textContent);
+ if(edition._orders){
+  JSON.parse(edition._orders.data).forEach(setOrder)
+  delete edition._orders
+ }
  const layouts=edition._layouts
  delete edition._layouts
  const custom={}
@@ -254,6 +259,7 @@ async function editionFile(){
  if(!offline)try{await allPublished()}catch{toast('未能获取网站修改，请重试');return}
  try{
   const edits=visibleEdits(true)
+  if(topicOrders().length)edits._orders={data:JSON.stringify(topicOrders())}
   if(plans.size)edits._layouts={data:JSON.stringify([...plans].map(([i,p])=>[i,p.rev,p.plan]))}
   await exportEdition(edits)
  }catch{toast('导出未完成，请检查网络后重试')}
