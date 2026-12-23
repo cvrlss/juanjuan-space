@@ -82,7 +82,7 @@ onUpdated(images)
        <button v-for="n in [1,2,3]" :key="n" data-act="ahGrade" :data-v="n" class="gradeBtn" :class="['g'+n,{on:state.grade===n}]"><i/>{{grades[n]}}</button>
       </div>
      </div>
-     <div class="aSolutionHost" :data-solution="'z'+p.id"></div>
+     <div class="aEditorHost" :data-editor="'z'+p.id"></div>
     </article>
     <div class="aResize" role="separator" aria-orientation="vertical" aria-label="调整题目与代码的宽度" tabindex="0" title="拖动调整宽度，双击还原"
      aria-valuemin="33" aria-valuemax="65" :aria-valuenow="Math.round(width)"
@@ -95,6 +95,7 @@ onUpdated(images)
       <button class="icon aMax" data-act="ahExpand" :aria-label="expanded?'还原代码':'放大代码'" @click.stop="expanded=!expanded"><Icon :name="expanded?'shrink':'expand'"/></button>
      </header>
      <div class="javaScroll" tabindex="0" aria-label="Java 代码"><pre v-html="code"/></div>
+     <div class="aEditorHost" :data-editor="'j'+p.id"></div>
     </section>
    </div>
   </div>

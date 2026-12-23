@@ -27,6 +27,16 @@ function engine(form,opts,change){
     EditorView.theme({'&':{backgroundColor:'#1c1d2b',color:'#ebedf6'},'.cm-gutters':{backgroundColor:'#232536',color:'#a6a8bb',border:0},'.cm-activeLine,.cm-activeLineGutter':{backgroundColor:'#ffffff0c'},'.cm-content':{caretColor:'#fff'},'.cm-cursor':{borderLeftColor:'#fff'}},{dark:true}),
     EditorView.updateListener.of(e=>{if(e.docChanged)change(part)})
    ]})
+   // Match the first visible source line even when the two panes use different line heights.
+   const reader=form.closest('.aCode')?.querySelector('.javaScroll')
+   if(reader?.scrollTop>0){
+    const first=reader.querySelector('[data-row]')
+    const line=1+Math.floor((reader.scrollTop-first.offsetTop)/first.getBoundingClientRect().height)
+    if(line>1){
+     const anchor=view.state.doc.line(Math.min(line,view.state.doc.lines)).from
+     view.dispatch({selection:{anchor},effects:EditorView.scrollIntoView(anchor,{y:'start',yMargin:0})})
+    }
+   }
    return {value:()=>view.state.doc.toString(),length:()=>view.state.doc.length,focus:()=>view.focus()}
   },
   destroy:()=>view.destroy()

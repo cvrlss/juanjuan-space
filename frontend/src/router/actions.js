@@ -80,6 +80,7 @@ document.addEventListener('click',e=>{
  if(e.target===modal&&!modal.querySelector('form')){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()}
  if(!el)return;
  if(el.hasAttribute('data-pic')){
+  if(modal.open&&modal.classList.contains('revDock'))return
   modal.className='zoom';modal.innerHTML=`<div class="spread"><small>${esc(el.alt)}　·　点击图片切换原始大小</small>${icon('close','close','关闭')}</div><img data-act="zoom" alt="原图">`;modal.querySelector('img').src=el.src;modal.showModal();return
  }
  const a=el.dataset.act,v=el.dataset.v,q=byId[v];
