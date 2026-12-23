@@ -1,8 +1,8 @@
 # 卷卷空间
 
-[打开网站](https://www.juanjuan.bond/) · [查看自动发布记录](https://github.com/cvrlss/juanjuan-space/actions/workflows/deploy.yml)
+[阿里云 ECS 部署与维护](server/README.md) · [构建检查](.github/workflows/deploy.yml)
 
-卷卷空间提供后端和 Agent 面试题、Claude Code 学习手册、Hot 100 和 CodeTop 练习。首页按需加载内容。访客可以直接学习，收藏、进度和个人笔记保存在浏览器中。站长可以编辑公开内容。登录 admin 后，个人学习记录也会自动同步到 Cloudflare D1，公开内容和个人记录分开保存。
+卷卷空间提供后端和 Agent 面试题、Claude Code 学习手册、Hot 100 和 CodeTop 练习。首页按需加载内容。访客可以直接学习，记录保存在浏览器中。站长登录后可以编辑网站内容、在服务器运行 Java 21，并在不同设备间同步个人记录。网站和 SQLite 数据库都在同一台 ECS，公开内容和个人记录分开保存。
 
 ## 跨设备学习
 
@@ -19,15 +19,11 @@
 
 增删后题号和目录会自动更新，访客刷新即可看到。内置题目的删除记录只控制展示，原始素材仍在仓库及静态资源中。在线新增的题目和专题结构按专题保存在 D1 的 `site_edits` 中，使用 `b` 加专题编号作为键。首页索引只读取结构和标题，正文随专题加载。每个专题的新增数据和结构合计上限为 1,750,000 字节。维护源码时应保留原专题编号和题目 ID。
 
-## 日常发布
+## 日常维护
 
-1. 修改源码或题库，提交并推送到 `main`。
-2. 打开 [GitHub Actions](https://github.com/cvrlss/juanjuan-space/actions/workflows/deploy.yml) 查看执行情况。工作流会安装锁定的依赖、构建网页、校验资源、编译 Pages Functions，并在 Chrome 中测试手机和桌面布局、旧备份、离线导出、站长保存、双端冲突和刷新同步。
-3. 检查通过且密钥齐全时，工作流将静态资源和 Functions 一起发布到 Cloudflare Pages 的 `juanjuan` 项目。发布后会检查正式域名的首页、题目数据和访客接口。以运行摘要中的「已发布并验证」为准。
-
-需要重新发布时，打开工作流，选择 **Run workflow**，分支选 `main`。旧提交的工作流重跑时会检查当前分支，避免把后来发布的更新覆盖。要回退代码，可以撤销相应提交并将新提交推送到 `main`。
-
-刷新后，网站已发布的条目按当前公开版本显示，未修改的字段沿用内置内容。完整同步后，浏览器清除同一条目的旧本机副本，不影响个人笔记和进度。发布不会清空 D1、重建站长账号或重置密码。仓库没有保存线上数据库、站长密码或个人学习记录。
+- 修改题目、代码和题解时，登录新机上的站长账号，点「保存到网站」。内容直接写入 ECS 数据库。点击「运行」只执行当前代码。
+- 修改网站源码时，按[独立服务器说明](server/README.md)打包并更新应用。此分支里的工作流只做构建、测试与校验，没有向外部托管平台发布的步骤。合入主分支后才会替换仓库原有工作流。
+- 更新时保留现有数据库。发布包只含应用、静态文件和校验清单，站长密码、学习记录、私钥都不进入仓库或发布包。
 
 ## 目录
 
@@ -39,7 +35,8 @@
 | [frontend/src/services](frontend/src/services/) | 分组加载、编辑、发布及导出。HTTP 请求通过 [api](frontend/src/api/) 发送 |
 | [frontend/src/features](frontend/src/features/) | 各模块的操作处理及弹窗，保留原有 JavaScript 逻辑 |
 | [frontend/src/writer](frontend/src/writer/) | 按需加载的 Tiptap 富文本与 CodeMirror Java 编辑器 |
-| [backend](backend/) | Cloudflare Pages Functions 入口、路由、请求校验、会话、业务逻辑、D1 读写与建表脚本 |
+| [backend](backend/) | 公共路由、会话、请求校验、数据库读写与建表脚本 |
+| [server](server/) | ECS 应用、SQLite 适配、Java 运行器、Nginx 和系统服务 |
 | [content/interview](content/interview/) | 后端和 Agent 专题 Markdown 及固定编号表 |
 | [content/algorithm](content/algorithm/) | Hot 100、CodeTop 补充题、Java 代码、插图和频度快照 |
 | [content/claude-code](content/claude-code/) | 教程、复习题与插图 |
@@ -90,17 +87,9 @@ npx --no-install wrangler d1 execute juanjuan-study --local --file migrations/00
 npx --no-install wrangler pages dev public --ip 127.0.0.1 --port 8789 --local-protocol https
 ```
 
-## 发布权限
+## 访问和部署权限
 
-现有站点使用 [Cloudflare Pages 的 Direct Upload 持续集成方式](https://developers.cloudflare.com/pages/how-to/use-direct-upload-with-continuous-integration/)。在仓库的 **Settings → Secrets and variables → Actions** 中维护下列 Repository secrets。
-
-| 名称 | 用途 |
-| --- | --- |
-| `CLOUDFLARE_API_TOKEN` | Cloudflare 目标账户的 Pages 编辑权限 |
-| `CLOUDFLARE_ACCOUNT_ID` | 站点所在账户的标识 |
-| `CLOUDFLARE_D1_DATABASE_ID` | 已有数据库 `juanjuan-study` 的标识，绑定名为 `DB` |
-
-缺少密钥时，工作流只构建和测试，在运行摘要中给出提示。补齐密钥后手动运行一次工作流即可。工作流不会执行生产数据库初始化或迁移。`backend/wrangler.json` 在运行时生成，部署必须在 `backend` 目录下执行才能包含 Functions。
+网站登录与服务器管理分开。CI 构建不需要云端凭据。私下使用时只通过授权的加密连接访问。维护者按需获取部署权限，服务只向本机开放。旧版模拟器可用于离线兼容性测试，不会连接原站数据库。
 
 ## 内容与依赖
 

@@ -1,4 +1,4 @@
-name: Build and deploy Juanjuan Space
+name: Build and test Juanjuan Space for ECS
 
 on:
   push:
@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: juanjuan-production
+  group: juanjuan-ecs-check
   cancel-in-progress: false
 
 jobs:
@@ -41,47 +41,14 @@ jobs:
           npm --prefix backend ci --no-audit --no-fund --ignore-scripts
       - name: Build site and validate every resource
         run: python build.py
-      - name: Compile Pages Functions with a local binding
-        working-directory: backend
-        run: |
-          python ../scripts/configure.py --local
-          node node_modules/wrangler/bin/wrangler.js pages functions build --outdir ../build/functions
-      - name: Test navigation, offline export, local D1 revisions and compatibility
+      - name: Test navigation, editing and learning with a disposable local database
         run: python tests/smoke.py
-
-      - name: Check deployment readiness
-        id: ready
-        env:
-          HAS_ACCESS: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' && secrets.CLOUDFLARE_D1_DATABASE_ID != '' }}
-          GH_TOKEN: ${{ github.token }}
+      - name: Build standalone ECS bundle
+        run: python server/pack.py
+      - name: Verify all files before deployment
         run: |
-          head_sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
-          if [[ "$HAS_ACCESS" != true ]]; then
-            echo "::warning::Build passed. Set the Cloudflare Actions secrets and run this workflow again to publish."
-            echo "### 仅完成构建。待配置 Cloudflare Secrets，尚未发布。" >> "$GITHUB_STEP_SUMMARY"
-          elif [[ "$head_sha" != "$GITHUB_SHA" ]]; then
-            echo "A newer commit is on main. Skipping this deployment." >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "deploy=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Connect existing production D1 binding
-        if: steps.ready.outputs.deploy == 'true'
-        env:
-          CLOUDFLARE_D1_DATABASE_ID: ${{ secrets.CLOUDFLARE_D1_DATABASE_ID }}
-        run: python scripts/configure.py
-      - name: Publish static files and Pages Functions
-        if: steps.ready.outputs.deploy == 'true'
-        working-directory: backend
-        env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: |
-          node node_modules/wrangler/bin/wrangler.js pages deploy public \
-            --project-name=juanjuan --branch=main \
-            --commit-hash="$GITHUB_SHA" --commit-message="Publish $GITHUB_SHA"
-      - name: Check www.juanjuan.bond and public API
-        if: steps.ready.outputs.deploy == 'true'
-        run: |
-          python scripts/verify_live.py
-          echo "### 已发布并验证 [卷卷空间](https://www.juanjuan.bond/)" >> "$GITHUB_STEP_SUMMARY"
+          mkdir -p "$RUNNER_TEMP/ecs-release"
+          tar -xzf build/juanjuan-release.tar.gz -C "$RUNNER_TEMP/ecs-release"
+          cd "$RUNNER_TEMP/ecs-release"
+          sha256sum --check --quiet SHA256SUMS
+          node --check app.mjs

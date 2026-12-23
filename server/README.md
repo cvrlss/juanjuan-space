@@ -42,6 +42,6 @@ ss -lnt
 
 `tests/server-java.cjs` 会写入测试题解和代码，只在独立测试库运行。通过 SSH 将测试服务转发到 `https://127.0.0.1:19661/`，设置 BASE、E2E_PASSWORD 与 E2E_DIR 后执行 `node tests/server-java.cjs`。用 `tests/browse.cjs` 中的 browse 进行访客只读验证。
 
-## 正式迁移前
+## 数据切换
 
-验收库与 Cloudflare D1 各自独立。正式切换前，以仍在使用的原站为准，暂停写入并确认各端显示已同步。在空库中按顺序应用 `backend/migrations`，复制 site_owner、site_edits 和 site_learning，逐行比对并执行 `PRAGMA integrity_check`。会话和登录限流记录留空。站长需重新登录。浏览器未同步的草稿留在原设备。确保备份可回退后再切换，避免用验收时的快照覆盖之后的学习记录。
+新机已导入站长账号、公开修改和学习记录。开始在新机上编辑或学习后，以 ECS 的 site.sqlite 为准。旧站数据独立，不再自动导入。切换域名时保留现有 SQLite 库，先做一致性备份并执行 `PRAGMA integrity_check`。如果旧站仍有单独保存的改动，先逐项比对，避免整库覆盖。浏览器未同步的草稿留在原设备。
