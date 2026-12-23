@@ -178,7 +178,7 @@ body.inAlgo main{max-width:1850px;width:calc(100% - 36px);padding:0;height:calc(
 .javaScroll pre>div:hover{background:color-mix(in srgb,var(--primary) 6%,transparent)}
 .javaScroll pre .j-comment{color:var(--comment)}
 .j-key{color:var(--key)}.j-call{color:var(--call)}.j-type{color:var(--type)}.j-number{color:var(--number)}.j-string{color:var(--string)}
-.aTask.maxCode :is(.aDir,.aReading,.aResize),.aTask.noSide .aDir{display:none}
+.aTask.maxCode :is(.aReading,.aResize){display:none}
 .aTask.maxCode .aCode{display:flex}
 .aTask.maxCode pre{font-size:16px}
 .aTaskTitle .bookEdit:not(.compactEdit){background:var(--lite);color:var(--primary);margin-top:2px}
@@ -188,9 +188,8 @@ body.inAlgo main{max-width:1850px;width:calc(100% - 36px);padding:0;height:calc(
 .aCopyText{width:100%;background:var(--bg);color:var(--txt)}
 #toast{z-index:12}
 @media(max-width:1120px){
- .aTask .aDir{display:none}
- .aTask.showSide:not(.maxCode) .aDir{position:fixed;display:flex;inset:0 auto 0 0;width:min(83%,315px);z-index:12;border-radius:0}
- .aTask.showSide:not(.maxCode) .aShade{position:fixed;display:block;z-index:10;inset:0;background:#06071096;border-radius:0}
+ .aTask .aDir{position:fixed;inset:0 auto 0 0;width:min(83%,315px);z-index:12;border-radius:0}
+ .aTask .aShade{position:fixed;display:block;z-index:10;inset:0;background:#06071096;border-radius:0}
  .aTaskBar .aCrumb{display:none}
  .aHeading .aTitle h1{font-size:32px}
  #aLists.withIndex{grid-template-columns:minmax(0,1fr) 175px;gap:15px}

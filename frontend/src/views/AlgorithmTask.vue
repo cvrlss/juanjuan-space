@@ -14,8 +14,8 @@ const props=defineProps<{
 }>()
 const p=props.problem
 const query=ref('')
-const refreshDirectory=()=>props.directory(query.value)
-const {tab,body,panels,select,width,setWidth,start,drag,showSide,sideHidden,toggleSide,expanded}=usePanels(props.initialTab,refreshDirectory)
+const {tab,body,panels,select,width,setWidth,start,drag,showSide,toggleSide,expanded}=usePanels(props.initialTab)
+const sideLabel=computed(()=>showSide.value?'收起题目目录':'展开题目目录')
 const tabs=[['desc','题目描述','book'],['solve','题解','bolt'],['code','代码','code']]
 const code=computed(()=>props.highlight(p.code))
 const isDesc=computed(()=>tab.value==='desc')
@@ -23,14 +23,14 @@ const text=computed(()=>isDesc.value?reading('a'+p.id,p.statement):'<h3>解题�
 function images(){
  if(body.value&&tab.value!=='code')props.loadPictures(body.value)
 }
-onMounted(()=>{refreshDirectory();images()})
+onMounted(images)
 onUpdated(images)
 </script>
 <template>
- <div class="aTask" :class="{noSide:sideHidden,showSide,maxCode:expanded,codeOnly:tab==='code'}" :style="{'--split':width+'%'}">
+ <div class="aTask" :class="{maxCode:expanded,codeOnly:tab==='code'}" :style="{'--split':width+'%'}">
   <div class="aTaskBar">
    <div class="row">
-    <button class="icon" data-act="ahSide" aria-label="展开或收起题目目录" @click.stop="toggleSide"><Icon name="side"/></button>
+    <button class="icon" data-act="ahSide" :aria-label="sideLabel" :title="sideLabel" :aria-expanded="showSide" @click.stop="toggleSide"><Icon name="side"/></button>
     <button class="quiet aBack" data-act="ahBack"><Icon name="left" size="sm"/>{{top?'CodeTop':'Hot 100'}}</button>
     <small class="aCrumb">/　{{top?company:p.topic}}</small>
    </div>
@@ -47,11 +47,11 @@ onUpdated(images)
    </div>
   </div>
   <div class="aWorkspace">
-   <button aria-label="关闭目录" class="aShade" data-act="ahSide" @click.stop="toggleSide"/>
-   <aside class="aDir">
+   <button v-if="showSide" aria-label="关闭目录" class="aShade" data-act="ahSide" @click.stop="toggleSide"/>
+   <aside v-if="showSide" class="aDir">
     <header><strong>题目目录</strong><button class="icon" data-act="ahSide" aria-label="收起目录" @click.stop="toggleSide"><Icon name="side"/></button></header>
     <label class="aSearch"><Icon name="search" size="sm"/><input id="dirFind" type="search" v-model="query" @input="directory(($event.target as HTMLInputElement).value)" placeholder="搜索题号或题目" aria-label="在当前题单内搜索"/></label>
-    <div class="aDirList"/>
+    <div class="aDirList" @vue:mounted="directory(query)"/>
    </aside>
    <div ref="panels" class="aPanels">
     <article class="aReading">
