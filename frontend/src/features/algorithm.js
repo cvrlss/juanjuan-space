@@ -216,7 +216,9 @@ function algoAction(a,v,el){
    catch{
     const area=document.createElement('textarea');area.value=code;area.style.cssText='position:fixed;opacity:0;top:0;';document.body.append(area);area.select();
     let copied=false;try{copied=document.execCommand('copy')}finally{area.remove()}
-    if(copied)toast('已复制 Java 代码');else{popup('复制 Java 代码','<textarea readonly class="aCopyText"></textarea>');$('.aCopyText').value=code;$('.aCopyText').select()}
+    if(copied)toast('已复制 Java 代码')
+    else if(modal.open)toast('请在代码栏选中文字后复制')
+    else{popup('复制 Java 代码','<textarea readonly class="aCopyText"></textarea>');$('.aCopyText').value=code;$('.aCopyText').select()}
    }
   })();break
  }

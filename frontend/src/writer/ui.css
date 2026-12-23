@@ -84,3 +84,59 @@ dialog#modal.revision{width:min(95vw,1030px);height:min(calc(var(--screen)*.92),
  .revMenu button{height:37px}
 }
 @media(max-height:490px){.revTop small,.revBottom small{display:none}.revBottom,.revTop{padding-block:4px}}
+
+/* The algorithm solution replaces the left pane while the live Java pane stays in place. */
+.aSolutionHost:empty,#revPeek,#revForm>.javaScroll{display:none}
+.aReading:has(.revSolution){position:relative}
+.aReading:has(.revSolution)>:not(.aSolutionHost){visibility:hidden}
+.aTask:has(.revSolution) .aCode :is(.bookEdit,.aMax){display:none}
+body:has(.revSolution[open]) :is(#top,.aTaskBar,.aDir){opacity:.55}
+dialog#modal.revSolution{
+ position:absolute;inset:0;width:100%;height:100%;margin:0;
+ border:0;border-radius:0;box-shadow:none;container-type:inline-size
+}
+.revSolution #revForm{--pad:14px}
+.revSolution .revTop{padding-block:8px;gap:8px}
+.revSolution .revBadge{width:32px;height:32px;border-radius:9px}
+.revSolution .revTop .grow{display:flex;align-items:baseline;gap:10px}
+.revSolution .revTop h2{order:-1;white-space:nowrap;font-size:16px}
+.revSolution .revTools{padding:6px 8px;gap:4px;justify-content:flex-start}
+.revSolution .revTools>div{flex-wrap:wrap}
+.revSolution .revTools button{height:30px;min-width:28px;padding-inline:5px}
+.revSolution .revScroll{padding:0;display:flex;flex-direction:column}
+.revSolution .revField,.revSolution .revMount{display:flex;flex-direction:column;flex:1;width:100%}
+.revSolution .revField>label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.revSolution .revMount{border:0;box-shadow:none;border-radius:0;background:var(--panel)}
+.revSolution .writeArea{flex:1;padding:16px 18px 30px}
+.revSolution .revBottom{padding-block:9px;gap:8px}
+.revSolution .revBottom .grow{min-width:0}
+.revSolution .revBottom button{height:35px;padding-inline:12px}
+dialog#modal.revSolution.revMax{position:fixed;z-index:30;width:100vw;height:var(--screen);top:var(--top)}
+.aTask:has(.revSolution.revMax) :is(.aResize,.aCode){visibility:hidden}
+@container(max-width:450px){
+ .revSolution #revForm{--pad:10px}
+ .revSolution .revBadge,.revSolution .revBottom .primary .i{display:none}
+ .revSolution .revBottom button{font-size:13px;padding-inline:9px}
+ .revSolution .draftLine,.revSolution .revBottom small{font-size:11px;gap:4px}
+}
+@container(max-width:520px){
+ .revSolution .revTools>div{display:contents}
+ .revSolution .revTools{gap:2px}
+}
+@container(max-width:325px){
+ .revSolution #revCount,.revSolution .revTop small{display:none}
+ .revSolution .revBottom{gap:5px}
+}
+@media(max-width:1120px){
+ .aTask:has(.revSolution) :is(.aDir,.aShade){display:none}
+}
+@media(max-width:760px){
+ dialog#modal.revSolution{position:fixed;z-index:30;top:var(--top);height:var(--screen);width:100vw}
+ .revSolution #revFull,.revSolution .revBubble,.revSolution.revPeeking #revForm>:not(.revTop,.javaScroll){display:none}
+ .revSolution #revPeek{display:flex;width:auto;padding-inline:10px;font-size:13px;color:var(--primary);background:var(--lite);white-space:nowrap}
+ .revSolution.revPeeking #revForm>.javaScroll{display:block;background:var(--codepaper)}
+ .revSolution .revTools{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+ .revSolution .revTools>div{display:flex;flex-wrap:nowrap}
+ .revSolution .revTools button{height:36px;min-width:34px}
+ .revSolution .revBottom{padding-bottom:max(9px,env(safe-area-inset-bottom))}
+}

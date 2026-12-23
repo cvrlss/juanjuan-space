@@ -4,7 +4,7 @@ import {$, I, esc, modal, toast, txt} from '../utils/dom.js'
 import {commit, hub, problem} from '../stores/workspace.js'
 import { applyEdits, bookFields, cleanRich, refreshRevision, reviewHTML, revisionValues } from "../services/editor.js";
 import { feature } from "../router/feature";
-import { algoBy, algoRecord, algoSolution } from "../stores/algorithm.js";
+import { algoBy, algoLabel, algoRecord, algoSolution } from "../stores/algorithm.js";
 import { cc } from '../stores/content'
 import { site } from '../services/publish'
 import css from './ui.css?inline'
@@ -65,6 +65,35 @@ function field(part,f,v){
  const inner=f.rich||f.review||f.code?'<div class="revMount"></div>':`<textarea id="edit-${part}" rows="1" maxlength="${f.limit}">${esc(v)}</textarea>`
  return `${pic}<div class="revField" data-part="${part}"><label for="edit-${part}" id="label-${part}">${esc(f.label)}</label>${inner}</div>`
 }
+// Keep the same editor and save lifecycle, but leave the splitter and Java pane interactive.
+function dockSolution(host,opts){
+ const task=host.closest('.aTask')
+ const locked=[$('#top'),...task.querySelectorAll('.aTaskBar,.aDir,.aShade')].filter(el=>!el.inert)
+ const parent=modal.parentNode,next=modal.nextSibling
+ const trigger=document.activeElement
+ for(const el of locked)el.inert=true
+ host.append(modal)
+ modal.classList.add('revSolution')
+ modal.setAttribute('aria-label','编辑题解')
+ modal.show()
+ const peek=$('#revPeek')
+ peek.onclick=()=>{
+  const showing=modal.classList.toggle('revPeeking')
+  if(showing&&!modal.querySelector('.javaScroll')){
+   const code=task.querySelector('.aCode .javaScroll').cloneNode(true)
+   $('#revForm').append(code)
+  }
+  peek.textContent=showing?'返回题解':'查看代码'
+  peek.setAttribute('aria-pressed',String(showing))
+ }
+ opts.signal.addEventListener('abort',()=>{
+  modal.close()
+  modal.removeAttribute('aria-label')
+  parent.insertBefore(modal,next)
+  for(const el of locked)el.inert=false
+  trigger?.focus({preventScroll:true})
+ })
+}
 export function openEditor(config,engine){
  attachStyles()
  const {fields,values,key}=config
@@ -76,9 +105,11 @@ export function openEditor(config,engine){
  }catch{}
  const touched=new Set(),controls={},life=new AbortController()
  const opts={signal:life.signal}
+ const host=/^z\d+$/.test(key)&&$(`.aSolutionHost[data-solution="${key}"]`)
  modal.className='revision';modal.dataset.dirty=''
  modal.innerHTML=`<form id="revForm" novalidate>
-  <div class="revTop row"><span class="revBadge">${I('pen')}</span><div class="grow"><small>${esc(config.context)}</small><h2>${esc(config.label)}</h2></div>
+  <div class="revTop row"><span class="revBadge">${I('pen')}</span><div class="grow"><small>${esc(host?algoLabel(key.slice(1)):config.context)}</small><h2>${esc(config.label)}</h2></div>
+  ${host?'<button type="button" id="revPeek" aria-pressed="false">查看代码</button>':''}
   <button type="button" id="revFull" aria-label="全屏编辑" title="全屏编辑">${I('expand')}</button>
   <button type="button" class="icon" aria-label="关闭并保留草稿" title="关闭并保留草稿" id="revExit">${I('close')}</button></div>
   <div class="revTools" role="toolbar" aria-label="正文格式"></div>
@@ -89,7 +120,8 @@ export function openEditor(config,engine){
    <button type="button" class="outline" id="revCancel">取消</button><button type="submit" class="primary" title="Ctrl + S">${I('check','sm')}${config.submit}</button></div>
   <div class="revBubble" hidden></div><div class="revMenu" hidden></div>
  </form>`
- if(!modal.open)modal.showModal()
+ if(host)dockSolution(host,opts)
+ else if(!modal.open)modal.showModal()
  const form=$('#revForm'),state=$('#revState'),submit=form.querySelector('[type=submit]')
  const manager=engine(form,opts,changed,!!config.personal)
  function count(){
@@ -162,11 +194,21 @@ export function openEditor(config,engine){
  }
  $('#revExit').onclick=()=>{if(!busy&&(writeDraft()||confirm('草稿未能保存，仍然关闭吗？')))finish(false)}
  if(config.remove)$('#revDelete').onclick=()=>{if(!busy&&config.remove())finish(false,true)}
- form.onkeydown=e=>{
+ const shortcuts=e=>{
   if(e.isComposing)return
-  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();form.requestSubmit()}
-  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(!manager.dismiss?.())$('#revExit').click()}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){
+   e.preventDefault()
+   if(modal.classList.contains('revPeeking'))$('#revPeek').click()
+   form.requestSubmit()
+  }
+  if(e.key==='Escape'){
+   e.preventDefault();e.stopPropagation()
+   if(modal.classList.contains('revPeeking'))$('#revPeek').click()
+   else if(!manager.dismiss?.())$('#revExit').click()
+  }
  }
+ const keyTarget=host?document:form
+ keyTarget.addEventListener('keydown',shortcuts,opts)
  form.onsubmit=async e=>{
   e.preventDefault();if(busy)return
   const data={}
@@ -190,5 +232,6 @@ export function openEditor(config,engine){
   if(ok)finish(true);else writeDraft()
  }
  if(controls.title&&!matchMedia('(max-width:700px)').matches)controls.title.focus()
+ if(host&&matchMedia('(min-width:761px)').matches)controls.body.focus()
  $('.revScroll').scrollTop=0
 }
