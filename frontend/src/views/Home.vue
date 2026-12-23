@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {docs,cc,alg} from '../stores/content'
+import {docs,cc,alg,offline} from '../stores/content'
 import {questions,ratio} from '../stores/study'
 import {hub, storeReady} from '../stores/workspace.js'
 import {ok} from '../stores/study'
@@ -19,6 +19,7 @@ const cards=[
  {id:'algo',name:'算法',label:'刷题练习',detail:'Hot 100 · CodeTop 高频',progress:ratio(solved,alg.rows.length),text:'已掌握 '+solved+'/'+alg.rows.length,cls:'algCard'}
 ] as const
 const recent=recentShelf()
+const icpNumber=offline?'':import.meta.env.VITE_ICP_NUMBER?.trim()
 </script>
 <template>
  <div style="display:contents" v-html="hero"/>
@@ -35,4 +36,12 @@ const recent=recentShelf()
  <ModuleCard v-for="group in hub.mods" :key="group.id" :group="group"/>
  </section></div>
  <div class="dashboard"><div class="leftcol"><StudyPlan/><div style="display:contents" v-html="recent"/></div><StudyCalendar/></div>
+ <footer v-if="icpNumber" class="filing">
+  <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">{{icpNumber}}</a>
+ </footer>
 </template>
+<style scoped>
+.filing{text-align:center;margin:24px 0 8px;font-size:13px;color:var(--sub)}
+.filing a{color:inherit;display:inline-block;padding:8px 12px;overflow-wrap:anywhere}
+.filing a:hover,.filing a:focus-visible{text-decoration:underline}
+</style>
