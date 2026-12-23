@@ -6,6 +6,8 @@ import {algoLabel,algoSolution} from '../stores/algorithm'
 import {usePanels} from '../composables/usePanels'
 import type {Algorithm} from '../types/content'
 import Icon from '../components/Icon.vue'
+import JavaRun from '../components/JavaRun.vue'
+import {site} from '../services/publish'
 const props=defineProps<{
  problem:Algorithm;top:boolean;company:string;frequency:number;position:number;total:number
  state:{star:boolean;grade:number;planned:boolean};grades:string[];difficulty:string
@@ -14,6 +16,7 @@ const props=defineProps<{
 }>()
 const p=props.problem
 const query=ref('')
+const runSlot=ref<HTMLElement>()
 const {tab,body,panels,select,width,setWidth,start,drag,showSide,toggleSide,expanded}=usePanels(props.initialTab)
 const sideLabel=computed(()=>showSide.value?'收起题目目录':'展开题目目录')
 const tabs=[['desc','题目描述','book'],['solve','题解','bolt'],['code','代码','code']]
@@ -90,12 +93,14 @@ onUpdated(images)
     <section class="aCode">
      <header>
       <strong><Icon name="code"/>{{p.onlyTop?'参考代码':'我的代码'}}</strong><small>Java</small><span class="grow"/>
+      <span v-if="site.owner&&site.canRun" ref="runSlot" style="display:contents"/>
       <button class="quiet" data-act="ahCopy" aria-label="复制 Java 代码"><Icon name="copy" size="sm"/><span>复制</span></button>
       <span style="display:contents" v-html="editButton('j'+p.id)"/>
       <button class="icon aMax" data-act="ahExpand" :aria-label="expanded?'还原代码':'放大代码'" @click.stop="expanded=!expanded"><Icon :name="expanded?'shrink':'expand'"/></button>
      </header>
      <div class="javaScroll" tabindex="0" aria-label="Java 代码"><pre v-html="code"/></div>
      <div class="aEditorHost" :data-editor="'j'+p.id"></div>
+     <JavaRun v-if="site.owner&&site.canRun&&runSlot" :slot-el="runSlot" :code="p.code"/>
     </section>
    </div>
   </div>

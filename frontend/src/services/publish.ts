@@ -16,8 +16,8 @@ import {feature} from '../router/feature'
 
 type Rows=[string,number,FieldMap][]
 type Plan=[number,number,string[][]]
-type Index={owner:boolean;layouts?:Plan[];orders?:TopicOrder[];items:[string,number,string|null][]}
-type Site={owner:boolean;failed:boolean;published:Edits;versions:Record<string,number>;publish:typeof saveRevision}
+type Index={owner:boolean;canRun?:boolean;layouts?:Plan[];orders?:TopicOrder[];items:[string,number,string|null][]}
+type Site={owner:boolean;canRun?:boolean;failed:boolean;published:Edits;versions:Record<string,number>;publish:typeof saveRevision}
 export const site:Site=shallowReactive({owner:false,failed:false,published:{},versions:shallowReactive<Record<string,number>>({}),publish:saveRevision})
 const loaded=new Set<string>()
 const active=new Map<string,Promise<void>>()
@@ -81,7 +81,7 @@ function updates(group:string){
  return job
 }
 async function loadIndex(){
- const {owner,items,layouts=[],orders=[]}:Index=await siteRequest('library?view=index')
+ const {owner,canRun,items,layouts=[],orders=[]}:Index=await siteRequest('library?view=index')
  orders.forEach(setOrder)
  for(const [i,rev,plan] of layouts)registerPlan(i,rev,plan)
  if(nav.page==='doc'&&layouts.some(([i])=>i===nav.idx))refreshRevision('d'+nav.idx)
@@ -97,6 +97,7 @@ async function loadIndex(){
    }
   })
  }
+ site.canRun=!!canRun
  site.owner=owner
  site.failed=false
  document.documentElement.classList.toggle('canEdit',owner)

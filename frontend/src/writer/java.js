@@ -25,8 +25,17 @@ function engine(form,opts,change){
     keymap.of([indentWithTab,...defaultKeymap,...historyKeymap]),
     EditorView.contentAttributes.of({id:'edit-code','aria-label':'Java 源码',spellcheck:'false'}),
     EditorView.theme({'&':{backgroundColor:'#1c1d2b',color:'#ebedf6'},'.cm-gutters':{backgroundColor:'#232536',color:'#a6a8bb',border:0},'.cm-activeLine,.cm-activeLineGutter':{backgroundColor:'#ffffff0c'},'.cm-content':{caretColor:'#fff'},'.cm-cursor':{borderLeftColor:'#fff'}},{dark:true}),
-    EditorView.updateListener.of(e=>{if(e.docChanged)change(part)})
+    EditorView.updateListener.of(e=>{
+     if(e.docChanged){change(part);form.dispatchEvent(new Event('java-change',{bubbles:true}))}
+    })
    ]})
+   if(form.closest('.aCode')){
+    const result=document.createElement('div')
+    result.style.display='contents'
+    form.querySelector('.revScroll').after(result)
+    form.dispatchEvent(new CustomEvent('java-editor',{bubbles:true,
+     detail:{bar,result,signal:opts.signal,read:()=>view.state.doc.toString()}}))
+   }
    // Match the first visible source line even when the two panes use different line heights.
    const reader=form.closest('.aCode')?.querySelector('.javaScroll')
    if(reader?.scrollTop>0){

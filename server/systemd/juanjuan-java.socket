@@ -1,0 +1,13 @@
+[Unit]
+Description=Juanjuan private Java job socket
+
+[Socket]
+ListenStream=/run/juanjuan-java.sock
+SocketUser=juanjuan
+SocketMode=0600
+Accept=yes
+MaxConnections=3
+RemoveOnStop=true
+
+[Install]
+WantedBy=sockets.target

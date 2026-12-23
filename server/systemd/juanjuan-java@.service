@@ -1,0 +1,27 @@
+[Unit]
+Description=One disposable Juanjuan Java sandbox
+After=docker.service
+Requires=docker.service
+
+[Service]
+ExecStart=/usr/bin/python3 -I -B /var/www/juanjuan-space/runner/worker.py
+StandardInput=socket
+StandardOutput=null
+StandardError=journal
+DynamicUser=yes
+SupplementaryGroups=docker
+Environment=DOCKER_CONFIG=/nonexistent
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+RestrictAddressFamilies=AF_UNIX
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+CapabilityBoundingSet=
+InaccessiblePaths=/var/lib/juanjuan
+RuntimeMaxSec=24
+MemoryMax=96M
+TasksMax=32

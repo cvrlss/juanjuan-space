@@ -8,8 +8,11 @@ const messages:Record<string,string>={
 }
 const unavailable='暂时无法连接网站，请稍后重试。'
 
-export async function siteRequest<T>(path:string,body?:object,method=body?'POST':'GET',keepalive=false):Promise<T>{
+export async function siteRequest<T>(path:string,body?:object,method=body?'POST':'GET',keepalive=false,cancel?:AbortSignal):Promise<T>{
  const controller=new AbortController()
+ const stop=()=>controller.abort()
+ if(cancel?.aborted)stop()
+ cancel?.addEventListener('abort',stop,{once:true})
  const timer=setTimeout(()=>controller.abort(),30000)
  try{
   const response=await fetch('/api/'+path,{
@@ -24,5 +27,5 @@ export async function siteRequest<T>(path:string,body?:object,method=body?'POST'
  }catch(error){
   if(controller.signal.aborted||error instanceof TypeError)throw Error('网络异常，请刷新核对是否已保存。')
   throw error
- }finally{clearTimeout(timer)}
+ }finally{clearTimeout(timer);cancel?.removeEventListener('abort',stop)}
 }

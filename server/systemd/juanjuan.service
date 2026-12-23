@@ -1,0 +1,32 @@
+[Unit]
+Description=Juanjuan Space
+Requires=juanjuan-java.socket
+After=network.target juanjuan-java.socket
+
+[Service]
+User=juanjuan
+Group=juanjuan
+WorkingDirectory=/var/www/juanjuan-space/current
+ExecStart=/opt/juanjuan/node --max-old-space-size=144 app.mjs
+Restart=on-failure
+RestartSec=2
+UMask=0077
+MemoryMax=256M
+CPUQuota=60%
+TasksMax=48
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+ProtectKernelModules=true
+RestrictAddressFamilies=AF_UNIX AF_INET
+IPAddressDeny=any
+IPAddressAllow=localhost
+ReadWritePaths=/var/lib/juanjuan
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

@@ -1,4 +1,4 @@
-import {checkOrigin,reply,fail} from '../middleware/http.js'
+import {checkOrigin,reply,fail,parse} from '../middleware/http.js'
 import {session} from '../middleware/session.js'
 import {ownerRepository} from '../repositories/owner.js'
 import {revisionRepository} from '../repositories/revisions.js'
@@ -16,6 +16,15 @@ const endpoints=new Map([
  ['PUT /api/bank',changeBank],
  ['PUT /api/topic-order',orderTopics],
  ['POST /api/logout',logout],
+ ['POST /api/java',async ({auth,req,runJava})=>{
+  await auth.requireOwner()
+  if(!runJava)fail(404,'route')
+  const {code}=await parse(req,400000)
+  if(typeof code!=='string'||!code.trim())fail(400,'format')
+  const bytes=new TextEncoder().encode(code)
+  if(bytes.length>192000)fail(413,'size')
+  return reply(await runJava(bytes,req.signal))
+ }],
  ['POST /api/login',ctx=>authenticate(ctx,false)],
  ['POST /api/password',ctx=>authenticate(ctx,true)]
 ])
@@ -30,7 +39,8 @@ export async function dispatch({request:req,env}){
   const now=Math.floor(Date.now()/1000)
   const owners=ownerRepository(env.DB)
   const auth=await session(req,owners,now)
-  return await handle({req,params:url.searchParams,now,auth,owners,personal:learningRepository(env.DB),revisions:revisionRepository(env.DB)})
+  return await handle({req,params:url.searchParams,now,auth,owners,personal:learningRepository(env.DB),revisions:revisionRepository(env.DB),
+   runJava:env.runJava,compare:env.compare})
  }catch(err){
   return err.status&&err.status<500?reply({error:err.message},err.status):reply({error:'unavailable'},503)
  }

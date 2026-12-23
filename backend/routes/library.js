@@ -13,7 +13,7 @@ function edits(rows){
  return items
 }
 
-export async function library({auth,params,revisions}){
+export async function library({auth,params,revisions,runJava}){
  if(params.get('view')==='index'){
   const [owner,rows]=await Promise.all([auth.valid(),revisions.index()])
   const items=[],layouts=[],orders=[]
@@ -27,7 +27,7 @@ export async function library({auth,params,revisions}){
    layouts.push([Number(id.slice(1)),rev,plan])
    for(const [key,name] of Object.entries(titles))items.push(['q'+key,rev,name])
   }
-  return reply({owner,items,layouts:layouts.length?layouts:undefined,orders:orders.length?orders:undefined})
+  return reply({owner,canRun:owner&&runJava?true:undefined,items,layouts:layouts.length?layouts:undefined,orders:orders.length?orders:undefined})
  }
  if(params.has('part')){
   const part=params.get('part'),keys=[...partKeys(part)]

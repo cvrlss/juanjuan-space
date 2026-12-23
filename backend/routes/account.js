@@ -6,7 +6,7 @@ export async function logout({owners,auth}){
  return reply({ok:true},200,'')
 }
 
-export async function authenticate({req,auth,owners,now},changing){
+export async function authenticate({req,auth,owners,now,compare=matches},changing){
  const {name,proof,next}=await parse(req,1024)
  if(changing)await auth.requireOwner()
  const isProof=v=>typeof v==='string'&&/^[0-9a-f]{64}$/.test(v)
@@ -20,7 +20,7 @@ export async function authenticate({req,auth,owners,now},changing){
  // Keep the original login salt compatible after the account rename.
  const loginName=owner.name==='juan-admin'?'admin':owner.name
  const value=await verifier(proof,owner.salt)
- if(!matches(value,owner.verifier)||loginName!==name)fail(401,'credentials')
+ if(!compare(value,owner.verifier)||loginName!==name)fail(401,'credentials')
  if(changing){
   const salt=random()
   if(!await owners.changePassword(owner,loginName,salt,await verifier(next,salt)))fail(409,'conflict')

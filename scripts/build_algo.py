@@ -7,14 +7,17 @@ md=MarkdownIt('commonmark',{'html':False}).enable('table')
 def problem(source):
     stem,rest=source.split('### 示例',1)
     samples,tail=rest.split('### 提示',1)
-    result=md.render(stem)
+    # Keep constraints with the statement. Do not expose a separate hints or
+    # follow-up section in the reader. The source material remains unchanged.
+    constraints=re.split(r'(?m)^(?:###\s+)?进阶(?:：|:|\s*$)',tail,1)[0]
+    result=md.render(stem)+md.render(constraints)
     parts=re.split(r'(?m)^- (?=输入)',samples)
     result+=md.render(parts[0])
     for i,ex in enumerate(parts[1:],1):
         ex=re.sub(r'(?m)^- (?=输出|解释)','',ex.strip())
         ex=re.sub(r'[，,]\s*(?=输出：|解释：)','\n',ex)
         result+=f'<h3>示例 {i}</h3><aside class="info">'+''.join('<p>'+md.renderInline(line)+'</p>' for line in ex.splitlines() if line.strip())+'</aside>'
-    return result+md.render('### 提示\n'+tail)
+    return result
 def solution(q):
     paras=[]
     for s in q['solution']:
