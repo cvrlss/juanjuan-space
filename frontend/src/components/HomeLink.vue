@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import {onBeforeUnmount,onMounted,ref} from 'vue'
 import {homeDock} from '../router/navigation'
-import Icon from './Icon.vue'
+import ReturnLinks from './ReturnLinks.vue'
 
 defineProps<{label?:string}>()
-const link=ref<HTMLButtonElement>()
+const link=ref<HTMLSpanElement>()
 let threshold=0, left=0
 function sync(){
  homeDock.value=window.scrollY>threshold?left:null
@@ -27,5 +27,7 @@ onBeforeUnmount(()=>{
 })
 </script>
 <template>
- <button ref="link" data-act="home" class="quiet" :style="{visibility:homeDock===null?'visible':'hidden'}"><Icon name="left" size="sm"/>{{label ?? '首页'}}</button>
+ <span ref="link" class="returnLinks" :style="{visibility:homeDock===null?'visible':'hidden'}">
+  <ReturnLinks :label="label"/>
+ </span>
 </template>

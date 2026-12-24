@@ -1,7 +1,7 @@
 import {bankCategories, byId, pages, s, save, tag, theme} from '../stores/study.js'
 import {$, I, all, btn, esc, icon, modal} from '../utils/dom.js'
 import {begin,random} from '../features/practice.js'
-import { nav } from "./navigation";
+import {nav,rememberReaderList} from './navigation'
 import { search } from "../composables/search";
 import { collection, journal, dismiss, drillView, entryId, entryView, moduleView, spaceAction } from "../features/modules.js";
 import { cc, docs } from "../stores/content";
@@ -46,6 +46,7 @@ function go(name,i=nav.idx,id='',offset=0){
  if(name==='doc'&&waitForPart('bank-'+i,docs[i].name,resume))return
  if((name==='drill'||name==='entry'&&findItem(entryId).kind!=='link')&&waitForPart('md','个人笔记',resume))return
 
+ if(name==='doc')rememberReaderList(docs[i].cat)
  document.body.classList.toggle('inAlgo',name==='algoTask');
  if(modal.open)modal.close();
  if(nav.page==='doc'||nav.page==='chapter')remember();
@@ -106,6 +107,13 @@ document.addEventListener('click',e=>{
  case 'close':dismiss();break;
  case 'zoom':el.classList.toggle('full');break;
  case 'home':go('home');break;
+ case 'docBack':{
+  const {page,cat,y}=nav.docOrigin
+  nav.cat=cat
+  go(page)
+  scrollTo(0,y)
+  break
+ }
  case 'go':nav.filter=0;go(v);break;
  case 'doc':go('doc',v);break;
  case 'intro':if(waitForFeature('bank',()=>el.click())||waitForPart('bank-'+v,docs[v].name,()=>el.click()))return;go('doc',v);if($('.intro'))$('.intro').open=true;break;

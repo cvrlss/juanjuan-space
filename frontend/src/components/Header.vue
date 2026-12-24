@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import {homeDock} from '../router/navigation'
 import Icon from './Icon.vue'
+import ReturnLinks from './ReturnLinks.vue'
 const props=defineProps<{page:string;dark:boolean}>()
 const logo=document.getElementById('catLogo')!.innerHTML
 const links=[['home','首页','house'],['star','收藏','star'],['journal','足迹','clock']]
 </script>
 <template>
  <div class="toprow">
- <button v-if="homeDock!==null" data-act="home" class="dockedHome" :style="{'--home-left':homeDock+'px'}" title="返回首页"><Icon name="left" size="sm"/>首页</button>
+ <div v-if="homeDock!==null" class="returnLinks dockedLinks" :style="{'--home-left':homeDock+'px'}">
+  <ReturnLinks docked/>
+ </div>
  <button data-act="home" class="brand" title="卷卷空间首页"><span class="mark" v-html="logo"/><b>卷卷空间</b></button>
  <span class="divider"/>
  <nav class="primarynav" aria-label="主要导航">
