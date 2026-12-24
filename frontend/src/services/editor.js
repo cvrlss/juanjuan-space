@@ -32,9 +32,11 @@ function bookIndex(){
   for(const q of d.qs.flatMap(card=>card.parts||[card])){
    const toc=q.toc,base=esc(q.t),number=q.t.match(/^\d+[.、]\s*/)?.[0]||'',label=q.t.slice(number.length);
    add('q'+q.id,'编辑题目',{title:title('题目',label,500),body:rich('答案',q.a)},v=>{
-    q.t=number+v.title;
+    // Some saved titles already start with the auto-number. Keep the stored text intact.
+    const display=number&&v.title.startsWith(number)?v.title.slice(number.length):v.title
+    q.t=number+display;
     if(toc)q.toc=v.title===label?toc:undefined;
-    q.h=v.title===label?(q.heading||base):'<span style="color:#2058a8">'+esc(number.trim())+'</span> <span style="color:#1c304b">'+esc(v.title)+'</span>';
+    q.h=v.title===label?(q.heading||base):'<span style="color:#2058a8">'+esc(number.trim())+'</span> <span style="color:#1c304b">'+esc(display)+'</span>';
     q.a=v.body;q.body=txt(v.body)
    },()=>d.name+' · 第 '+(q.j+1)+' 题')
   }
@@ -210,6 +212,15 @@ export function registerPlan(i,rev,plan){
   bookFields.set('q'+q.id,{label:'编辑题目',fields,write(v){
    q.t=v.title;q.a=v.body;q.body=txt(v.body)
   },context:()=>docs[i].name+' · 第 '+(q.j+1)+' 题'})
+ }
+ // Use the former group heading as the default only. Saved titles, answers
+ // and drafts continue to belong to the surviving question, even after export.
+ for(const card of docs[i].qs){
+  if(!card.groupTitle)continue
+  const main=card.parts[0],key='q'+main.id
+  if(main.custom)continue
+  bookFields.get(key).fields.title.text=edition[key]?.title??card.groupTitle
+  applyEdits(hub.edits,[key])
  }
 }
 function loadEdits(){

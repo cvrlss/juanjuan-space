@@ -8,7 +8,7 @@ export interface Workspace {
  edits?:Edits
 }
 export type Section = {uid:number; title:string; blocks:Array<{key:string;html?:string;cap?:string;img?:number}>}
-export type Question = {parts?:Question[]; primary?:boolean; section?:string; toc?:string; id:string; t:string; h?:string; heading?:string; a:string; i:number; j:number; body:string}
+export type Question = {parts?:Question[]; primary?:boolean; groupTitle?:string; section?:string; toc?:string; id:string; t:string; h?:string; heading?:string; a:string; i:number; j:number; body:string}
 export type Topic = {title:string; name:string; i:number; cat:string; intro:string; qs:Question[]}
 export type Algorithm = {id:number;title:string;topic:string;onlyTop?:boolean;difficulty:string;official?:string;images:string[];diagrams:string[];tags:string[];slug:string;statement:string;code:string;explain:string}
 export interface Shell {

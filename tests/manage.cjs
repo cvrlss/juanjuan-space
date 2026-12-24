@@ -1,10 +1,10 @@
 const assert=require('node:assert/strict')
 module.exports=async function manage(owner,guest,save,edit){
- const read=async p=>{
+ const read=async (p,topic=18)=>{
   await p.reload()
   await p.act('go','bank')
-  await p.act('doc',18)
-  await p.waitForSelector('#q18-10 .answer')
+  await p.act('doc',topic)
+  await p.waitForSelector('.reader .q .answer')
   await p.waitForSelector('.reader [role=status]',{state:'detached'})
  }
  const item=(id,action)=>owner.locator('#q'+id+' [data-bank='+action+']')
@@ -92,4 +92,88 @@ module.exports=async function manage(owner,guest,save,edit){
  await owner.setViewportSize({width:1440,height:880})
  console.log('Passed: stale bank write denied, mobile deletion to empty, first question re-added')
  console.log('Passed: Redis subquestion isolation, cancellation, insert, edit, search, favorite, delete, append and mobile refresh')
+
+ const hide=async source=>{
+  const part=owner.locator('[data-source="'+source+'"]')
+  await part.locator('[data-bank=hide]').click()
+  await option('confirm').click()
+  await part.waitFor({state:'detached'})
+ }
+ const checkTitle=async(p,id,title)=>{
+  assert.equal(await p.locator('#q'+id+' .qhead h2').innerText(),title)
+  const link=p.locator('.tocLink[data-v="q'+id+'"]')
+  const label=title.replace(/^\d+\.\s*/,'')
+  assert.equal(await link.getAttribute('title'),label)
+  assert.equal(await link.locator('.tocText').evaluate(el=>el.firstChild.textContent),label)
+ }
+ const checkSingle=async(p,id,title,body)=>{
+  const card=p.locator('#q'+id)
+  await checkTitle(p,id,title)
+  assert.equal(await card.locator('.partHeading,.answerPart,[data-bank=hide]').count(),0)
+  assert.equal(await card.locator('.answer').innerText(),body)
+ }
+ const wraps=el=>el.scrollWidth<=el.clientWidth+1&&el.clientHeight>parseFloat(getComputedStyle(el).lineHeight)
+ // Reproduce an existing plan containing only a deletion and a previously merged answer.
+ await read(owner,19)
+ await checkTitle(owner,'19-0','1. 什么是IoC和AOP？AOP的实现原理是什么')
+ await owner.act('revise','q19-4')
+ await owner.fill('#edit-title','5. Spring Boot 中的 Bean 是单例吗？')
+ await save(owner)
+ await checkTitle(owner,'19-4','5. Spring Boot 中的 Bean 是单例吗？')
+ const originalHeading='@Transactional 与 Spring 事务失效场景'
+ const answer='保留已经合并的事务答案'
+ await edit(owner,'q19-1',answer)
+ await owner.act('fav','19-1')
+ await owner.click('#q19-1 .grade[data-n="3"]')
+ await hide('19-3')
+ await checkSingle(owner,'19-1','7. '+originalHeading,answer)
+ await read(guest,19)
+ await checkSingle(guest,'19-1','7. '+originalHeading,answer)
+ assert.equal(await guest.locator('#q19-1 .bookEdit:visible').count(),0)
+ await read(owner,19)
+ await owner.waitForSelector('#q19-1 .fav')
+ assert.equal(await owner.locator('#q19-1 .grade.on').getAttribute('data-n'),'3')
+ const title='为什么同类方法调用时 @Transactional 会失效？如何在 Spring 中验证事务是否已经生效？'
+ await owner.click('#q19-1 .qhead [data-act=revise]')
+ assert.equal(await owner.inputValue('#edit-title'),originalHeading)
+ await owner.fill('#edit-title',title)
+ await save(owner)
+ await checkSingle(owner,'19-1','7. '+title,answer)
+ assert(await owner.locator('.tocLink[data-v="q19-1"] .tocText').evaluate(wraps))
+ await read(guest,19)
+ await checkSingle(guest,'19-1','7. '+title,answer)
+ await guest.act('outline')
+ const entry=guest.locator('#modal [data-act=locate][data-v="q19-1"] .grow')
+ assert.equal(await entry.innerText(),'7. '+title)
+ assert(await entry.evaluate(wraps))
+ await entry.click()
+ await guest.waitForSelector('#q19-1.focused')
+ await item('19-1','manage').click()
+ await option('part').click()
+ await create('事务追问','独立追问答案')
+ await read(owner,19)
+ await checkTitle(owner,'19-1','7. '+title)
+ assert.equal(await owner.locator('[data-source="19-1"] .answer').innerText(),answer)
+ const followup=owner.locator('#q19-1 .answerPart').last()
+ assert.equal(await followup.locator('h3').innerText(),'事务追问')
+ await hide(await followup.getAttribute('data-source'))
+ await checkSingle(owner,'19-1','7. '+title,answer)
+ // Delete the original first part. The surviving source and bookmark now have different IDs.
+ await read(owner)
+ const renamed='Redis 多路复用的实现方式？'
+ await owner.act('revise','q18-4')
+ await owner.fill('#edit-title',renamed)
+ await owner.fill('#edit-body','第二问原答案')
+ await save(owner)
+ await owner.act('fav','18-3')
+ await hide('18-3')
+ await checkSingle(owner,'18-3','4. '+renamed,'第二问原答案')
+ assert.equal(await owner.locator('#q18-3 .qhead [data-act=revise]').getAttribute('data-v'),'q18-4')
+ await edit(owner,'q18-4','第二问新答案')
+ await read(guest)
+ await checkSingle(guest,'18-3','4. '+renamed,'第二问新答案')
+ await read(owner)
+ await owner.waitForSelector('#q18-3 .fav')
+ await checkSingle(owner,'18-3','4. '+renamed,'第二问新答案')
+ console.log('Passed: one remaining answer, saved titles, full outlines, stable grades and bookmarks, re-adding follow-ups')
 }

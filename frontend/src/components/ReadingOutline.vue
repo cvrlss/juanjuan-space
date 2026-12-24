@@ -10,7 +10,7 @@ const name=course?'本篇目录':'题目目录'
 const rows=computed(()=>course?
  cc.units[nav.ccIndex].sections.map((s,j)=>({target:'lesson'+j,num:String(j+1).padStart(2,'0'),label:s.title})):
  docs[nav.idx].qs.map((q,j)=>{
-  const title=q.toc||q.t
+  const title=q.t
   const printed=title.match(/^(\d+)[.、]\s*/)
   return {target:'q'+q.id,num:(printed?.[1]||String(j+1)).padStart(2,'0'),label:title.slice(printed?.[0].length||0)}
  }))

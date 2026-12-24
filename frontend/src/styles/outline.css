@@ -32,7 +32,8 @@ main:has(>.readingLayout){padding-bottom:0}
 .tocLink:hover{background:var(--bg);color:var(--txt)}
 .tocLink:focus-visible{outline-offset:-2px}
 .tocNo{flex-shrink:0;font-weight:500}
-.tocText{min-width:0;overflow-wrap:anywhere}
+.tocText{min-width:0;white-space:normal;overflow-wrap:anywhere}
+#modal .results [data-act=locate] .grow{white-space:normal;overflow-wrap:anywhere}
 .tocLink[aria-current]{color:var(--accent);background:var(--tint);font-weight:600}
 .tocLink[aria-current] .tocNo{color:inherit;font-weight:700}
 .tocLink[aria-current]:before{

@@ -6,10 +6,17 @@ import {root,txt,toast} from '../utils/dom.js'
 // Reading and progress use cards. Publishing and legacy backups use the
 // permanent source IDs, including follow-up questions in the same card.
 const byId=Object.create(null),sourceById=Object.create(null)
+// The card keeps its bookmark ID. The remaining source owns both editable fields.
+function promote({id,i,j,section,parts},title){
+ const prefix=(j+1)+'. '
+ return {id,i,j,section,parts,primary:true,groupTitle:title.replace(/^\d+[.、]\s*/,''),
+  get t(){return parts[0].t.startsWith(prefix)?parts[0].t:prefix+parts[0].t}}
+}
 const questions=shallowReactive(docs.flatMap((d,i)=>{
  d.i=i;d.intro??='';d.text=txt(d.intro)
  return d.qs.map((q,j)=>{
   Object.assign(q,{i,j})
+  if(q.parts?.length===1)q=d.qs[j]=promote(q,q.parts[0].t)
   for(const part of q.parts||[q]){
    Object.assign(part,{i,j,a:'',body:''})
    byId[part.id]=q
@@ -44,11 +51,11 @@ export function installPlan(i,rev,plan){
   return sourceById[id]
  }
  section=undefined
- topic.qs=layout.map(({id,parts,standalone,section:anchor},j)=>{
+ topic.qs=layout.map(({id,parts,standalone,promoted,section:anchor},j)=>{
   const root=standalone?source(id,j):roots.get(id)
   const followups=parts.map(pid=>source(pid,j))
   const numbered=t=>(j+1)+'. '+(root.custom?t:t.replace(/^\d+[.、]\s*/,''))
-  const card={id,i,j,primary:standalone,
+  let card={id,i,j,primary:standalone,
    get t(){return numbered(root.t)},
    get h(){return root.h?.replace(/^(<span[^>]*>)?\d+(?=[.、])/,(_,tag)=>(tag||'')+(j+1))},
    get toc(){return root.toc?numbered(root.toc):undefined},
@@ -59,6 +66,7 @@ export function installPlan(i,rev,plan){
   if(label!==section)card.section=label
   section=label
   if(followups.length)card.parts=standalone?[root,...followups]:followups
+  if(promoted)card=promote(card,root.groupTitle||root.t)
   byId[id]=card
   for(const p of followups)byId[p.id]=card
   return card

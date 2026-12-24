@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {cardAccent,reading} from '../services/reading'
-import {onMounted,onUpdated,ref} from 'vue'
+import {computed,onMounted,onUpdated,ref} from 'vue'
 import {starred,gradeOf,labels,tones} from '../stores/study'
 import {pics} from '../stores/content'
 import type {Question} from '../types/content'
@@ -11,6 +11,11 @@ import {nav} from '../router/navigation'
 import {manageQuestion,removeQuestion} from '../features/bankManage'
 import Icon from './Icon.vue'
 const props=defineProps<{q:Question;initial:boolean}>()
+const single=computed(()=>{
+ const {q}=props
+ if(!q.parts)return q
+ return q.parts.length===1?q.parts[0]:null
+})
 const {opened,favorite,show,hide,grade}=useQuestion(()=>props.q,props.initial)
 const root=ref<HTMLElement>()
 function attachImages(){
@@ -24,7 +29,7 @@ onUpdated(attachImages)
   <div class="qhead">
    <h2 v-if="q.h" v-html="q.h"/><h2 v-else>{{q.t}}</h2>
    <div class="qActions">
-    <span v-if="!q.parts" style="display:contents" v-html="editButton('q'+q.id)"/>
+    <span v-if="single" style="display:contents" v-html="editButton('q'+single.id)"/>
     <button v-if="site.owner&&nav.page==='doc'" class="quiet bankManage" data-bank="manage" aria-label="管理题目" @click.stop="manageQuestion(q)">管理</button>
     <button class="icon" :class="{fav:starred(q)}" data-act="fav" :data-v="q.id" @click.stop="favorite"
      :title="starred(q)?'取消收藏':'收藏此题'" :aria-label="starred(q)?'取消收藏':'收藏此题'"><Icon name="star"/></button>
@@ -32,17 +37,17 @@ onUpdated(attachImages)
   </div>
   <div class="body">
    <template v-if="opened">
-    <template v-if="q.parts">
-     <section v-for="part in q.parts" :key="part.id" class="answerPart" :data-source="part.id">
+    <div v-if="single" class="prose answer md-reading" v-html="reading('q'+single.id,single.a)"/>
+    <template v-else>
+     <section v-for="(part,index) in q.parts" :key="part.id" class="answerPart" :data-source="part.id">
       <div class="partHeading">
-       <h3>{{q.primary&&part.id===q.id?'原题回答':part.t}}</h3>
+       <h3>{{q.primary&&index===0?'原题回答':part.t}}</h3>
        <span style="display:contents" v-html="editButton('q'+part.id,'编辑',true)"/>
-       <button v-if="site.owner&&nav.page==='doc'&&q.parts.length>1&&!(q.primary&&part.id===q.id)" class="icon removePart" aria-label="删除小问" title="删除这个小问" data-bank="hide" @click.stop="removeQuestion(q,part)"><Icon name="trash" size="sm"/></button>
+       <button v-if="site.owner&&nav.page==='doc'&&!(q.primary&&index===0)" class="icon removePart" aria-label="删除小问" title="删除这个小问" data-bank="hide" @click.stop="removeQuestion(q,part)"><Icon name="trash" size="sm"/></button>
       </div>
       <div class="prose answer md-reading" v-html="reading('q'+part.id,part.a)"/>
      </section>
     </template>
-    <div v-else class="prose answer md-reading" v-html="reading('q'+q.id,q.a)"/>
     <div class="grades">
      <span class="fine">掌握程度</span>
      <button v-for="n in [1,2,3]" :key="n" class="grade" :class="{on:gradeOf(q)===n}" data-act="grade"
