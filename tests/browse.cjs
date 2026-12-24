@@ -57,8 +57,20 @@ async function browse(browser,url,mobile){
  await p.act('cat','Agent')
  assert.equal(await p.locator('.grid .card').count(),11)
  assert.deepEqual(p.data,[])
- const listY=await p.evaluate(()=>{scrollTo(0,100);return scrollY})
- await p.act('doc',1)
+ // The browser can scroll a topic into view as part of clicking it. Compare
+ // with the actual position at activation, before the reader starts loading.
+ const topic=p.locator('.topicGrid '+select('doc',1))
+ await p.evaluate(()=>{
+  scrollTo(0,100)
+  window.addEventListener('click',()=>{window.topicListY=scrollY},{capture:true,once:true})
+  const trace=[]
+  const record=()=>trace.push([document.querySelector('.topicGrid')?'list':'doc',scrollY])
+  window.addEventListener('scroll',record)
+  window.finishTrace=()=>{window.removeEventListener('scroll',record);return trace}
+ })
+ await topic.click()
+ const listY=await p.evaluate(()=>window.topicListY)
+ assert(listY>0)
  await p.waitForSelector('.q')
  assert.deepEqual(p.data,['bank-1'])
  const back=p.locator('#top .dockedHome')
@@ -71,6 +83,9 @@ async function browse(browser,url,mobile){
  else await parent.click()
  await p.waitForSelector('.topicGrid')
  assert.equal(await p.locator('.shelf [data-act=cat].on').getAttribute('data-v'),'Agent')
+ await p.waitForFunction(y=>scrollY===y,listY,{timeout:3000}).finally(async()=>{
+  console.log('List scroll',mobile?'mobile':'desktop',listY,await p.evaluate(()=>JSON.stringify(window.finishTrace())))
+ })
  assert.equal(await p.evaluate(()=>scrollY),listY)
  assert.equal(await p.locator('[data-act=docBack]').count(),0)
  await p.act('doc',1)
