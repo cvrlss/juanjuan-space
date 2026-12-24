@@ -3,9 +3,9 @@ const assert=require('node:assert/strict')
 const {chromium}=require('../backend/node_modules/playwright-core')
 const ranking=require('../content/algorithm/codetop/ranking.json').companies[0].order
 const select=(key,val)=>'[data-act="'+key+'"]'+(val==null?'':'[data-v="'+val+'"]')
-async function open(browser,url,mobile=false){
+async function open(browser,url,mobile=false,colorScheme){
  const local=url.startsWith('https://127.0.0.1:')
- const context=await browser.newContext({ignoreHTTPSErrors:local,viewport:{width:mobile?390:1440,height:880},isMobile:mobile,hasTouch:mobile})
+ const context=await browser.newContext({ignoreHTTPSErrors:local,viewport:{width:mobile?390:1440,height:880},isMobile:mobile,hasTouch:mobile,colorScheme})
  const p=await context.newPage()
  p.setDefaultTimeout(local?12000:40000)
  p.act=(a,v)=>p.locator(select(a,v)).first().click()
@@ -39,13 +39,17 @@ async function task(p){
  await p.act('ahTab','solve')
 }
 async function browse(browser,url,mobile){
- const p=await open(browser,url,mobile)
+ const p=await open(browser,url,mobile,mobile?'dark':'light')
+ const isDark=()=>p.locator('html').evaluate(el=>el.classList.contains('dark'))
+ assert.equal(await isDark(),false,'New visitors start in light mode')
  assert.deepEqual(p.data,[])
  await p.act('settings')
- const previous=await p.locator('html').evaluate(el=>el.classList.contains('dark'))
  await p.locator('#modal '+select('theme')).click()
  await p.act('close')
- assert.notEqual(await p.locator('html').evaluate(el=>el.classList.contains('dark')),previous)
+ assert.equal(await isDark(),true)
+ await p.reload({waitUntil:'domcontentloaded'})
+ await p.waitForSelector(select('go','bank'))
+ assert.equal(await isDark(),true,'Keep the selected theme across reloads')
  await p.act('go','bank')
  await p.waitForSelector('.grid .card')
  assert.deepEqual(await p.locator('.shelf [data-act=cat]').evaluateAll(es=>es.map(el=>[el.dataset.v,el.querySelector('em').textContent,el.classList.contains('on')])),[['后端','17',true],['Agent','11',false]])

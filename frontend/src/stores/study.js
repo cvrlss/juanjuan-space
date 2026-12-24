@@ -71,7 +71,7 @@ export function installPlan(i,rev,plan){
  return added
 }
 const labels=['未学习','未掌握','模糊','已掌握'], tones=['muted','red','orange','green'];
-const OLD='zhizhan.v1.28',KEY='zhizhan.study.v2', initial={grades:{},stars:{},seen:{},last:'',dark:true,size:16,list:false,recite:false,offset:0};
+const OLD='zhizhan.v1.28',KEY='zhizhan.study.v2', initial={grades:{},stars:{},seen:{},last:'',dark:false,size:16,list:false,recite:false,offset:0};
 /** @type {import('../types/content').Progress} */
 const s=reactive(structuredClone(initial))
 let ok=true;

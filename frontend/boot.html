@@ -10,7 +10,9 @@
 #startJJ i{display:block;width:42px;height:4px;margin:0 auto 18px;background:#ef9954;border-radius:8px;animation:pulseJJ 1.4s ease-in-out infinite alternate}
 @keyframes pulseJJ{to{transform:scaleX(.45);opacity:.48}}
 @media(prefers-reduced-motion:reduce){#startJJ i{animation:none}}
-@media(prefers-color-scheme:dark){#startJJ{color:#faf7f2;background:#19191f}#startJJ p{color:#c2bccf}#startJJ button,#startJJ a{background:#292832;border-color:#42404d}}
+#startJJ.dark{color:#faf7f2;background:#19191f}
+#startJJ.dark p{color:#c2bccf}
+#startJJ.dark button,#startJJ.dark a{background:#292832;border-color:#42404d}
 </style></head><body>
 <div id="startJJ"><div><i></i><strong>卷卷空间</strong><p role="status">正在打开学习首页…</p>
 <nav><button value="bank">八股题库</button><button value="course">Claude Code</button><button value="algo">算法</button></nav>
@@ -18,6 +20,9 @@
 <noscript>请在浏览器中启用 JavaScript。</noscript></div></div>
 <script>
 var firstView='home',bootPanel=document.getElementById('startJJ');
+try{
+ if(JSON.parse(localStorage.getItem('zhizhan.study.v2')||localStorage.getItem('zhizhan.v1.28'))?.dark===true)bootPanel.classList.add('dark')
+}catch{/* Keep the light loading screen if storage is unavailable. */}
 bootPanel.onclick=function(event){
  var target=event.target;if(target.tagName!=='BUTTON')return;
  firstView=target.value;
