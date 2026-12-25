@@ -75,9 +75,14 @@ def organize_mysql(topic, practice):
     assert set(sources) == {f'16-{i}' for i in range(23)}
     sources['16-15'], sources['16-23'] = split_logs(sources['16-15'])
     # Keep the published answer and existing study records under their original key.
-    ranking = sources.pop('16-22')
-    renumber(ranking, len(practice['qs']) + 1)
-    practice['qs'].append(ranking)
+    tasks = {q['id']: q for q in practice['qs']}
+    tasks['16-22'] = sources.pop('16-22')
+    # Filtering and indexes, aggregation, window functions, transactions.
+    order = ['15-2', '15-8', '15-3', '15-4', '15-0', '16-22', '15-1', '15-6', '15-5', '15-7']
+    practice['qs'] = [tasks.pop(key) for key in order]
+    assert not tasks, f'Unassigned SQL tasks: {list(tasks)}'
+    for number, task in enumerate(practice['qs'], 1):
+        renumber(task, number)
     topic['qs'] = group_cards(sources, MYSQL)
     assert not sources
 
@@ -110,8 +115,10 @@ def group_cards(sources, layout):
                 p['h'] = re.sub(r'^<span[^>]*>\d+[.、]</span>\s*', '', p['h'])
                 assert plain(p['h']) == re.sub(r'^\d+[.、]\s*', '', p['t'])
                 p['t'] = plain(p['h'])
-            if primary == '16-4':
-                parts.reverse()  # Define the three read phenomena before the table.
+            # Introduce the problem before the detailed comparison or follow-up.
+            # The original primary key still owns the bookmark and progress.
+            if primary in {'16-4', '16-9', '12-3'}:
+                parts.reverse()
             card = dict(id=primary, t=f'{number}. {label}', parts=parts)
         else:
             card, = parts

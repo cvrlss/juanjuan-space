@@ -87,7 +87,8 @@ Spring Boot 中默认的 Bean 作用域是单例（Singleton），即容器中�
 
 :::info
 
-原理：通过@EnableAutoConfiguration导入AutoConfigurationImportSelector，读取声明的自动配置类，然后根据条件注解判断是否生效。<br>按需加载：条件注解确保仅在特定条件满足时（类路径存在指定类、用户未自定义相关Bean）才加载自动配置，避免不必要的Bean创建
+- **原理**。通过 `@EnableAutoConfiguration` 开启自动配置，导入 `AutoConfigurationImportSelector`。它会读取 Spring Boot 提供的自动配置类，然后根据条件注解判断哪些配置可以生效。
+- **按需加载**。只有满足特定条件时才加载自动配置，例如类路径中存在指定类、用户没有自己创建相关 Bean。条件不满足就不加载，避免创建不需要的 Bean。
 
 :::
 

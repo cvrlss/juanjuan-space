@@ -36,7 +36,6 @@
 :::info
 
 - JVM通过<span style="color:#2058a8"><strong>可达性分析算法</strong></span>来识别垃圾。以一组称为GC Roots的对象为起始点，从这些根向下搜索，所经过的路径称为引用链。如果一个对象到GC Roots没有任何引用链相连（即不可达），则该对象被判定为可回收。
-- <span style="color:#2058a8">常见的GC Roots</span>包括：<span style="color:#2058a8">虚拟机栈中引用的对象、方法区中静态属性引用的对象、方法区中常量引用的对象、本地方法栈中JNI引用的对象等。</span>
 - 除了可达性分析，还有<span style="color:#2058a8"><strong>引用计数法，</strong></span>早期Python等使用，但Java未采用，因为它无法解决循环引用问题。
 
 :::

@@ -182,7 +182,7 @@ async function checkMySQL(owner,guest){
  await owner.act('doc',15)
  await owner.waitForSelector('#q16-22 .answer')
  assert.equal(await owner.locator('.reader .q').count(),10)
- assert.match(await owner.locator('#q16-22 h2').textContent(),/^10\..*第二名/)
+ assert.match(await owner.locator('#q16-22 h2').textContent(),/^6\..*第二名/)
  assert.equal(await owner.locator('#q16-22 img').count(),1)
  assert.match(await owner.locator('#q16-22 pre').textContent(),/ROW_NUMBER/)
  await edit(owner,'q16-22','手撕 SQL 独立更新')

@@ -36,14 +36,16 @@ ArrayList底层基于<span style="color:#2058a8">动态数组</span>实现。当
 
 :::
 
-## <span style="color:#2058a8">4.</span> <span style="color:#1c304b">ConcurrentHashMap的实现原理是什么？JDK 1.7和JDK 1.8的实现有何不同</span> <!-- q:12-3 -->
+## <span style="color:#2058a8">4.</span> <span style="color:#1c304b">底层结构有什么变化？什么时候树化和退化？</span> <!-- q:12-3 -->
 
 :::info
 
-- <strong>JDK 1.7</strong>：实现原理采用分段锁（Segment）机制。将数据分成多个Segment（默认16个），每个Segment继承ReentrantLock，独立加锁。不同Segment可并发访问，提高了并发度。每个Segment内部维护一个HashEntry数组，类似于HashMap的数组+链表结构。
-- JDK 1.8：实现原理废弃分段锁，改用CAS + synchronized。底层数据结构与HashMap一致（数组+链表+红黑树）。锁粒度细化到每个数组元素（桶），使用synchronized对链表头节点或树根节点加锁，同时利用CAS进行无锁操作。并发度更高，且引入红黑树优化长链表查询性能。<br><span style="color:#2058a8"><strong>什么时候从链表变成红黑树？什么时候从红黑树变成链表？</strong></span>
-- 当链表长度 ≥ 8 且数组长度 ≥ 64时，链表转为红黑树
-- 当红黑树节点 ≤ 6时，退化为链表
+- **JDK 7** 默认有 16 个 Segment，每个 Segment 内部维护一个 HashEntry 数组，桶内冲突用链表解决。
+- **JDK 8** 采用数组、链表和红黑树。链表太长时，用红黑树降低查找开销。
+
+**树化看 8 和 64。**以 JDK 8 的 `put` 为例，往已有 8 个节点的链表中插入新节点时，会尝试树化。数组长度不足 64 时优先扩容。
+
+**退化**时，扩容拆分红黑树后，某一侧的节点数不超过 6，这一侧就转回链表。
 
 :::
 
@@ -105,7 +107,7 @@ HashMap底层在<span style="color:#2058a8">JDK 1.8之前是数组+链表</span>
 
 :::
 
-## <span style="color:#2058a8">10.</span> <span style="color:#1c304b">ConcurrentHashMap为什么是线程安全的？HashMap为什么是线程不安全的？</span> <!-- q:12-9 -->
+## <span style="color:#2058a8">10.</span> <span style="color:#1c304b">两个线程同时 put，会丢数据吗？</span> <!-- q:12-9 -->
 
 ### <span style="color:#1c304b">HashMap 线程不安全的原因</span>
 

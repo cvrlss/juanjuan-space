@@ -120,79 +120,87 @@ volatile是Java提供的轻量级同步机制，具有两个主要特性：
 
 :::
 
-## <span style="color:#2058a8">10.</span> <span style="color:#1c304b">什么是AQS？它的核心原理是什么？</span> <!-- q:14-9 -->
-
-<span style="color:#2058a8">AQS（AbstractQueuedSynchronizer）是Java并发包的基础框架，用于构建锁和同步器</span>（ReentrantLock、Semaphore）。其核心原理是：
+## <span style="color:#2058a8">10.</span> <span style="color:#1c304b">什么是 AQS？它的核心原理是什么？</span> <!-- q:14-9 -->
 
 :::info
 
-1. <strong>状态管理</strong>：通过一个volatile int state变量表示同步状态，子类通过getState、setState、compareAndSetState方法修改状态。
-2. CLH队列：AQS内部维护一个FIFO的双向队列，用于存放等待获取锁的线程。当线程获取同步状态失败时，会被封装成Node节点加入队列尾部，并通过自旋和阻塞实现等待。
-3. 独占/共享模式：AQS支持独占模式和共享模式，子类通过实现tryAcquire、tryRelease等方法定义资源获取和释放的逻辑。
-4. 条件队列：AQS内部还支持Condition对象，每个Condition对应一个条件队列，用于实现线程的等待/通知机制。
+**AQS（AbstractQueuedSynchronizer）是构建锁和同步器的基础框架。用 state 表示同步状态，用队列管理没拿到资源的线程。**
+
+- **状态**用 `volatile int state` 表示。子类通过 `getState`、`setState` 和 `compareAndSetState` 读写或原子更新它。
+- **等待队列**是基于 CLH 思想的 FIFO 双向队列。获取失败的线程入队，必要时阻塞。资源释放后，后继线程被唤醒，再次尝试获取。
+- **独占与共享**由子类定义获取、释放规则。ReentrantLock 通过 `tryAcquire`、`tryRelease` 实现独占，Semaphore 通过共享模式分配许可。
+- **条件队列**用于等待特定条件。每个 Condition 有自己的等待队列，收到通知后，线程转到同步队列重新竞争锁。
 
 :::
 
-## <span style="color:#2058a8">11.</span> <span style="color:#1c304b">ReentrantLock的实现原理是什么？它是如何实现可重入的？</span> <!-- q:14-10 -->
+## <span style="color:#2058a8">11.</span> <span style="color:#1c304b">ReentrantLock 的实现原理是什么？它如何实现可重入？</span> <!-- q:14-10 -->
 
 :::color2
 
-ReentrantLock基于AQS实现，其原理如下：
+**ReentrantLock 基于 AQS 实现，用持有线程判断谁拿着锁，用 state 记录这把锁被持有了几次。**
 
-- <strong>同步器</strong>：内部有一个Sync类继承AQS，并实现了公平锁FairSync和非公平锁NonfairSync两个子类。
-- 加锁：调用lock()时，会委托给Sync的lock()方法。非公平锁直接尝试CAS获取锁，若成功则设置当前线程为独占线程；若失败则进入AQS的acquire()流程，再次尝试获取，失败则加入等待队列。
-- 可重入实现：ReentrantLock通过AQS的state变量记录重入次数。当线程第一次获取锁时，state设为1；如果同一线程再次获取锁，state递增；释放锁时，state递减，直到state=0才真正释放锁。同时，ReentrantLock内部记录了当前持有锁的线程，用于判断是否当前线程重入。
+内部的 `Sync` 继承 AQS，有 `FairSync` 和 `NonfairSync` 两种实现。
+
+1. **加锁**时，`lock()` 委托给 Sync。锁空闲且符合获取条件时，通过 CAS 把 state 从 0 改成 1，并记录当前线程。其他线程竞争失败后进入 AQS 的等待流程。
+2. **重入**时，发现持有者就是当前线程，直接把 state 加一。
+3. **解锁**时，每次 `unlock()` 把 state 减一。减到 0 才清除持有者、释放锁，通知等待线程重新竞争。
 
 :::
 
-## <span style="color:#2058a8">12.</span> <span style="color:#1c304b">ReentrantLock的公平锁和非公平锁有什么区别？底层怎么实现的</span> <!-- q:14-11 -->
+## <span style="color:#2058a8">12.</span> <span style="color:#1c304b">公平锁和非公平锁有什么区别？底层怎么实现？</span> <!-- q:14-11 -->
 
 :::color2
 
-- 区别：
-  - 公平锁：多个线程按照请求锁的顺序（FIFO）获取锁，<span style="color:#096956">先到先得，不会产生线程饥饿。</span>
-  - 非公平锁：<span style="color:#096956">允许插队，即新请求的线程可能比等待队列中的线程先获取锁，</span>减少了线程唤醒的开销，但可能导致某些线程长时间获取不到锁（饥饿）。
-- 底层实现：<br>两者都继承AQS，主要区别在于tryAcquire方法。
-  - 非公平锁：在lock()时直接尝试CAS获取锁，若成功则设置当前线程；若失败则调用acquire(1)，在tryAcquire中再次尝试CAS获取，不考虑队列等待情况。
-  - 公平锁：在tryAcquire中，首先检查AQS队列中是否有等待的前驱节点，若有则返回false，进入等待队列；若无才尝试CAS获取锁。
+**关键看锁空闲时，新来的线程能不能插队。** 以 ReentrantLock 的 `lock()` 为例，公平锁和非公平锁在 `tryAcquire` 时对排队线程的处理不同。
+
+| 对比 | 公平锁 | 非公平锁（默认） |
+| --- | --- | --- |
+| 获取顺序 | 优先让排在前面的线程获取 | 新线程也有机会先拿到锁 |
+| 底层实现 | 先检查队列里有没有等待更久的前驱，没有才尝试 CAS | 可以直接尝试 CAS，不必先检查前驱 |
+| 性能取舍 | 等待时间更均衡，吞吐量可能较低 | 可能省去线程切换的开销，吞吐量通常更高，但有线程饥饿的风险 |
+
+注意，**不带超时参数的 `tryLock()`** 即使用在公平锁上，也允许插队。
 
 :::
 
-## <span style="color:#2058a8">13.</span> <span style="color:#1c304b">ReentrantLock和synchronized有什么区别？</span> <!-- q:14-12 -->
+## <span style="color:#2058a8">13.</span> <span style="color:#1c304b">两种锁怎么获取、等待和释放？</span> <!-- q:14-12 -->
 
 :::info
 
-1. <strong>实现层次</strong>：synchronized是JVM层面的<span style="color:#2058a8">关键字，基于监视器</span>实现；ReentrantLock是JDK层面的<span style="color:#2058a8">API，基于AQS实现</span>。
-2. 锁的灵活性：ReentrantLock<span style="color:#2058a8">支持公平锁、非公平锁、可中断锁、超时获取锁</span>、尝试获取锁等高级功能；synchronized<span style="color:#2058a8">只能是非公平锁，且不可中断</span>（除非抛出异常）。
-3. 锁释放：synchronized自动释放（代码块结束或异常）；ReentrantLock必须手动在finally块中调用unlock()释放，否则可能死锁。
-4. 条件等待：synchronized使用wait()、notify()，只能有一个等待队列；ReentrantLock可以创建多个Condition对象，实现更精细的等待。
-5. 底层：synchronized通过字节码指令实现；ReentrantLock通过CAS和LockSupport实现。
+**两者都是可重入的互斥锁。** synchronized 是内置锁，ReentrantLock 是显式锁。
+
+| 对比 | 内置锁 | 显式锁 |
+| --- | --- | --- |
+| 实现 | Java 关键字，JVM 通过对象监视器实现 | JDK API，基于 AQS、CAS 和 LockSupport |
+| 释放 | 离开同步区域时自动释放，抛异常也会释放 | 加锁成功后，在 `finally` 中调用 `unlock()` |
+| 公平性 | 不保证公平 | 默认非公平，可选择公平 |
+| 获取 | 不支持设置超时或中断获取过程 | 支持立即尝试、超时等待和可中断获取 |
+| 等待 | 用 `wait()`、`notify()`，一个监视器对应一个等待集 | 一把锁可以创建多个 Condition，分别通知不同的等待者 |
+
+ReentrantLock 用 `tryLock()` 立即尝试获取，带时间参数可以限时等待，用 `lockInterruptibly()` 可以在等待锁时响应中断。
 
 :::
 
-## <span style="color:#2058a8">14.</span> <span style="color:#1c304b">ReentrantLock和synchronized可重入吗？</span> <!-- q:14-13 -->
-
-### <span style="color:#1c304b">都可重入</span>
-
-### <span style="color:#1c304b">什么是可重入性？</span>
-
-可重入性是指同一个线程<span style="color:#2058a8">在已经持有锁的情况下，可以再次获取同一个锁而不会被阻塞。</span>这可以避免线程自己锁死自己的情况，尤其在递归调用或嵌套同步代码块中非常有用。
-
-### <span style="color:#1c304b">两者的可重入实现</span>
+## <span style="color:#2058a8">14.</span> <span style="color:#1c304b">项目里怎么选？</span> <!-- q:14-13 -->
 
 :::info
 
-- <strong>synchronized</strong>：由 JVM 底层支持，每个锁关联一个持有计数和一个所有者线程。当线程第一次获取锁时，计数设为 1；同一个线程再次获取锁时，计数递增；退出同步块时计数递减，直到计数为 0 时锁才真正释放。
-- ReentrantLock：显式锁，基于 AQS实现。内部同样维护一个持有计数和当前持有锁的线程。调用 lock() 方法时，如果当前线程已经持有锁，计数增加，调用 unlock() 时计数减少，直到 0 才释放锁。
+**只需要互斥时，优先用 synchronized**，写法简单，退出同步区域就会释放锁。
+
+需要超时放弃、等待时响应中断、公平排队或多个等待条件时，用 **ReentrantLock**。比如有界队列可以把等“队列非空”的消费者和等“队列未满”的生产者分开通知。
 
 :::
 
-## <span style="color:#2058a8">15.</span> <span style="color:#1c304b">Java并发容器ConcurrentHashMap和CopyonWriteArrayList了解吗？介绍一下</span> <!-- q:14-14 -->
+## <span style="color:#2058a8">15.</span> <span style="color:#1c304b">ConcurrentHashMap 怎么保证并发读写安全？</span> <!-- q:14-14 -->
 
 :::info
 
-1. <strong>ConcurrentHashMap</strong>：<span style="color:#2058a8">线程安全的哈希表</span>，JDK1.7采用分段锁，JDK1.8采用CAS+synchronized对每个桶加锁，支持高并发。读操作无锁，写操作锁住单个桶，允许多线程同时读和写不同桶。还提供了弱一致性迭代器。
-2. CopyOnWriteArrayList：线程安全的ArrayList，采用“写时复制”策略。所有修改操作（add、set）都会复制底层数组，修改后替换原数组，因此读操作无锁且并发读安全。适合读多写少的场景。
+**ConcurrentHashMap 是线程安全的哈希表。**
+
+- JDK 7 用 Segment 分段加锁，不同段可以并发写。
+- JDK 8 读操作通常不加锁。写入空桶用 CAS，写入已有节点的桶时用 synchronized 保护更新，不同桶之间可以并发写。
+
+它的迭代器是弱一致的，遍历时可能看到部分并发更新。
 
 :::
 
@@ -208,14 +216,16 @@ ReentrantLock基于AQS实现，其原理如下：
 
 :::
 
-## <span style="color:#2058a8">17.</span> <span style="color:#1c304b">CopyOnWriteArrayList是如何保证线程安全的？适用于什么场景？</span> <!-- q:14-16 -->
+## <span style="color:#2058a8">17.</span> <span style="color:#1c304b">CopyOnWriteArrayList 如何保证线程安全？适合什么场景？</span> <!-- q:14-16 -->
 
 :::color2
 
-CopyOnWriteArrayList是线程安全的ArrayList变体。当执行修改操作时，不直接修改原数组，而是先复制一个新数组，在新数组上进行修改，然后将内部数组引用指向新数组。读操作不加锁，直接读取原数组。
+**写时复制，读多写少。**
 
-- <strong>线程安全</strong>：写操作通过ReentrantLock加锁，保证同一时刻只有一个线程进行写操作，复制过程对读线程无影响。
-- 适用场景：适合读多写少的并发场景，比如说缓存、监听器列表。因为写操作涉及数组复制，开销较大，不适合频繁写。同时，数据最终一致性，读操作是可能读取到旧数据的。
+- **写**时加锁，把数组复制一份，在副本上修改，完成后再把数组引用指向新数组。以 JDK 8 为例，写操作通过 ReentrantLock 串行执行。
+- **读**时直接访问当前数组，无需加锁。已经拿到旧数组的读者仍能读到原来的快照。
+
+适合监听器列表、更新很少的缓存。频繁写入时，复制数组的时间和内存开销较大。
 
 :::
 
@@ -230,18 +240,29 @@ Executors提供的工厂方法存在以下问题：
 
 :::
 
-## <span style="color:#2058a8">19.</span> <span style="color:#1c304b">（扩展）sychronize的锁粒度？为什么要锁升级？</span> <!-- q:14-18 -->
+## <span style="color:#2058a8">19.</span> <span style="color:#1c304b">synchronized 的实现原理是什么？</span> <!-- q:14-18 -->
 
 :::info
 
-synchronized的锁粒度可以修饰：
+**synchronized 通过对象的监视器（Monitor）实现互斥。同一时刻，只有一个线程能持有同一把锁。**
 
-- <span style="color:#2058a8">实例方法</span>：锁的是当前实例对象（this）。
-- <span style="color:#2058a8">静态方法：</span>锁的是当前类的Class对象。
-- <span style="color:#2058a8">代码块</span>：锁的是指定对象，粒度更灵活。<br>锁升级（锁膨胀）是JVM对synchronized的优化，<span style="color:#2058a8">从偏向锁到轻量级锁再到重量级锁</span>，目的是<span style="color:#2058a8">减少锁带来的性能开销</span>：
-1. 偏向锁：只有一个线程访问同步块时，通过CAS在对象头记录线程ID，无需真正加锁。
-2. 轻量级锁：当有多个线程交替访问时，升级为轻量级锁，通过CAS自旋尝试获取锁，避免阻塞。
-3. 重量级锁：当竞争激烈时，升级为重量级锁，线程阻塞，由操作系统调度。
+**锁的是什么？**
+
+- **实例方法**锁当前实例 `this`。
+- **静态方法**锁当前类的 `Class` 对象。
+- **同步代码块**锁括号指定的对象，粒度更灵活。
+
+**为什么可重入？**
+
+监视器记录持有线程和进入次数。同一线程嵌套进入同一把锁，计数加一。每退出一层，计数减一，减到 0 才真正释放。这样递归调用同步方法时就不会被自己阻塞。
+
+**为什么要锁升级？**
+
+为了降低锁竞争较少时的开销。以启用偏向锁的 JDK 8 HotSpot 为例，常见过程是 **无锁 → 偏向锁 → 轻量级锁 → 重量级锁**。
+
+1. **偏向锁**适合同一线程反复进入。对象头记录线程标识，后续优先检查是否仍是这个线程。
+2. **轻量级锁**适合竞争较少的情况，先用 CAS 等方式尝试获取锁，尽量避免阻塞。
+3. **重量级锁**下，竞争激烈时没抢到锁的线程可能阻塞，等待唤醒。
 
 :::
 

@@ -61,7 +61,7 @@ class Compatibility(unittest.TestCase):
         docs=sheet['docs']
         indices=[i for i in range(len(docs)) if i not in (15,16,18)]
         self.assertEqual(len(indices),25)
-        self.assertEqual(sum(len(docs[i]['qs']) for i in indices),243)
+        self.assertEqual(sum(len(docs[i]['qs']) for i in indices),240)
         self.assertEqual(groups['q12-7'],'bank-11')
         sources=[]
         for i in indices:
@@ -70,7 +70,10 @@ class Compatibility(unittest.TestCase):
             for n,card in enumerate(cards,1):
                 self.assertTrue(card.get('toc',card['t']).startswith(f'{n}. '))
                 parts=card.get('parts',[card])
-                self.assertEqual(card['id'],parts[0]['id'])
+                if card['id']=='12-3':
+                    self.assertEqual([p['id'] for p in parts],['12-9','12-3'])
+                else:
+                    self.assertEqual(card['id'],parts[0]['id'])
                 for part in parts:
                     key='q'+part['id']
                     self.assertEqual(groups[key],f'bank-{i}')
@@ -78,6 +81,16 @@ class Compatibility(unittest.TestCase):
         self.assertEqual(len(sources),272)
         self.assertCountEqual(sources,[key for key in groups if key.startswith('q')
                                       and int(key[1:].split('-')[0]) in indices])
+
+    def test_interview_review_order(self):
+        docs=read(root/'build/shell.json')['docs']
+        self.assertEqual([q['id'] for q in docs[15]['qs']],
+                         ['15-2','15-8','15-3','15-4','15-0','16-22','15-1','15-6','15-5','15-7'])
+        for i,pos,ids in [(8,3,['8-7','8-8']), (12,7,['12-9','12-3']),
+                          (14,14,['14-12','14-13']), (14,15,['14-14','14-16']),
+                          (16,12,['16-11','16-9'])]:
+            self.assertEqual([p['id'] for p in docs[i]['qs'][pos-1]['parts']],ids)
+        self.assertEqual([len(docs[i]['qs']) for i in [8,12,14]],[9,7,15])
 
     def test_redis_cards(self):
         sheet=read(root/'build/shell.json')
