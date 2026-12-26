@@ -448,3 +448,20 @@ body.inAlgo main{max-width:1850px;width:calc(100% - 36px);padding:0;height:calc(
  .aTask #aGrades .gradeBtn{font-size:12px;padding-inline:5px}
  .aTask .aReading #aBody{padding:13px}
 }
+
+/* Short landscape screens need space for the statement above the grade bar. */
+@media(orientation:landscape) and (min-width:480px) and (max-height:480px){
+ body.inAlgo{--bar:51px}
+ body.inAlgo #top .toprow{height:45px}
+ body.inAlgo .navGroup{padding-block:2px}
+ body.inAlgo main{height:calc(100dvh - var(--bar) - 5px)}
+ body.inAlgo .aTask{gap:5px}
+ body.inAlgo .aTask .aTaskBar{min-height:42px;padding-block:0;--tap:40px}
+ body.inAlgo .aTask :is(.aTabs,.aCode>header){height:43px;padding-block:2px}
+ body.inAlgo .aTask #aGrades{padding:3px 10px}
+ body.inAlgo .aTask .aReading #aBody{padding:8px 14px 16px}
+ body.inAlgo .aTask .aTaskTitle{margin-bottom:3px}
+ body.inAlgo .aTask .aTaskTitle h1{font-size:19px;line-height:1.38}
+ body.inAlgo .aTask .aChips{margin-bottom:7px;gap:5px}
+ body.inAlgo .aTask .aChips span{padding-block:2px}
+}

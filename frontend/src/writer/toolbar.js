@@ -91,6 +91,14 @@ export function toolbar(form,opts){
  const bar=form.querySelector('.revTools'),bubble=form.querySelector('.revBubble'),menu=form.querySelector('.revMenu'),scroller=form.querySelector('.revScroll')
  let ed,frame,anchor,plain=false
  bar.innerHTML=groups.map(g=>'<div>'+buttons(g)+'</div>').join('')
+ // Keep the last tool clear when the user reaches the end of the row.
+ function hint(){
+  bar.classList.toggle('moreTools',bar.scrollWidth>bar.clientWidth+bar.scrollLeft+1)
+ }
+ const resize=new ResizeObserver(hint)
+ resize.observe(bar)
+ bar.addEventListener('scroll',hint,{...opts,passive:true})
+ opts.signal.addEventListener('abort',()=>resize.disconnect(),{once:true})
  bubble.innerHTML=buttons('bold italic underline strike color highlight code')
  const btns=[...form.querySelectorAll('[data-cmd]')]
  function dismiss(){

@@ -481,6 +481,7 @@ async function portable(browser){
   for(const mobile of [false,true])await require('./editor-lists.cjs')(b,mobile)
   for(const mobile of [false,true])await tables.offline(b,mobile)
   await require('./views.cjs')(b,BASE)
+  await require('./lazy-styles.cjs')(b,BASE)
   await checkData(b)
   await require('./learning.cjs')(b)
   await checkSite(b)

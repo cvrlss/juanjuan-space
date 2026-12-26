@@ -50,8 +50,8 @@ jobs:
         run: python tests/smoke.py
       - name: Verify ECS migrations and multi-device reading on temporary SQLite
         run: node tests/sqlite.cjs
-      - name: Build standalone ECS bundle
-        run: python server/pack.py
+      - name: Build ECS bundle with the previous frontend for open tabs
+        run: python -B server/pack.py --keep-previous
       - name: Test deployment restrictions, health checks and rollback
         run: |
           python -B tests/deploy_key.py

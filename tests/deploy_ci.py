@@ -13,12 +13,64 @@ from unittest import mock
 
 root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root/'server/deploy'))
+import chunks
 import publish
 import receive
 
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
+
+
+class TestFrontendRetention(unittest.TestCase):
+    def pack(self, version, live=None):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            files = {}
+            for name, data in [('index.html', version.encode()),
+                               ('assets/main-'+version*8+'.js', ('js '+version).encode()),
+                               ('assets/ui-'+version*8+'.css', ('style '+version).encode()),
+                               ('assets/vue-12345678.js', b'shared'),
+                               ('data/content-'+version+'.json', version.encode())]:
+                path = folder/Path(name).name
+                path.write_bytes(data)
+                files['public/'+name] = path
+            chunks.include_chunks(files, folder, live.__getitem__ if live else None)
+            return {'/'+name[7:] if name!='public/index.html' else '/': path.read_bytes()
+                    for name, path in files.items()}
+
+    def test_only_keep_the_last_distinct_frontend(self):
+        first = self.pack('a')
+        second = self.pack('b', first)
+        self.assertEqual(second['/'], b'b')
+        self.assertEqual(second['/assets/main-aaaaaaaa.js'], b'js a')
+        self.assertEqual(second['/assets/ui-aaaaaaaa.css'], b'style a')
+        self.assertNotIn('/data/content-a.json', second)
+        self.assertEqual(self.pack('b', second), second)
+        third = self.pack('c', second)
+        self.assertIn('/assets/main-bbbbbbbb.js', third)
+        self.assertNotIn('/assets/main-aaaaaaaa.js', third)
+        self.assertNotIn('/assets/ui-aaaaaaaa.css', third)
+        self.assertEqual(third['/assets/vue-12345678.js'], b'shared')
+
+    def test_refuse_incorrect_or_non_asset_sources(self):
+        live = self.pack('a')
+        live['/assets/main-aaaaaaaa.js'] = b'mismatched'
+        with self.assertRaisesRegex(ValueError, 'Corrupt'):
+            self.pack('b', live)
+        for path in ('../app-12345678.js', 'secret.env', 'source-12345678.js.map',
+                     '/data/x-12345678.js', 'https://example.invalid/main-01234567.js'):
+            with self.assertRaises(ValueError):
+                chunks.checked({path: sha(b'data')})
+
+    def test_require_a_matching_active_index(self):
+        live = self.pack('a')
+        index = '/'+chunks.inventory(sha(live['/']))
+        metadata = json.loads(live[index])
+        metadata['home'] = sha(b'other')
+        live[index] = json.dumps(metadata).encode()
+        with self.assertRaisesRegex(ValueError, 'active site'):
+            self.pack('b', live)
 
 
 class TestRelease(unittest.TestCase):

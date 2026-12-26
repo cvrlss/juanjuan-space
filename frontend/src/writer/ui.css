@@ -14,6 +14,11 @@ dialog#modal.revision{width:min(95vw,1030px);height:min(calc(var(--screen)*.92),
 .revTools{flex:none;flex-wrap:wrap;gap:6px;background:var(--inset);padding:7px 14px;border-bottom:1px solid var(--line);justify-content:center}
 .revTools>div+div{border-left:1px solid var(--line);padding-left:6px}
 .revTools:empty{display:none}
+.revTools.moreTools{
+ scroll-padding-inline-end:26px;
+ -webkit-mask-image:linear-gradient(to right,#000 calc(100% - 24px),transparent);
+ mask-image:linear-gradient(to right,#000 calc(100% - 24px),transparent)
+}
 .revTools small{color:var(--sub);margin-left:12px}
 .revTools button,.revMenu button,.revBubble button,.noteType button{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:31px;height:32px;padding:0 6px;border-radius:7px;font:500 13px/1 var(--face);color:var(--sub);white-space:nowrap}
 #revForm [data-cmd] :is(b,i,u,s){font-size:16px;font-family:Georgia,serif}

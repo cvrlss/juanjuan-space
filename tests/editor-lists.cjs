@@ -9,6 +9,15 @@ async function editorLists(browser,mobile=false,file='build/卷卷空间.html'){
   await p.act('doc',16)
   await p.act('revise','q16-0')
   const body=p.locator('#edit-body')
+  if(mobile){
+   const bar=p.locator('.revTools')
+   await p.waitForSelector('.revTools.moreTools')
+   await bar.evaluate(el=>{el.scrollLeft=el.scrollWidth})
+   await p.waitForSelector('.revTools.moreTools',{state:'detached'})
+   assert(await bar.evaluate(el=>el.scrollLeft>0&&el.scrollLeft+el.clientWidth>=el.scrollWidth-1))
+   await bar.evaluate(el=>{el.scrollLeft=0})
+   await p.waitForSelector('.revTools.moreTools')
+  }
   const press=k=>p.keyboard.press(k)
   const tool=async(cmd='bullet')=>{
    const btn=p.locator('.revTools [data-cmd="'+cmd+'"]')

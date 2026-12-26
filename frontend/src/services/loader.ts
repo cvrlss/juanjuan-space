@@ -3,6 +3,7 @@ import {bookFields, revisionValues, edition} from './fields.js'
 import {hub} from '../stores/workspace.js'
 import {sourceById} from '../stores/study.js'
 import {loadGroup} from './publish'
+import {withStyles} from './styles'
 
 import {available,waitUntil} from './parts'
 export {available,waitUntil,editPart} from './parts'
@@ -51,11 +52,11 @@ export function fetchPart(key:string):Promise<void>{
  const job=(async()=>{
   switch(key){
    case 'rich':{
-    const [engine]=await Promise.all([import('../writer/rich.js'),fetchPart('md')])
+    const [engine]=await Promise.all([withStyles('rich',()=>import('../writer/rich.js')),fetchPart('md')])
     writers.rich=engine.default
     break
    }
-   case 'java':writers.java=(await import('../writer/java.js')).default;break
+   case 'java':writers.java=(await withStyles('java',()=>import('../writer/java.js'))).default;break
    case 'md':await loadMarkdown();break
    case 'course-meta':{
     const {detail,...meta}=await jsonPart<{detail:Record<number,object>;sources:unknown;fig:unknown}>(key)

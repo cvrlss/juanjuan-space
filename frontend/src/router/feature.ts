@@ -1,15 +1,16 @@
 import {fetchPart,waitUntil} from '../services/loader'
+import {withStyles} from '../services/styles'
 const loaders={
- posts:()=>import('../views/Posts.vue'),
- bank:()=>import('../features/bank.js'),
- personal:()=>import('../features/personal'),
+ posts:()=>withStyles('Posts',()=>import('../views/Posts.vue')),
+ bank:()=>withStyles('bank',()=>import('../features/bank.js')),
+ personal:()=>withStyles('personal',()=>import('../features/personal')),
  algo:async()=>{
-  const [view]=await Promise.all([import('../features/algorithm.js'),fetchPart('algo-meta')])
+  const [view]=await Promise.all([withStyles('algorithm',()=>import('../features/algorithm.js')),fetchPart('algo-meta')])
   view.initialize()
   return view
  },
  course:async()=>{
-  const [view]=await Promise.all([import('../features/chapter.js'),fetchPart('course-meta')])
+  const [view]=await Promise.all([withStyles('chapter',()=>import('../features/chapter.js')),fetchPart('course-meta')])
   return view
  }
 }

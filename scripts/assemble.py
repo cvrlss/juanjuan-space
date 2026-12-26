@@ -67,6 +67,21 @@ def offline_edition(sheet, media):
             else:target.write(fields[part['id']])
     return url
 
+def lazy_styles(manifest,entry):
+    # Keep the same dependency order as the bundle, including shared reader CSS.
+    def collect(key,seen,paths):
+        if key in seen:return
+        seen.add(key)
+        chunk=manifest[key]
+        for dep in chunk.get('imports',[]):collect(dep,seen,paths)
+        paths.extend(p for p in chunk.get('css',[]) if p not in paths)
+    result={}
+    for key in entry.get('dynamicImports',[]):
+        paths=[]
+        collect(key,{'frontend/src/main.ts'},paths)
+        if paths:result[manifest[key]['name']]=paths
+    return result
+
 def online(sheet):
     manifest=json.loads(read(web/'.vite/manifest.json'))
     entry=manifest['frontend/src/main.ts']
@@ -80,7 +95,7 @@ def online(sheet):
     for key in entry.get('imports',[]):
         tags.append(f'<link rel="modulepreload" href="{manifest[key]["file"]}">')
     tags.append(f'<script type="module" src="{entry["file"]}"></script>')
-    data=tag('catalog',sheet)+tag('edition',{})
+    data=tag('catalog',sheet)+tag('edition',{})+tag('lazyStyles',lazy_styles(manifest,entry))
     page=shell('\n'.join(tags),data,styles).encode()
     (out/'index.html').write_bytes(page)
     (out/'_routes.json').write_bytes(b'{"version":1,"include":["/api/*"],"exclude":[]}')
