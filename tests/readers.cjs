@@ -2,7 +2,44 @@ const assert=require('node:assert/strict')
 const key='zhizhan.study.v2'
 const read=p=>p.evaluate(key=>JSON.parse(localStorage.getItem(key)),key)
 
+async function checkOutline(p){
+ await p.act('go','bank')
+ await p.act('doc',16)
+ await p.waitForSelector('.q .answer')
+ await p.ready()
+ const cards=p.locator('.reader .q')
+ const ids=await cards.evaluateAll(items=>items.map(item=>item.id))
+ const active=async index=>{
+  await p.waitForFunction(id=>document.querySelector('.tocLink[aria-current]')?.dataset.v===id,ids[index])
+  assert.equal(await p.textContent('.tocCount strong'),String(index+1))
+ }
+ await active(0)
+ for(const distance of [4,-4,4]){
+  await cards.nth(1).evaluate((card,d)=>scrollBy(0,card.getBoundingClientRect().top-(innerHeight/2+d)),distance)
+  await active(distance>0?0:1)
+ }
+ await p.evaluate(()=>scrollTo(0,0))
+ await p.act('read',1)
+ await p.waitForSelector('.q .reveal')
+ await active(0)
+ // Several collapsed cards fit above the midpoint. An explicit jump wins.
+ await p.act('locate',ids[3])
+ await active(3)
+ await p.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight))
+ await active(ids.length-1)
+ await p.waitForFunction(()=>history.state?.y===scrollY)
+ const end=await p.evaluate(()=>scrollY)
+ await p.reload()
+ await active(ids.length-1)
+ assert(Math.abs(await p.evaluate(()=>scrollY)-end)<=1,'Reload must not shift short final questions')
+}
+
 module.exports=async function readers({open,newPage,url}){
+ for(const width of [1366,390]){
+  const reader=await open(width,844)
+  try{await checkOutline(reader)}finally{await reader.context().close()}
+ }
+ console.log('Outline passed: midpoint in both directions, explicit jumps and final bookmarks')
  const p=await open(390,844)
  assert.equal(await p.locator('html.canEdit').count(),0)
  assert.equal(await p.evaluate(async()=>(await fetch('/api/learning',{headers:{'X-Juan':'1'}})).status),401)
@@ -51,7 +88,9 @@ module.exports=async function readers({open,newPage,url}){
  await p.act('questionPlan',target)
  await p.act('questionPlan',target)
  await p.locator('#q'+target).evaluate(el=>scrollBy(0,el.getBoundingClientRect().top-65))
- await p.waitForFunction(id=>location.hash.endsWith('/'+id),target)
+ // The plan button can already have centered this question. Wait for the
+ // final scroll offset to reach history, even if the question ID is unchanged.
+ await p.waitForFunction(id=>location.hash.endsWith('/'+id)&&history.state?.y===scrollY,target)
  const pos=await p.evaluate(()=>scrollY)
  await p.goBack()
  await p.waitForSelector('.topicGrid')

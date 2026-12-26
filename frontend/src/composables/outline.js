@@ -55,8 +55,13 @@ function syncOutline(){
  if(o.pin&&o.pin.y!==scrollY)o.pin=null;
  let j=o.pin?.index;
  if(j==null){
-  if(scrollY>0&&scrollY+innerHeight>=document.documentElement.scrollHeight-1)j=o.targets.length-1;
-  else j=Math.max(0,o.targets.findLastIndex(el=>el.getBoundingClientRect().top<=o.top+10))
+  if(nav.page==='doc'&&scrollY<=0)j=0;
+  else if(scrollY>0&&scrollY+innerHeight>=document.documentElement.scrollHeight-1)j=o.targets.length-1;
+  else{
+   // Questions switch at mid-screen. Chapter tools still follow the top section.
+   const line=nav.page==='doc'?innerHeight/2:o.top+10;
+   j=Math.max(0,o.targets.findLastIndex(el=>el.getBoundingClientRect().top<=line))
+  }
  }
  if(o.active!==j){
   o.targets[o.active]?.classList.remove('focused','ccHighlight');
@@ -71,8 +76,10 @@ function syncOutline(){
 function locateOutline(target,offset=0){
  const index=outline.targets.indexOf(target);
  if(index<0)return;
- target.scrollIntoView({block:'start',behavior:'instant'});
- if(offset)scrollBy(0,offset);
+ // A mid-screen bookmark can have a negative offset. Apply it before the
+ // browser clamps the scroll position at the end of a short question list.
+ if(offset)scrollBy({top:target.getBoundingClientRect().top-outline.top+offset,behavior:'instant'});
+ else target.scrollIntoView({block:'start',behavior:'instant'});
  outline.pin={index,y:scrollY};
  if(nav.page==='doc'){
   target.classList.add('focused')
