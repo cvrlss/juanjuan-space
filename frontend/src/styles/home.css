@@ -1,3 +1,94 @@
+/* Continue reading, daily plan and study modules. */
+.studyHome .homeWelcome:has(.studyCat){
+ background:linear-gradient(108deg,var(--panel) 2%,color-mix(in srgb,var(--lite) 66%,var(--panel)) 90%);
+ box-shadow:var(--paper-shadow)
+}
+.studyHome .homeWelcome:has(.studyCat) .resumeFrom strong{font-weight:650;gap:7px}
+.studyHome .homeWelcome:has(.studyCat) .resumeFrom strong:before{
+ width:10px;height:14px;margin:0;box-shadow:none;border-radius:1px;background:var(--solid);
+ clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%)
+}
+.studyHome .homeWelcome .homeIllustration.studyCat{
+ box-shadow:0 0 0 4px color-mix(in srgb,var(--panel) 88%,transparent),0 12px 21px -9px #1d2d2140;
+ border-radius:50% 50% 18px 18px;max-width:200px
+}
+.studyHome .homeWelcome .welcomeCopy h1:not(.homeTitle){line-height:1.45;letter-spacing:.01em;text-wrap:balance;word-break:normal;overflow-wrap:anywhere}
+.studyHome .homeWelcome:has(.studyCat) .welcomeActions .primary{
+ padding-inline:18px;box-shadow:0 5px 13px -6px color-mix(in srgb,var(--solid) 52%,transparent)
+}
+.studyHome .homeWelcome:has(.studyCat) .welcomeActions .outline{font-weight:550}
+.studyHome .welcomeActions .primary .i{opacity:.94}
+.studyHome #plan{box-shadow:var(--paper-shadow)}
+#plan .miniHead h2,.studyHome .shelfHead h2{letter-spacing:.015em;font-weight:670;white-space:nowrap}
+#plan .planDate{min-height:36px;color:var(--sub)}
+#plan .task .taskOpen{font-size:14px;line-height:1.55;text-wrap:pretty}
+#plan .task .taskTick,#plan .task .icon{min-width:32px;min-height:39px}
+#plan .task .taskTick{place-content:center;margin-inline-start:-4px}
+#plan .dayLinks button{min-height:32px;font-size:13px}
+#plan .task .icon{opacity:.88}
+.studyHome .studyShelf .switch button{min-width:35px;height:33px}
+.studyHome .studyShelf .quiet{min-height:38px}
+.studyHome .studyUnit{box-shadow:var(--paper-shadow)}
+.studyHome .homeCourses .unitText b{font-weight:660;letter-spacing:.005em;color:color-mix(in srgb,var(--tone) 45%,var(--txt))}
+.studyHome .unitProgress{font-weight:560;font-variant-numeric:tabular-nums}
+.studyHome .studyUnit .unitText small{color:var(--sub)}
+@media(min-width:1001px){
+ .studyHome .homeWelcome:has(.studyCat){padding:clamp(26px,2.6vw,39px);gap:25px}
+ .studyHome .homeWelcome .homeIllustration.studyCat{width:31%;margin-right:2px}
+ .studyHome .homeWelcome:has(.studyCat) .homeTitle{font-size:clamp(29px,2.57vw,39px)}
+ .studyHome .resumeFrom{font-size:14px}
+ .studyHome .homeCourses:not(.compact) .studyUnit{min-height:164px;gap:20px;padding-top:22px}
+ .studyHome .homeCourses:not(.compact) .unitText b{font-size:23px}
+ .studyHome .homeCourses:not(.compact) .unitText small{font-size:14px}
+ .studyHome .homeCourses:not(.compact) .unitProgress{font-size:13px;gap:9px;max-width:54%}
+ .studyHome .homeCourses:not(.compact) .studyUnit img{width:52%;mask-image:linear-gradient(92deg,transparent 4%,#0001 17%,#0009 39%,#000 62%)}
+ .studyHome .shelfHead{margin-bottom:16px}
+}
+@media(min-width:681px) and (max-width:900px){
+ .studyHome .homeWelcome:has(.studyCat){min-height:200px;padding:22px 28px}
+ .studyHome .homeWelcome .homeIllustration.studyCat{width:160px;aspect-ratio:1.13;border-radius:50% 50% 15px 15px}
+ .studyHome .homeWelcome:has(.studyCat) .homeTitle{font-size:28px}
+}
+@media(max-width:680px){
+ .studyHome .homeWelcome:has(.studyCat){padding:17px 18px;gap:13px}
+ .studyHome .homeWelcome:has(.studyCat) .resumeFrom{font-size:12px}
+ .studyHome .homeWelcome:has(.studyCat) .resumeFrom span{font-size:12px;line-height:1.45}
+ .studyHome .homeWelcome .homeIllustration.studyCat{width:26%;max-width:102px;border-radius:50% 50% 12px 12px}
+ .studyHome .homeWelcome:has(.studyCat) .welcomeActions{gap:5px}
+ .studyHome .homeWelcome:has(.studyCat) .welcomeActions .primary{padding-inline:12px}
+ .studyHome .homeWelcome:has(.studyCat) .welcomeActions button{font-size:13px;gap:5px;min-height:40px;padding-inline:7px}
+ .studyHome .homeWelcome:has(.studyCat) .welcomeCopy h1{margin:9px 0 14px;font-size:19px}
+ .studyHome .homeWelcome:has(.studyCat) .welcomeCopy .homeTitle{font-size:24px}
+ .studyHome .homeCourses .studyUnit{min-height:74px;padding:10px 13px;background:color-mix(in srgb,var(--tint) 9%,var(--panel));border-color:color-mix(in srgb,var(--tone) 13%,var(--panel))}
+ .dark .studyHome .homeCourses .studyUnit{background:color-mix(in srgb,var(--tint) 7%,var(--panel))}
+ .studyHome .homeCourses.compact .studyUnit{min-height:57px;padding-block:7px}
+ .studyHome .homeCourses .unitText b{font-size:16px}
+ .studyHome .homeCourses .unitText small{font-size:12px;line-height:1.55}
+ .studyHome .unitProgress{font-size:12px}
+ .studyHome .studyShelf .switch button{min-width:35px;height:34px}
+ #plan .dayLinks button{min-height:36px}
+ #plan .task input{min-height:34px}
+ .studyHome .shelfHead{gap:9px;flex-wrap:wrap;row-gap:4px}
+ .studyHome .shelfHead h2{flex:1 0 max-content}
+ #plan .task .taskOpen{font-size:13px}
+ #plan .task.row{gap:5px}
+ #plan .task .taskTick{min-width:28px}
+}
+@media(max-width:378px){
+ .studyHome .homeWelcome:has(.studyCat){padding-inline:13px;gap:8px}
+ .studyHome .homeWelcome .homeIllustration.studyCat{width:22%}
+ .studyHome .homeWelcome:has(.studyCat) .welcomeActions button{padding-inline:6px;font-size:12px}
+ .studyHome .homeWelcome:has(.studyCat) .welcomeActions .primary{padding-inline:9px}
+ .studyHome .homeWelcome:has(.studyCat) .resumeFrom span{font-size:11px}
+ .studyHome .studyShelf .shelfHead{gap:4px}
+ .studyHome .studyShelf .shelfHead .quiet{padding:4px;gap:3px}
+ .studyHome .studyShelf .shelfHead .quiet .i{display:none}
+ .studyHome .homeCourses .studyUnit{gap:9px;padding-inline:10px}
+ .studyHome .unitProgress{font-size:11px}
+ .studyHome .unitProgress .track{width:55px}
+ .studyHome .homeCourses .unitText small{font-size:11.5px}
+}
+
 body.inStudy{min-height:100svh}
 main:has(.studyHome){padding-top:10px}
 body:has(.studyHome){background:radial-gradient(ellipse 60% 385px at 35% 0%,color-mix(in srgb,var(--lite) 83%,transparent),transparent),var(--bg);background-repeat:no-repeat}

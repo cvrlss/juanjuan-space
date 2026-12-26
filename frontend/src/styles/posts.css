@@ -77,3 +77,63 @@
  .inkBtn{padding:0 10px}
  .toolsLine .minor .i{display:none}
 }
+
+/* The personal pages borrow their paper and light from their home-page links. */
+.appleSite .postsPage{--folio:#f9ead4;--folioInk:#85451f;--folioLine:#efe2cf;--folioPaper:#fffdf7;width:min(89%,952px);padding-top:clamp(104px,12.7vh,140px)}
+.appleSite .postsPage.projects{--folio:#e6efec;--folioInk:#255765;--folioLine:#d8e5df}
+html.dark .appleSite .postsPage{--folio:#382e26;--folioInk:#ffd7aa;--folioLine:#51443a;--folioPaper:#202f30}
+html.dark .appleSite .postsPage.projects{--folio:#223c3d;--folioInk:#b5e3ee;--folioLine:#344d4f}
+.appleSite .postsPage .postTools{font-weight:530}
+.appleSite .postsPage .postTools .backLink{color:var(--ink)}
+.appleSite .postsPage .postTools .loginLink{font-size:14px;min-height:42px}
+.appleSite .postsPage .subIntro{
+ padding:28px clamp(27px,3.2vw,52px);margin:16px 0 30px;min-height:clamp(159px,18vh,192px);position:relative;isolation:isolate;overflow:hidden;
+ border:1px solid var(--folioLine);border-radius:24px;background:linear-gradient(105deg,var(--folio) 9%,var(--paper) 87%);box-shadow:var(--paper-shadow)
+}
+.appleSite .postsPage .subIntro .emblem{position:absolute;z-index:-1;right:0;inset-block:0;width:52%;height:100%;border-radius:0;object-fit:cover;object-position:52% 61%;mask-image:linear-gradient(97deg,transparent 5%,#0003 19%,#000 55%)}
+html.dark .appleSite .postsPage .emblem{filter:brightness(.68) saturate(.9)}
+.appleSite .postsPage .subIntro h1{font-size:clamp(37px,3.6vw,52px);font-weight:700;color:var(--ink);letter-spacing:.035em}
+.appleSite .postsPage .subIntro small{color:var(--folioInk);font-family:Georgia,"Times New Roman",serif;font-size:13px;font-weight:500;letter-spacing:.19em;padding:10px 0 0 3px}
+.appleSite .postsPage .postTools.toolsLine{margin:-8px 0 18px}
+.appleSite .postsPage .toolsLine [data-v=notes]{padding-inline:13px;border-radius:14px;background:color-mix(in srgb,var(--folio) 56%,var(--paper));color:var(--folioInk);gap:8px}
+.appleSite .postsPage .nothing{border-top:1px solid var(--line);text-align:center;padding-top:clamp(34px,7svh,88px)}
+.appleSite .postsPage .nothing p{font-weight:550;line-height:1.6}
+.appleSite .postsPage .nothing .look,.appleSite .postsPage .builtinProject .look{
+ margin:15px auto 0;display:inline-flex;align-items:center;justify-content:center;width:max-content;max-width:100%;min-height:43px;
+ border-radius:26px;color:var(--folioInk);background:var(--folio);font-size:14px;gap:10px;font-weight:600;padding:0 16px
+}
+.appleSite .postsPage .nothing .look:hover,.appleSite .postsPage .builtinProject a:hover .look{background:var(--folioInk);color:var(--folio)}
+.appleSite .postsPage .builtinProject{border:1px solid var(--line);border-radius:22px;background:var(--folioPaper);box-shadow:var(--paper-shadow)}
+.appleSite .postsPage .builtinProject .rowLink{padding:20px;border-radius:inherit;gap:clamp(22px,3vw,39px)}
+.appleSite .postsPage .workRow .projectCover{border-radius:16px;aspect-ratio:1.65}
+.appleSite .postsPage .workRow .entryText strong{font-size:clamp(24px,2.4vw,32px);line-height:1.35}
+.appleSite .postsPage .workRow .entryText .excerpt{line-height:1.84;font-size:16px;color:color-mix(in srgb,var(--ink) 66%,var(--sub));margin:11px 0 15px;text-wrap:pretty}
+.appleSite .postsPage .workRow .tech{display:block;color:var(--folioInk);font-size:14px;font-weight:520;letter-spacing:.02em;margin:0 0 4px}
+.appleSite .postsPage .workRow .look{margin-left:0}
+.appleSite .postsPage :is(.loginLink,.backLink,.minor):focus-visible{outline:2px solid var(--ink);outline-offset:4px;border-radius:8px}
+@media(min-width:701px) and (max-width:950px){
+ .appleSite .postsPage .builtinProject .rowLink{grid-template-columns:1fr 1fr;padding:16px;gap:20px}
+ .appleSite .postsPage .builtinProject .projectCover{aspect-ratio:1.26}
+ .appleSite .postsPage .workRow .entryText .excerpt{font-size:14px}
+}
+@media(max-width:700px){
+ .appleSite .postsPage{padding:78px 0 46px;width:min(91%,560px)}
+ .appleSite .postsPage .subIntro{padding:17px 21px;margin:10px 0 19px;border-radius:18px;min-height:119px}
+ .appleSite .postsPage .subIntro .emblem{width:50%;object-position:60% center;mask-image:linear-gradient(93deg,transparent 6%,#0004 24%,#000 65%)}
+ .appleSite .postsPage .subIntro h1{font-size:clamp(28px,8.15vw,37px);letter-spacing:.03em}
+ .appleSite .postsPage .subIntro small{padding:8px 0 0 2px;font-size:11px}
+ .appleSite .postsPage .postTools.toolsLine{margin:-3px 0 15px}
+ .appleSite .postsPage .postTools .loginLink{font-size:13px}
+ .appleSite .postsPage .builtinProject{border-radius:19px}
+ .appleSite .postsPage .builtinProject .rowLink{padding:10px 10px 20px;gap:17px}
+ .appleSite .postsPage .workRow .projectCover{border-radius:13px;aspect-ratio:1.69}
+ .appleSite .postsPage .builtinProject .entryText{padding-inline:9px}
+ .appleSite .postsPage .workRow .entryText .excerpt{font-size:15px;margin:9px 0 11px}
+ .appleSite .postsPage .workRow .tech{font-size:13px;margin:0}
+ .appleSite .postsPage .builtinProject .look{margin-top:16px}
+}
+@media(max-width:350px){
+ .appleSite .postsPage .subIntro{min-height:104px;padding:14px 16px}
+ .appleSite .postsPage .subIntro .emblem{width:47%}
+ .appleSite .postsPage .builtinProject .entryText{padding-inline:5px}
+}

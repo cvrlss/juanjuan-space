@@ -3,8 +3,8 @@
 
 .ccArticle{max-width:880px;margin:auto}
 .ccSticky{position:sticky;top:var(--bar);z-index:3;margin-top:-21px;background:var(--bg);padding:10px 0 0}
-.ccSticky>.spread{gap:3px;padding-bottom:7px}.ccSticky .row{gap:5px}
-.ccSticky .quiet,.ccSticky .icon{height:35px;font-size:13px}
+.ccSticky>.spread{gap:3px;padding-bottom:5px}.ccSticky .row{gap:5px}
+.ccSticky .quiet,.ccSticky .icon{height:37px;font-size:13px}
 #ccProgress{height:2px;background:var(--line);border-radius:4px}
 #ccProgress i{background:var(--cc)}
 .ccPaper{padding:clamp(26px,5vw,62px);margin-top:14px;color:var(--txt);box-shadow:var(--shadow)}
@@ -53,3 +53,39 @@
 .ccTest details[open]>summary svg:last-child{transform:rotate(180deg)}.ccAnswer{padding:16px;line-height:1.85;background:var(--bg);border-radius:12px;margin-bottom:16px}.ccAnswer p{margin:0 0 12px}
 #ccQs{overflow:auto;max-height:49dvh}
 #ccNoteBtn,#ccStarBtn{display:inline-flex}.ccSticky [data-act="ccOutline"]{font-variant-numeric:tabular-nums}
+
+/* Chapter navigation and plan actions. */
+.ccMain .ccOverview{margin-top:28px}
+.ccMain .ccGroup{padding-top:20px}
+.ccMain .ccGroup h3{margin-bottom:12px;font-size:15px;font-weight:610;letter-spacing:.04em}
+.ccMain .ccGroup h3:before{width:4px;height:15px;border-radius:5px;background:var(--cc)}
+.ccMain .ccGroup .episodes,.ccMain .ccRail{box-shadow:var(--paper-shadow);border-radius:16px}
+.ccMain .ccGroup .ccLine{border-color:var(--soft-line)}
+.ccMain .ccLine .ccName{font-weight:565;gap:14px}
+.ccMain .ccLine .ccNum{display:inline-grid;place-items:center;flex-shrink:0;width:32px;min-width:32px;height:32px;border-radius:10px;font:600 14px/1 var(--face);font-variant-numeric:tabular-nums}
+.ccMain .ccLine .ccNum:not(.ccOk){background:color-mix(in srgb,var(--cc) 9%,var(--panel));color:var(--cc)}
+.ccMain .ccLine .ccNum.ccOk{background:var(--lite);color:var(--primary)}
+.ccMain .ccLine .cctools button{min-height:39px;min-width:39px;justify-content:center;border-radius:11px}
+.ccMain .ccLine .cctools .icon{color:var(--sub)}
+.ccMain .ccLine .cctools button:hover{background:var(--inset)}
+.ccMain .ccLine .cctools button:active{background:var(--lite)}
+.ccMain .ccLine .ccPlan{font-size:13px;font-weight:500}
+@media(max-width:620px){
+ .ccMain .ccOverview{margin-top:20px}
+ .ccMain .ccPath h2{font-size:21px}
+ .ccMain .ccGroup{padding-top:15px}
+ .ccMain .ccGroup h3{font-size:14px;margin-bottom:9px}
+ .ccMain .ccGroup .ccLine{padding-inline:12px 6px;gap:3px}
+ .ccMain .ccGroup .ccName{gap:10px;padding-block:11px;min-height:57px;line-height:1.52;font-weight:560}
+ .ccMain .ccGroup .ccNum{min-width:28px;width:28px;height:28px;border-radius:9px;font-size:13px}
+ .ccMain .ccLine .cctools{gap:2px}
+ .ccMain .ccLine .cctools button{height:40px;width:40px;min-width:40px}
+ .ccMain .ccLine .ccPlan .i{width:18px;height:18px}
+ .ccMain .ccLine .cctools [data-act=ccRead]{color:var(--cc)}
+}
+@media(max-width:365px){
+ .ccMain .ccGroup .ccLine{padding-inline:9px 3px}
+ .ccMain .ccGroup .ccName{gap:7px}
+ .ccMain .ccLine .cctools{gap:0}
+ .ccMain .ccLine .cctools button{width:37px;min-width:37px}
+}

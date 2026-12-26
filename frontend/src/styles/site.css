@@ -1,3 +1,76 @@
+/* Focus, status, and short lists. Keep the full search, preference and outline text. */
+#modal{border-radius:21px;box-shadow:0 16px 72px #17271929}
+#modal::backdrop{background:#17291f52;backdrop-filter:blur(5px)}
+.dark #modal::backdrop{background:#060e0dc4}
+#modal .findbar{background:var(--inset);border:1px solid var(--line);border-radius:13px;padding:6px 8px 6px 13px;min-height:51px}
+#modal .findbar:focus-within{border-color:var(--ring)}
+#modal .findbar .find{font-size:16px}
+#modal [data-act=close]{min-width:39px;min-height:39px}
+#modal .hits{scrollbar-width:thin;scroll-padding:7px}
+#modal .results button{border-color:var(--soft-line);padding:13px 14px;line-height:1.65}
+#modal .results :is(button.hot,button:hover){background:color-mix(in srgb,var(--lite) 68%,var(--panel));border-radius:11px}
+#modal .results button.hot{box-shadow:inset 3px 0 0 var(--primary)}
+#modal .results button.hot b{color:var(--txt)}
+#modal .results button b{margin-top:3px;line-height:1.61;font-weight:600}
+#modal .hits button small:first-child{font-weight:510;color:var(--primary);font-size:12.5px}
+#modal .hits button .cut{font-size:13px}
+#modal .hits mark{padding:0 .07em;border-radius:3px;background:#ffe2a3;color:#5a3610}
+.dark #modal .hits mark{background:#825317;color:#fff1c9}
+#modal .results [data-act=locate]{min-height:53px;gap:12px;padding:12px 13px;font-size:14px;line-height:1.63}
+#modal .results [data-act=locate] .grow{font-weight:500}
+#modal .results [data-act=locate].hot .grow{font-weight:650;color:var(--primary)}
+#modal .results [data-act=locate] small{font-size:12px;white-space:nowrap}
+#modal:has(.studyPrefs) .studyPrefs{line-height:1.57}
+#modal .studyPrefs section{padding:16px 0 13px}
+#modal .studyPrefs h3{font-weight:635;margin-bottom:5px}
+#modal .studyPrefs :is(.quiet,.outline){min-height:38px}
+#modal .studyPrefs [data-act=size]{height:39px;width:39px;border-radius:11px;font-weight:550}
+#modal .studyPrefs .prefRow .switch button{min-height:36px;line-height:1.4;font-weight:535}
+#modal .studyPrefs .prefRow .switch button.on{font-weight:650}
+#modal .studyPrefs #accountLine p{line-height:1.7}
+#modal .studyPrefs :is(h3,summary) .i{width:17px;height:17px}
+#modal .studyPrefs details summary{min-height:48px}
+.reader .box.results,.reader .box:has(>.results),.reader.favoritePage>.box{box-shadow:var(--paper-shadow)}
+.reader .box.results{padding:7px 13px}
+.reader .box.results button{min-height:64px;border-color:var(--soft-line);padding:13px}
+.reader .box.results button b{line-height:1.6;font-weight:590}
+.reader .box.results button:hover{background:var(--inset);border-radius:11px}
+main .stats{gap:13px;margin-block:17px}
+main .stats .box{margin:0;border-radius:16px;box-shadow:var(--paper-shadow);padding:18px 21px}
+main .stats .box b{font:600 27px/1.37 var(--face);font-variant-numeric:tabular-nums;margin-top:6px}
+main .stats+.box .statrow,main .box>.statrow{min-height:44px;line-height:1.5;gap:12px;font-variant-numeric:tabular-nums;border-radius:10px}
+main .box>.statrow span:first-child{font-weight:540}
+main .box>.statrow:hover{background:var(--inset)}
+@media(max-width:620px){
+ #modal:has(.hits){padding:14px}
+ #modal .findbar{padding:4px 4px 4px 11px;gap:7px}
+ #modal .results button,#modal .results [data-act=locate]{padding:11px;gap:7px}
+ #modal .hits button .cut{font-size:12px}
+ #modal .hits button b{font-size:14.5px}
+ #modal .results [data-act=locate]{font-size:14px;text-wrap:pretty}
+ #modal:has(.studyPrefs) .studyPrefs .sceneChoice{flex-wrap:wrap;margin:6px 0;gap:7px}
+ #modal:has(.studyPrefs) .studyPrefs .sceneChoice .switch{flex:1 1 216px;display:flex}
+ #modal:has(.studyPrefs) .studyPrefs .sceneChoice .switch button{flex:1 0 auto;padding-inline:6px}
+ .reader .box.results{padding:5px 9px}
+ .reader .box.results button{padding:12px 7px}
+ .reader .box.results button b{font-size:14.5px}
+ main .stats{gap:9px;margin-block:13px 16px}
+ main .stats .box{padding:13px 15px;border-radius:14px}
+ main .stats .box small{font-size:13px}
+ main .stats .box b{margin-top:2px;font-size:24px}
+ main .box>.statrow{padding-inline:5px;gap:9px}
+ main:has(>.stats)>.dochead{gap:11px;align-items:center;margin-bottom:16px}
+ main:has(>.stats)>.dochead .grow{flex:1 1 172px;min-width:0}
+ main:has(>.stats)>.dochead h1{font-size:22px}
+ main:has(>.stats)>.dochead .fine{font-size:12px;line-height:1.7;text-wrap:pretty}
+ main:has(>.stats)>.dochead .tools .outline{padding-inline:10px}
+}
+@media(max-width:380px){
+ #modal .studyPrefs .sceneChoice .switch{flex-basis:100%}
+ #modal .studyPrefs .sceneChoice .switch button{font-size:12px}
+ #modal .results [data-act=locate] small{font-size:11.5px}
+}
+
 html:not(.canEdit) .bookEdit{display:none!important}
 #editor.accountForm input{display:block;width:100%;margin:8px 0 16px;padding:12px;font:inherit;font-size:16px;background:var(--inset);border-radius:10px;color:var(--txt);border:1px solid var(--line)}
 #accountLine .row{gap:8px}

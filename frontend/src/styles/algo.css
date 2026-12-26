@@ -296,3 +296,155 @@ body.inAlgo main{max-width:1850px;width:calc(100% - 36px);padding:0;height:calc(
  .aTaskBar .aMini a{display:none}
  .aBread .quiet{font-size:11px}
 }
+
+/* Keep all selectors, progress and actions visible, including the returning-reader case. */
+.algobase .aHeading .aTitle h1{font-variant-numeric:lining-nums;letter-spacing:-.025em}
+.algobase header.aHeading{padding:15px 0 21px}
+.algobase :is(.aTable,.aIndex,.aFilters){box-shadow:var(--paper-shadow)}
+.algobase .aSources button{font-weight:580}
+.algobase .aSources .on{font-weight:665}
+.algobase .aSources button.on,.algobase .aIndex button.active,.aTask .aTab.active{background:var(--mist);color:var(--mint)}
+.algobase .aFilters{padding:11px 13px}
+.algobase .aFilters select{background-color:var(--panel);color:var(--sub)}
+.algobase .aFilters .aSearch{background-color:var(--inset);border-color:var(--soft-line)}
+.algobase .aFilters .aSearch:focus-within,.algobase .aFilters select:focus-visible{border-color:var(--mint);box-shadow:0 0 0 2px color-mix(in srgb,var(--mint) 15%,transparent)}
+.algobase .aInfo{margin:8px 0 6px}
+.algobase .aInfo .quiet,.algobase .aFilters .quiet{min-height:37px;color:var(--sub)}
+.algobase .aInfo .quiet{padding-right:3px}
+.algobase .aGroupTop{font-weight:660;padding-block:6px 12px}
+.algobase .aGroupTop small{font-size:12px;font-weight:500;line-height:1.5}
+.algobase .aRowMain .aPTitle{font-weight:565}
+.algobase .aRow .aDiff{font-weight:570}
+.algobase .aRow{border-color:var(--soft-line)}
+.algobase .aRank{font-weight:610;color:var(--mint)}
+.algobase :is(.aRow .quiet,.aRow .icon,.aBread .quiet){min-height:39px;min-width:39px}
+.algobase .aRow .algoStar{flex:none}
+.algobase .aIndex button{min-height:36px}
+.algobase .aIndex button.active small{color:var(--mint)}
+.algobase .aHeading .aHeaderRight .primary{background:#336c5a;color:#fff}
+.dark .algobase .aHeading .aHeaderRight .primary{background:var(--mint);color:#122c23}
+@media(min-width:981px){
+ .algobase .aGroup+.aGroup{margin-top:23px}
+ .algobase .aHeading .aTitle h1{font-size:clamp(28px,2.58vw,37px)}
+ .algobase .aIndex{padding:0 10px 10px}
+ .algobase .aIndex button{border-radius:9px}
+ .algobase .aGroupTop{font-size:19px}
+ .algobase .aRowMain{min-height:58px}
+ .algobase .aRowMain .aPTitle{font-size:15.5px}
+}
+@media(max-width:980px){
+ .algobase header.aHeading{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:'title title progress' 'switch resume random';gap:12px 10px;align-items:center;padding:10px 0 13px}
+ .algobase header.aHeading:not(:has([data-act=ahResume])){grid-template-areas:'title title progress' 'switch switch random'}
+ .algobase .aHeading .aTitle{grid-area:title;width:auto;min-width:0;gap:11px}
+ .algobase .aHeading .aHeaderRight{display:contents}
+ .algobase .aHeading #aSummary{grid-area:progress;justify-self:end;width:120px;min-width:0;margin:0;padding:0;text-align:right}
+ .algobase .aHeading #aSummary small{font-variant-numeric:tabular-nums}
+ .algobase .aHeading #aSummary .track{height:4px;margin-top:6px}
+ .algobase .aHeading .aSources{grid-area:switch;width:auto;max-width:420px;padding:3px;gap:2px;border-radius:13px}
+ .algobase .aHeading .aSources button{flex:1 0 auto;padding-inline:10px;height:36px;border-radius:10px;white-space:nowrap}
+ .algobase .aHeading .aHeaderRight button{height:41px;justify-content:center;min-width:100px;padding:0 13px}
+ .algobase .aHeading [data-act=ahRandom]{grid-area:random}
+ .algobase .aHeading [data-act=ahResume]{grid-area:resume}
+ .algobase .aIndex{border-radius:12px;padding:3px;gap:2px;scroll-padding:12px}
+ .algobase .aIndex button{border-radius:9px}
+ .algobase .aIndex::after{content:"";min-width:1px}
+ .algobase #aLists.withIndex{gap:4px}
+}
+@media(max-width:760px){
+ .algobase .aHeading .aTitle img{width:64px;height:50px;border-radius:12px}
+ .algobase .aHeading .aTitle h1{font-size:clamp(20px,5vw,27px);margin-top:3px;line-height:1.2}
+ .algobase .aHeading .aTitle small{font-size:12px;gap:4px}
+ .algobase .aHeading .aTitle small .i{width:14px;height:14px}
+ .algobase .aHeading #aSummary{width:102px}
+ .algobase .aInfo{font-size:12px;line-height:1.7;margin:4px 1px}
+ .algobase .aGroupTop{font-size:17px;padding:7px 3px;gap:7px;min-height:40px}
+ .algobase .aIndex button{font-size:13px;gap:5px;padding:6px 12px}
+ .algobase .aFilters{padding:0;border:none;background:none;box-shadow:none;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+ .algobase .aFilters .aSearch{grid-column:span 6;width:100%;height:40px;font-size:14px;background:var(--panel);border-color:var(--line);border-radius:12px}
+ .algobase .aFilters select,.algobase .aFilters .quiet{min-width:0;min-height:37px;height:37px;max-width:none;width:100%;font-size:13px;border-radius:10px}
+ .algobase .aFilters select{grid-column:span 2;padding:0 7px}
+ .algobase .aFilters select:last-of-type{grid-column:span 4}
+ .algobase .aFilters .quiet{grid-column:span 2;color:var(--sub);padding:0;justify-content:center;gap:6px}
+ .algobase .aRow{padding-inline:12px 5px;gap:1px}
+ .algobase .aRowMain{padding-block:10px;row-gap:6px}
+ .algobase .aTable{border-radius:14px}
+ .algobase .aRow .aTags span{font-size:11.5px;line-height:1.5;padding:2px 7px}
+ .algobase .aRowMain .aPTitle{font-size:14.5px;line-height:1.55}
+ .algobase .aRow .aDiff{font-size:11.5px;line-height:1.45;min-width:36px;text-align:center}
+ .algobase .aRow .algoStar{width:40px;height:42px}
+ .algobase .aRow .aFreq{font-variant-numeric:tabular-nums;font-size:12px}
+}
+@media(max-width:540px){
+ .algobase header.aHeading{gap:10px 8px;padding:6px 0 10px}
+ .algobase .aHeading .aTitle{gap:9px}
+ .algobase .aHeading .aTitle h1{font-size:clamp(18px,5.15vw,24px)}
+ .algobase .aHeading #aSummary{width:92px}
+ .algobase .aHeading .aTitle img{width:57px;height:47px;border-radius:11px}
+ .algobase .aHeading .aHeaderRight button{min-width:0;padding-inline:10px;gap:5px;font-weight:600;font-size:13px}
+ .algobase .aHeading:not(:has([data-act=ahResume])) .aHeaderRight button{width:92px}
+ .algobase .aHeading .aSources button{padding-inline:5px;font-size:13px}
+ .algobase .aHeading:has([data-act=ahResume]) .aSources button{font-size:12px;padding-inline:3px}
+ .algobase .aInfo .quiet{min-height:36px}
+ .algobase .aBread .quiet{font-size:13px;padding-inline:6px}
+ .algobase .aBread .returnLinks .quiet:first-child{padding-left:0}
+}
+@media(max-width:373px){
+ .algobase .aHeading .aTitle img{width:41px;height:41px}
+ .algobase .aHeading .aTitle{gap:7px}
+ .algobase .aHeading .aTitle h1{font-size:clamp(16px,5vw,18px)}
+ .algobase .aHeading #aSummary{width:81px}
+ .algobase .aHeading #aSummary small{font-size:11px}
+ .algobase .aHeading:not(:has([data-act=ahResume])) .aHeaderRight button{width:81px}
+ .algobase header.aHeading:has([data-act=ahResume]){grid-template-columns:minmax(0,1fr) 81px;grid-template-areas:'title progress' 'switch switch' 'resume random';gap:7px}
+ .algobase .aHeading:has([data-act=ahResume]) .aSources button{font-size:13px}
+ .algobase .aHeading:has([data-act=ahResume]) .aHeaderRight button{font-size:12px;width:100%;min-width:0}
+ .algobase .aFilters select,.algobase .aFilters .quiet{font-size:12px;padding-inline:6px}
+ .algobase .aRowMain{column-gap:5px}
+ .algobase .aRow{padding-inline:9px 3px}
+ .algobase .aRowMain .aPTitle{font-size:14px}
+ .algobase .aInfo,.algobase .aBread .quiet{font-size:12px}
+}
+@media(hover:hover){
+ .algobase .aHeading .aHeaderRight .primary:hover{filter:brightness(.94)}
+ .algobase .aRow:hover{background:color-mix(in srgb,var(--mist) 26%,var(--panel))}
+ .algobase .aRowMain:hover .aPTitle{color:var(--mint)}
+}
+
+/* The code pane stays scrollable, with its saved width. */
+.aTask :is(.aTaskBar,.aReading,.aCode,.aDir){box-shadow:var(--paper-shadow)}
+.aTask .aTab{min-height:37px;border-radius:10px;font-weight:570}
+.aTask .aTab.active{font-weight:650}
+.aTask .aTaskBar{border-radius:14px}
+.aTask :is(.aDescription,.aTaskTitle) h1{font-weight:680;letter-spacing:0}
+.aTask #aGrades .gradeBtn{min-height:38px;font-size:13px}
+.aTask .aCode>header .quiet,.aTask .aCode>header .icon{min-height:37px;min-width:37px}
+.aTask .aCode>header strong{font-weight:635}
+.aTask .aCode>header small{border-radius:7px;background:var(--mist);color:var(--mint);font-weight:600}
+.aTask .javaScroll{--comment:#526956;--codepaper:#fafaf5}
+.dark .aTask .javaScroll{--comment:#a9bdb3;--codepaper:#182325}
+.aTask .javaScroll pre>div:before{opacity:1;color:var(--muted);font-variant-numeric:tabular-nums}
+.aTask .javaScroll pre>div:hover{background:color-mix(in srgb,var(--mint) 6%,transparent)}
+@media(min-width:761px){
+ .aTask .aTaskBar .quiet,.aTask .aTaskBar .icon{min-width:36px;min-height:37px}
+ .aTask .aTaskBar{min-height:49px}
+ .aTask .aTabs,.aTask .aCode>header{height:54px}
+ .aTask .aCode>header{padding-inline:17px 12px}
+ .aTask .aTab{padding:0 15px}
+ .aTask .javaScroll pre{line-height:1.72}
+}
+@media(max-width:760px){
+ .aTask .aTabs{height:49px;gap:5px;padding:5px 7px;justify-content:space-evenly}
+ .aTask .aTab{padding:0 7px;min-height:37px;flex:1 1 auto;gap:5px;justify-content:center}
+ .aTask #aGrades{padding:8px 10px;gap:5px}
+ .aTask #aGrades .row{gap:5px}
+ .aTask #aGrades .gradeBtn{padding-inline:9px;font-size:13px;gap:5px}
+ .aTask .javaScroll pre>div:before{width:31px;padding-right:7px;margin-right:9px}
+ .aTask .javaScroll pre{padding-top:12px}
+ .aTask .aCode>header{padding-inline:12px 8px;height:46px}
+ .aTask .aReading #aBody{padding:15px 17px}
+}
+@media(max-width:369px){
+ .aTask .aTab{font-size:13px;gap:4px}
+ .aTask #aGrades .gradeBtn{font-size:12px;padding-inline:5px}
+ .aTask .aReading #aBody{padding:13px}
+}

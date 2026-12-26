@@ -6,12 +6,16 @@ html{
  --cloud:#d3e9b985;--honey:#c57c29;--star:#cb9b45;--field:#fffefa;
  --float:0 7px 25px #3343220c,0 1px 3px #29341704;--shadow:0 2px 8px #33432204;
  --face:"Segoe UI Variable Display","Segoe UI","PingFang SC","Microsoft YaHei UI",sans-serif;
+ --paper-shadow:0 3px 5px -3px #243b2010,0 8px 22px -12px #33432118;
+ --soft-line:color-mix(in srgb,var(--line) 74%,transparent);
+ --ring:color-mix(in srgb,var(--primary) 63%,var(--muted));
  --display:Georgia,"STZhongsong","Songti SC","Noto Serif CJK SC","Source Han Serif SC","SimSun",serif
 }
 html.dark{
  --bg:#172124;--panel:#202e30;--inset:#29383a;--txt:#f5f3e5;--sub:#c8d2c9;--muted:#a6b5ac;--line:#374749;
  --primary:#c1dc9e;--lite:#304438;--solid:#c5dfa5;--onSolid:#1a2f20;--track:#364846;
  --cc:#efb886;--cream:#43372e;--green:#8fdfb8;--orange:#ffc183;--red:#ff9c9c;--honey:#ffd88a;--star:#e7b85d;
+ --paper-shadow:0 5px 14px #07151512;
  --cloud:#76a27736;--field:#1a292b;--float:0 12px 30px #0002;--shadow:none
 }
 body{font-family:var(--face);letter-spacing:.04px;overflow-x:clip}
@@ -195,11 +199,6 @@ body:has(.readingLayout) header#top{background:var(--bg)}
 .ccLine .ccName{gap:12px}
 .ccLine .ccName:focus-visible{outline-offset:-3px}
 .ccPath .ccGroup h3{font-weight:650}
-.topicGrid .card{border-radius:18px}
-.topicGrid:not(.list) .card{padding:20px 22px}
-.topicGrid:not(.list) .card h3{margin-top:13px}
-.topicGrid .tile{border-radius:13px;background:color-mix(in srgb,var(--primary) 10%,var(--panel))}
-.topicGrid .meter{font-size:12px}
 .topicGrid .card:hover .arrow{color:var(--primary)}
 .topicGrid .card:hover .tile{background:color-mix(in srgb,var(--primary) 16%,var(--panel))}
 .topicGrid .meta{color:var(--sub)}
@@ -229,7 +228,6 @@ body:has(.readingLayout) header#top{background:var(--bg)}
  .panel{padding:21px}
  .tocSearch kbd{display:none}
  .readingLayout .ccPaper{padding:22px 25px 20px}
- .topicGrid:not(.list) .card{padding:17px}
 }
 @media(max-width:850px){
  .kitRoom{height:clamp(245px,38vw,325px)}
@@ -256,7 +254,6 @@ body:has(.readingLayout) header#top{background:var(--bg)}
  .sectionhead .newMod{font-size:13px;padding:0 5px}
  .sectionhead .switch button{width:29px}
  .readingLayout .ccPaper{padding:19px 18px 16px}
- .topicGrid:not(.list) .card{padding:15px}
  .turnHelp{bottom:4%;font-size:11px;gap:4px}
  .turnHelp svg{width:17px}
  main{padding-top:18px}
@@ -288,9 +285,6 @@ body:has(.readingLayout) header#top{background:var(--bg)}
  .tocFind{display:none}
  .readingLayout .ccPaper{padding:6px 3px 14px;border:0;box-shadow:none;background:none}
  .ccGroup .ccLine{padding-inline:9px}.ccGroup .ccName{gap:7px}
- .topicGrid .card{border-radius:15px}
- .topicGrid:not(.list) .card{padding:14px}
- .topicGrid .tile{border-radius:10px}
  .readingLayout .q{border-radius:12px}
 }
 @media(max-width:409px){
@@ -307,4 +301,161 @@ body:has(.readingLayout) header#top{background:var(--bg)}
 
  .sectionhead h2{font-size:17px}
  .sectionhead .newMod{font-size:12px}
+}
+
+/* Navigation, shared focus and number styles. */
+body:not(.inSpace) :where(.topicItem,.task,.ccLine,.results,.tocItems,.switch,.aTable,.aSources,.tabs,.q,.primarynav) :is(button,a):focus-visible,
+body:not(.inSpace) :is(.studyUnit,.navTools button,.welcomeActions button):focus-visible{
+ outline:2px solid var(--ring);outline-offset:-2px
+}
+body:not(.inSpace) :where(.meta,.meter,.fine,.tocNo,.tocCount,.unitProgress,.aRank,.aFreq,.track,.planCount,.miniWeek,.ccNum){font-variant-numeric:tabular-nums}
+@media(min-width:761px){body:not(.inSpace) :is(.navGroup,.dockedLinks){box-shadow:var(--paper-shadow)}}
+#top .toprow .brand{letter-spacing:.03em}
+#top .toprow .brand .brandSection{color:var(--muted)}
+/* The same header stays available when the outline docks. */
+@media(max-width:620px){
+ .toprow .brand{min-height:39px}
+ .toprow .navGroup .i{stroke-width:1.8}
+ .toprow .navGroup button:active,.bankbar .quiet:active,.ccbar .quiet:active{background:var(--lite)}
+ .bankbar:not(.compactReader) .quiet,.ccbar .icon,.aBread .quiet{min-height:38px;font-size:13px;line-height:1.45}
+ .ccbar .quiet{min-height:38px;line-height:1.45}
+ .bankbar:not(.compactReader) .tools{gap:3px}
+ .bankbar:not(.compactReader) .quiet{padding-inline:5px}
+ .bankbar:not(.compactReader){row-gap:0}
+ main:has(>.bankbar:not(.compactReader)),main:has(.ccMain),main:has(>.algobase){padding-top:4px}
+ .bankbar:not(.compactReader) > .row:first-child .quiet:first-child,
+ .ccbar>.returnLinks .quiet,.aBread>.returnLinks .quiet{padding-left:0}
+}
+@media(max-width:359px){
+ .bankbar:not(.compactReader) .tools .quiet{font-size:12px;padding-inline:2px}
+}
+@media(prefers-reduced-motion:reduce){
+ button,a,.door,.studyUnit,.card,.track i,.appleTool,.painting{transition:none!important;animation:none!important}
+}
+
+/* Keep the original photographs, wordmark and portal layout. */
+.appleSite .appleDoors .door{
+ box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rim) 75%,transparent),0 9px 20px -14px color-mix(in srgb,var(--tone) 28%,transparent);
+ border-radius:clamp(18px,1.65vw,27px)
+}
+.appleSite .door .painting{mask-image:linear-gradient(97deg,transparent 5%,#0001 16%,#0009 37%,#000 54%)}
+.appleSite .door .doorText{gap:3px}
+.appleSite .door .doorText strong{letter-spacing:.055em}
+.appleSite .door .goMark{
+ color:var(--tone);justify-content:center;border-radius:50%;width:33px;height:33px;
+ background:color-mix(in srgb,var(--paper) 59%,transparent);border:1px solid color-mix(in srgb,var(--tone) 15%,transparent)
+}
+.appleSite .door .goMark .arr{width:18px;height:18px}
+.appleSite .door:focus-visible{outline-offset:4px}
+@media(min-width:1101px) and (min-aspect-ratio:10/11){
+ .appleSite .appleCopy{padding-left:0}
+ .appleSite .mast{padding-inline:min(8vw,140px)}
+ .appleSite .appleDoors .door{gap:clamp(10px,1.5svh,22px)}
+ .appleSite .door .doorText strong{font-size:clamp(22px,1.85vw,34px)}
+}
+@media(hover:hover){
+ .appleSite .door:hover{box-shadow:inset 0 0 0 1px var(--rim),0 12px 28px -13px color-mix(in srgb,var(--tone) 26%,transparent)}
+ .appleSite .door:hover .goMark{color:var(--paper);background:var(--tone)}
+}
+@media(max-width:700px) and (orientation:portrait),(max-width:570px){
+ .appleSite .appleTool{height:42px;width:42px}
+ .appleSite .door .doorText strong{font-weight:670;letter-spacing:.025em}
+ .appleSite .door .doorText small{font-size:clamp(13px,3.6vw,17px)}
+ .appleSite .appleDoors .door .goMark{width:29px;height:29px;left:40%;right:auto}
+ .appleSite .appleDoors .door .goMark .arr{width:16px;height:16px}
+ .appleSite .appleDoors .door{border-radius:17px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .appleSite .appleDoors .door .goMark{display:none}
+}
+@media(max-width:350px){
+ .appleSite .appleDoors .door .goMark{left:39%;width:26px;height:26px}
+}
+
+/* Topic and course catalogues share a visual rhythm. */
+main .hero{padding-block:clamp(24px,2.05vw,33px);box-shadow:var(--paper-shadow)}
+main .hero h1{line-height:1.22}
+main .hero p{margin:10px 0 20px;color:color-mix(in srgb,var(--head) 73%,var(--ink))}
+main .hero>p b{font-weight:650;font-variant-numeric:tabular-nums}
+main .hero .row button{min-height:40px}
+main>.shelf{margin:24px 0 16px;align-items:center}
+main>.shelf .tabs button{min-height:37px;font-weight:550}
+main>.shelf .tabs .on{font-weight:670}
+main>.shelf .switch button{width:36px;height:33px}
+main .topicItem .card{--hue:#52733f;--iconInk:var(--hue);--alpha:11%;border-radius:16px;box-shadow:var(--paper-shadow)}
+main .topicItem :is(.tint2,.tint6){--hue:#247074}
+main .topicItem :is(.tint1,.tint8){--hue:#a65332}
+main .topicItem :is(.tint0,.tint7){--hue:#91601e}
+main .topicItem :is(.tint4,.tint5){--hue:#446693}
+.dark main .topicItem .card{--iconInk:color-mix(in srgb,var(--hue) 39%,#fff);--alpha:29%}
+main .topicGrid .card .tile{color:var(--iconInk);background:color-mix(in srgb,var(--hue) var(--alpha),var(--panel));border-radius:13px}
+main .topicGrid .card .arrow{color:var(--muted);opacity:.73}
+main .topicGrid .card .track i{background:var(--iconInk)}
+main .topicGrid .card .meter{font-size:12px;font-weight:500;gap:10px}
+main .topicGrid .card .meta{gap:8px;font-weight:450}
+main .topicGrid .card .meta i{background:currentColor;opacity:.5}
+main .topicGrid .card h3{font-weight:660;line-height:1.4;overflow-wrap:anywhere}
+main .topicGrid:not(.list){column-gap:clamp(12px,1.4vw,20px);row-gap:16px}
+main .topicGrid:not(.list) .card{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto 1fr auto;column-gap:14px;row-gap:4px;align-items:start;min-height:122px;padding:19px 21px}
+main .topicGrid:not(.list) .card .spread{display:contents}
+main .topicGrid:not(.list) .card .tile{grid-row:1/3;width:48px;height:48px;align-self:start;margin-top:1px}
+main .topicGrid:not(.list) .card .arrow{position:absolute;top:16px;right:17px}
+main .topicGrid:not(.list) .card h3{margin:0;padding-right:24px;font-size:18px}
+main .topicGrid:not(.list) .card .meta{grid-column:2;flex-wrap:wrap;font-size:13px;row-gap:1px}
+main .topicGrid:not(.list) .card .meter{grid-column:1/-1;align-self:end;padding-top:14px}
+main .topicGrid:not(.list) .card .track{height:5px}
+main .topicGrid.list .card{padding-block:13px}
+main .topicGrid:not(.list).sortable .card h3{padding-right:33px}
+@media(hover:hover){
+ main .topicGrid .card:hover{border-color:color-mix(in srgb,var(--hue) 49%,var(--line));box-shadow:0 8px 19px -8px #3a523b23}
+ main .topicGrid .card:hover .arrow{opacity:1;color:var(--iconInk)}
+}
+@media(min-width:761px) and (max-width:1060px){
+ main .topicGrid:not(.list) .card{padding:16px;column-gap:10px}
+ main .topicGrid:not(.list) .card .tile{width:39px;height:39px}
+ main .topicGrid:not(.list) .card .meta{gap:5px;font-size:12px}
+ main .topicGrid:not(.list) .card h3{font-size:16px}
+}
+@media(max-width:760px){
+ main .hero{border-radius:18px}
+ main .hero p{margin:7px 0 15px;line-height:1.65}
+ main .topicGrid:not(.list) .card{padding:14px;column-gap:9px}
+ main .topicGrid:not(.list) .card .tile{width:37px;height:37px;border-radius:11px}
+ main .topicGrid:not(.list) .card .meta{font-size:12px;gap:6px}
+ main .topicGrid:not(.list) .card h3{font-size:16px}
+ main>.shelf{margin:18px 0 12px}
+}
+@media(max-width:620px){
+ main .bankbar:not(.compactReader){margin-bottom:7px}
+ main .ccMain>.ccbar{margin-bottom:8px}
+ main .hero{padding:17px 16px}
+ main .hero h1{font-size:25px}
+ main .hero .deskPhoto{mask-image:linear-gradient(95deg,transparent 4%,#0002 22%,#000 61%)}
+ main .hero.ccHero h1{font-size:21px;line-height:1.24}
+ main .hero.ccHero p{margin:7px 0 13px;line-height:1.6}
+ main>.shelf .tabs button{min-height:37px;padding-inline:12px;font-size:14px}
+ main .topicGrid:not(.list){gap:10px}
+ main .topicGrid:not(.list) .card{display:flex;flex-direction:column;align-items:stretch;row-gap:0;padding:13px 14px 12px;min-height:132px;border-radius:15px}
+ main .topicGrid:not(.list) .card .spread{display:flex;align-items:center}
+ main .topicGrid:not(.list) .card .arrow{position:static;margin:2px 0 0}
+ main .topicGrid:not(.list) .card .tile{width:34px;height:34px;margin:0}
+ main .topicGrid:not(.list) .card h3,main .topicGrid:not(.list).sortable .card h3{margin:9px 0 3px;font-size:16px;padding:0}
+ main .topicGrid:not(.list) .card .meter{width:100%;padding-top:11px;font-size:11.5px}
+ main .topicGrid .card .meta{font-size:12px}
+ main .topicGrid.list .card h3{font-size:15px}
+}
+@media(max-width:380px){
+ main .hero{padding-inline:13px}
+ main .hero .row{gap:5px}
+ main .hero .row button{padding-inline:9px}
+ main .hero.ccHero h1{font-size:20px}
+ main .topicGrid:not(.list) .card{padding:12px 11px;min-height:124px}
+ main .topicGrid:not(.list) .card h3{font-size:15px}
+ main .topicGrid:not(.list) .card .meta{gap:4px;font-size:11.5px}
+ main .topicGrid:not(.list) .card .tile{width:32px;height:32px}
+}
+@media(max-width:345px){
+ main .topicGrid:not(.list) .card .meta{font-size:11px;gap:3px}
+ main .hero .row button{padding-inline:8px}
+ main .hero .row button .i{width:15px}
 }
