@@ -3,6 +3,7 @@ import {computed} from 'vue'
 import Icon from './Icon.vue'
 import type {StudyItem} from '../types/content'
 import {renderNote} from '../features/modules'
+import {vReadingTables} from '../services/readingTables'
 const props=defineProps<{item:StudyItem}>()
 const body=computed(()=>props.item.richHTML||renderNote(props.item.body))
 </script>
@@ -10,7 +11,7 @@ const body=computed(()=>props.item.richHTML||renderNote(props.item.body))
  <a v-if="item.kind==='link'" class="webrow" target="_blank" rel="noreferrer noopener" :href="item.body"><Icon name="ne"/>{{item.body}}</a>
  <details v-else-if="item.kind==='card'" class="flip">
   <summary><Icon name="eye"/><span>查看答案</span><span>收起答案</span></summary>
-  <div class="prose personal" v-html="body"/>
+  <div v-reading-tables class="prose personal" v-html="body"/>
  </details>
- <div v-else class="prose personal" v-html="body"/>
+ <div v-else v-reading-tables class="prose personal" v-html="body"/>
 </template>

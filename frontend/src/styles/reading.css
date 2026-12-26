@@ -58,6 +58,7 @@
   margin: 0;
 }
 .partHeading .bookEdit { margin-left: auto; flex-shrink: 0 }
+.qhead .qActions{order:1}
 .bankManage.quiet{font-size:13px;color:var(--sub);padding:0 7px;height:32px}
 .bankAdd{display:flex;justify-content:flex-end;margin:12px 0}
 .bankAdd .outline{height:34px;font-size:13px;gap:5px}
@@ -71,48 +72,86 @@
 .bankConfirm .primary{background:var(--red);color:white}
 .readingLayout:not(:has(.readToc)) .reader{grid-column:1/-1}
 
+/* A phone can show a narrow comparison, or a labelled row for each item.
+   These rules never touch the editor or change the saved column widths. */
 .tableTools{display:none}
-@media(max-width:680px){
- .md-reading .tableTools{
+@media(max-width:960px){
+ :is(.md-reading,.personal,.postText) .tableTools{
   display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 8px;
-  color:var(--ink,var(--primary));font-size:14px;line-height:1.5;font-weight:650;user-select:none
+  color:var(--ink,var(--primary));font-size:.9em;line-height:1.5;font-weight:650;user-select:none
  }
- .md-reading .tableTools button{
-  white-space:nowrap;color:var(--sub);font-size:12px;background:var(--panel);border:1px solid var(--line);
-  min-height:34px;padding:5px 10px;border-radius:10px
+ :is(.md-reading,.personal,.postText) .tableTools:first-child{margin-top:0}
+ .tableTools button{
+  flex:none;color:var(--sub);font-size:13px;background:var(--panel);border:1px solid var(--line);
+  min-height:36px;padding:5px 11px;border-radius:10px
  }
- .md-reading :is(.tableWrapper>table,table).readTable:not(.byRow){
-  display:block;width:100%!important;max-width:100%;min-width:0!important;overflow-x:auto;
-  overscroll-behavior-x:contain;table-layout:auto;margin:6px 0 12px
+ .tableTools+.tableWrapper{margin:0}
+ :is(.md-reading,.personal,.postText) table:is(.readPair,.readTable){
+  font-size:.94em;line-height:1.65;word-break:normal;overflow-wrap:anywhere
  }
- .md-reading .readTable:not(.byRow) :is(td,th){min-width:7.5em;word-break:normal;overflow-wrap:break-word}
- .md-reading table.readTable.byRow{
-  display:block;margin:0 0 14px;width:100%!important;min-width:0!important;
-  overflow:visible;table-layout:auto;font-size:.94em;line-height:1.65;position:relative
+ :is(.md-reading,.personal,.postText) table.readPair{
+  display:table;width:100%;table-layout:fixed;overflow:visible
  }
- .md-reading .byRow colgroup{display:none}
- .md-reading .byRow :is(thead,tbody,tfoot){display:block}
- .md-reading .byRow .readHead{
+ :is(.md-reading,.personal,.postText) .readPair :is(td,th){padding:.55em .58em;vertical-align:top}
+ :is(.md-reading,.personal,.postText) .readPair tr>:first-child:not(:last-child){
+  width:35%;min-width:0
+ }
+ @media(max-width:360px){
+  :is(.md-reading,.personal,.postText) .readPair :is(td,th){padding-inline:.4em}
+  :is(.md-reading,.personal,.postText) .readPair tr>:first-child:not(:last-child){width:40%}
+ }
+ /* Keep sideways panning local to the original grid. The row key stays visible. */
+ :is(.md-reading,.personal,.postText) :is(.tableWrapper>table,table).readTable{
+  display:block;width:100%!important;min-width:0!important;max-width:100%;table-layout:auto;
+  margin:0;overflow-x:auto;overscroll-behavior-x:contain;container-type:inline-size
+ }
+ table.readTable>colgroup{display:none}
+ :is(.md-reading,.personal,.postText) .readTable:not(.byRow) :is(td,th){
+  min-width:10.5em;min-width:min(10.5em,58cqi);max-width:min(14em,62cqi);
+  vertical-align:top;padding:.6em .65em
+ }
+ :is(.md-reading,.personal,.postText) .readComparison:not(.byRow) tr>:first-child{
+  min-width:6em;min-width:min(6.6em,35cqi);max-width:min(7.5em,36cqi);position:sticky;left:0;z-index:1;
+  background:var(--panel);box-shadow:1px 0 var(--line),4px 0 8px -5px #18381b38
+ }
+ :is(.md-reading,.personal,.postText) .readComparison:not(.byRow) tr>td.readFlag{min-width:6.5em;text-align:center}
+ :is(.md-reading,.personal,.postText) table.readTable.byRow{
+  overflow:visible;position:relative
+ }
+ .readTable.byRow :is(thead,tbody,tfoot){display:block}
+ .readTable.byRow .readHead{
   position:absolute;height:1px;width:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap
  }
- .md-reading .byRow tr:not(.readHead){
-  display:flex;flex-wrap:wrap;gap:8px 6px;margin-bottom:9px;padding:11px 12px;
-  border-radius:12px;background:var(--panel);border:1px solid var(--line)
+ .readTable.byRow tr:not(.readHead){
+  display:flex;flex-wrap:wrap;gap:.48em .4em;padding:.72em .8em;
+  border-radius:11px;background:var(--panel);border:1px solid var(--line)
  }
- .md-reading .byRow tr:not(.readHead)>:is(td,th){
+ .readTable.byRow tr:not(.readHead)+tr{margin-top:9px}
+ .readTable.byRow tr:not(.readHead)>:is(td,th){
   display:block;border:0;padding:0;width:100%!important;min-width:0!important;text-align:left;background:none;
-  font-size:inherit;overflow-wrap:anywhere;line-height:1.6
+  font-size:inherit;overflow-wrap:anywhere;line-height:inherit
  }
- .md-reading .byRow tr:not(.readHead)>:first-child{font-weight:650;color:var(--ink,var(--primary))}
- .md-reading .byRow [data-heading]::before{
-  content:attr(data-heading);color:var(--muted);font-size:.88em;font-weight:500;margin-right:.7em
+ .readTable.byRow tr:not(.readHead)>:first-child{
+  font-weight:650;color:var(--ink,var(--primary));border-bottom:1px solid var(--soft-line);padding-bottom:.4em
  }
- .md-reading .byRow [data-heading]>p:only-child{display:inline;margin:0}
- .md-reading .byRow tr>td.readFlag[data-heading]{
+ .readTable.byRow [data-heading]::before{
+  content:attr(data-heading);display:block;color:var(--sub);font-size:.9em;font-weight:600;line-height:1.6
+ }
+ .readTable.byRow :is(td,th)>p:first-child{margin-top:0}
+ .readTable.byRow :is(td,th)>p:last-child{margin-bottom:0}
+ @container (min-width:18.5em){
+  .readTable.byRow:not(.longLabels) tr:not(.readHead)>[data-heading]:not(.readFlag){
+   display:flow-root;padding-left:6.3em
+  }
+  .readTable.byRow:not(.longLabels) [data-heading]:not(.readFlag)::before{
+   float:left;margin-left:-7em;width:6.4em;padding-top:.15em
+  }
+ }
+ .readTable.byRow tr:not(.readHead)>td.readFlag[data-heading]{
   display:flex;flex:1 1 27%;flex-direction:column;align-items:center;gap:4px;
   background:var(--inset);border-radius:8px;padding:5px 1px
  }
- .md-reading .byRow td.readFlag[data-heading]::before{margin:0;color:var(--sub);font-size:12px;text-align:center}
+ .readTable.byRow td.readFlag[data-heading]::before{font-size:12px;text-align:center}
 }
 
 /* Preserve reader preferences and the source colours of every answer. */
@@ -169,19 +208,42 @@
  .readingLayout .q .answer aside{padding:13px 14px}
 }
 @media(max-width:620px){
+ main:has(>.bankReading){width:calc(100% - 20px)}
  .readingLayout .tocAll,.readingLayout .tocItems .tocLink{height:39px;border-radius:10px}
  .readingLayout .tocItems .tocLink:not([aria-current]){background:var(--inset)}
  .readingLayout .tocAll{padding-right:9px;color:var(--accent)}
  .readingLayout .tocItems .tocLink{max-width:88%;gap:6px}
  .bankReading .topicHead.dochead p{font-size:12px}
  .bankReading .topicHead .switch button{min-height:35px}
- .readingLayout .q{border-radius:15px;padding:16px 13px}
- .readingLayout .q .qhead{gap:5px}
- .readingLayout .q .qhead h2{line-height:1.54;text-wrap:pretty}
- .readingLayout .q .qhead .qActions{gap:0;margin-right:0}
+ .readingLayout .q{border-radius:15px;padding:15px 12px}
+ /* Let the rest of a long question flow below the actions, including in quizzes. */
+ .q .qhead{display:flow-root}
+ .q .qhead .qActions{float:right;margin-left:7px}
+ .q .qhead h2,.readingLayout .q .qhead h2{font-size:calc(var(--read) + 1px);line-height:1.6;text-wrap:pretty}
+ .q .qhead.longPrompt h2{font-size:var(--read);font-weight:500;line-height:1.75}
+ .qhead.longPrompt h2>span:first-child{font-weight:650}
+ .readingLayout .q .qhead .qActions{gap:0;margin-right:-3px}
  .readingLayout .q .qhead .qActions .icon{margin:-4px 0 0}
- .readingLayout .q .prose aside{padding:13px 12px;border-radius:3px 10px 10px 3px}
- .readingLayout .q .prose aside :is(ul,ol){padding-inline-start:1.28em}
+ .q .answer{margin-top:10px}
+ .readingLayout .q .prose aside{padding:12px 10px;border-radius:3px 10px 10px 3px}
+ .readingLayout .q .answer:has(> :is(aside,blockquote)){margin-inline:-6px}
+ .readingLayout .q .answerPart:first-child{margin-top:12px}
+ .readingLayout .q .prose aside :is(ul,ol){padding-inline-start:1.2em}
+ .readingLayout .q .prose aside ol{padding-inline-start:1.5em}
+ :is(.q,.md-reading,.postText,.prose.personal){
+  -webkit-text-size-adjust:100%;text-size-adjust:100%;word-break:normal;line-break:strict;overflow-wrap:anywhere
+ }
+ :is(.md-reading,.postText,.prose.personal) :is(li,p){
+  line-height:1.78;text-wrap:pretty
+ }
+ :is(.prose.md-reading,.prose.personal,.postText) p{margin-block:.7em}
+ :is(.prose.md-reading,.prose.personal,.postText) :is(ul,ol):not([data-type]){padding-inline-start:1.35em}
+ :is(.prose.md-reading,.prose.personal,.postText) :is(li,p) code:not(pre code){
+  padding-inline:.2em;white-space:pre-wrap;overflow-wrap:anywhere
+ }
+ :is(.md-reading,.postText,.prose.personal) pre{
+  max-width:100%;padding:12px;overscroll-behavior-x:contain;tab-size:4
+ }
  .readingLayout .q .grades{column-gap:5px;row-gap:6px}
  .readingLayout .q .grade{padding-inline:9px}
  .readingLayout .q .reveal{min-height:44px}
@@ -193,7 +255,7 @@
  .readingLayout .ccMeta{padding-bottom:11px;font-size:12px;gap:5px}
  .readingLayout .ccMeta button.ccPlan{font-size:12px;padding-inline:9px}
  .readingLayout .ccProse section>h2{margin-top:1.26em;font-size:1.23em;line-height:1.45}
- .readingLayout .ccProse p{line-height:1.91}
+ .readingLayout .ccProse p{line-height:1.84}
  .ccSticky>.spread .row{gap:1px}
  .ccSticky>.spread .row .quiet{padding-inline:6px}
  .ccSticky>.spread :is(.icon,.quiet){min-width:39px}

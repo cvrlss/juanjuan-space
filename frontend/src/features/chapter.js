@@ -1,5 +1,6 @@
 import {refreshDay} from '../stores/day'
 import {reading} from '../services/reading'
+import {prepareReadingTables} from '../services/readingTables'
 import {$, I, all, btn, esc, icon, main, modal, toast} from '../utils/dom.js'
 import { cc } from "../stores/content";
 import { locateOutline, outline, outlineParts, syncOutline, updateOutlineMark } from "../composables/outline.js";
@@ -31,6 +32,7 @@ function ccReview(group='all'){
   $('#ccQs').innerHTML=cc.q.filter(q=>(group==='all'||(group==='this'?q.topic===nav.ccIndex:q.star))&&('q'+two(q.id)+q.title+' '+q.keys+' '+reviewText(q)+' '+q.answer[2]+' '+ccTopics[q.topic]+' '+(q.explanation||'')).toLowerCase().includes(text)).map(q=>`<div class="ccTest"><details><summary><span>Q${two(q.id)}</span><b>${esc(q.title)}</b>${q.star?I('star','sm'):''}${I('down','sm')}</summary><div class="ccAnswer prose md-reading">${reading('r'+q.id,reviewText(q))}<b>想一想</b>${reading('r'+q.id,q.answer[2],'ask')}
  ${q.explanation?`<details class="ccFollow"><summary>查看追问解答${I('down','sm')}</summary>${reading('r'+q.id,q.explanation,'why')}</details>`:''}
  <div class="spread">${btn('ccQuestion','定位正文'+I('arr','sm'),'outline',q.id)}${editButton('r'+q.id,'编辑问答')}</div></div></details></div>`).join('')||'<p class="spaced muted">没有匹配的问题。</p>'
+  prepareReadingTables($('#ccQs'))
  };$('.ccFind').oninput=refresh;refresh()
 }
 function ccNotes(n){

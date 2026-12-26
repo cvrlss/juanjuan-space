@@ -114,6 +114,23 @@ module.exports=async function readers({open,newPage,url}){
  await p.locator('#q16-9 .tableTools button').click()
  assert(await p.locator('#q16-9 table').evaluate(t=>t.scrollWidth>t.clientWidth))
  assert.deepEqual(await cells(),before)
+ await p.setViewportSize({width:844,height:390})
+ await p.locator('#q16-9 .tableTools button').click()
+ await p.waitForSelector('#q16-9 .byRow')
+ assert.deepEqual(await cells(),before)
+ await p.setViewportSize({width:390,height:844})
+ await p.goto(url+'#/bank/26')
+ const prompt=p.locator('.qhead.longPrompt').first()
+ await prompt.waitFor()
+ assert(await prompt.evaluate(head=>{
+  const buttons=head.querySelector('.qActions').getBoundingClientRect()
+  const range=document.createRange()
+  range.selectNodeContents(head.querySelector('h2'))
+  const lines=[...range.getClientRects()].filter(r=>r.width>1)
+  return lines.every(r=>r.top>=buttons.bottom-1||r.right<=buttons.left+1)&&
+   lines.some(r=>r.top>=buttons.bottom&&r.right>buttons.left+10)&&
+   document.documentElement.scrollWidth<=innerWidth+1
+ }),'Long prompts must use the space below the controls without overlapping them')
  await p.act('home')
  await p.act('go','journal')
  await p.act('visit','d14')

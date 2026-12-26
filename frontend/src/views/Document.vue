@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {reading} from '../services/reading'
+import {vReadingTables} from '../services/readingTables'
 import {computed,onMounted,onBeforeUnmount,onUpdated,ref} from 'vue'
 import {topicSequence} from '../stores/topicOrder'
 import BankBar from '../components/BankBar.vue'
@@ -59,7 +60,7 @@ onUpdated(loadPictures)
     <template v-if="syncStatus.get(group)==='loading'">正在同步网站修改…</template>
     <template v-else>网站修改加载失败，当前内容可能不是最新版。<button class="quiet blue" type="button" @click="retry">重新同步</button></template>
    </p>
-   <div ref="intro" id="chapterIntro" v-html="introMarkup(reading('d'+index,topic.intro))"/>
+   <div ref="intro" v-reading-tables id="chapterIntro" v-html="introMarkup(reading('d'+index,topic.intro))"/>
    <div v-if="site.owner&&(!compact||!topic.qs.length)" class="bankAdd"><button class="outline" data-bank="append" @click="addQuestion(index)"><Icon name="plus" size="sm"/>新增题目</button></div>
    <p v-if="!topic.qs.length" class="empty">这个专题暂时没有题目</p>
    <template v-for="q in topic.qs" :key="q.id">

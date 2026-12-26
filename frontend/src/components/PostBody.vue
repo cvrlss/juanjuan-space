@@ -2,6 +2,7 @@
 import {ref,onMounted} from 'vue'
 import {fetchPart} from '../services/loader'
 import {renderNote} from '../features/modules'
+import {vReadingTables} from '../services/readingTables'
 import type {Content} from '../services/posts'
 
 defineProps<{content:Content}>()
@@ -15,7 +16,7 @@ onMounted(async()=>{
  <div class="postBody">
   <h1>{{content.title}}</h1>
   <p v-if="content.tech" class="stack">{{content.tech}}</p>
-  <div v-if="ready" class="postText" v-html="renderNote(content.body)"/>
+  <div v-if="ready" v-reading-tables class="postText" v-html="renderNote(content.body)"/>
   <p v-else class="rawText">{{content.body}}</p>
   <a v-if="content.url&&/^https?:\/\//i.test(content.url)" class="outLink" :href="content.url" target="_blank" rel="noopener noreferrer">访问项目 ↗</a>
  </div>

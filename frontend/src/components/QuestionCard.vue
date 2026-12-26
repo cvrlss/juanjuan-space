@@ -38,8 +38,7 @@ onUpdated(attachImages)
 </script>
 <template>
  <section ref="root" class="box q" :id="'q'+q.id" :data-id="q.id" :data-accent="cardAccent(q)">
-  <div class="qhead">
-   <h2 v-if="q.h" v-html="q.h"/><h2 v-else>{{q.t}}</h2>
+  <div class="qhead" :class="{longPrompt:q.t.length>60}">
    <div class="qActions">
     <span v-if="single" style="display:contents" v-html="editButton('q'+single.id)"/>
     <button v-if="site.owner&&nav.page==='doc'" class="quiet bankManage" data-bank="manage" aria-label="管理题目" @click.stop="manageQuestion(q)">管理</button>
@@ -48,6 +47,7 @@ onUpdated(attachImages)
     <button class="icon" :class="{fav:starred(q)}" data-act="fav" :data-v="q.id" @click.stop="favorite"
      :title="starred(q)?'取消收藏':'收藏此题'" :aria-label="starred(q)?'取消收藏':'收藏此题'"><Icon name="star"/></button>
    </div>
+   <h2 v-if="q.h" v-html="q.h"/><h2 v-else>{{q.t}}</h2>
   </div>
   <div class="body">
    <template v-if="opened">

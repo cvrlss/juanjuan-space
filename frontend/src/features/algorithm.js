@@ -1,4 +1,5 @@
 import {reading} from '../services/reading'
+import {prepareReadingTables} from '../services/readingTables'
 import {$, I, all, btn, esc, icon, modal, toast} from '../utils/dom.js'
 import { nav } from "../router/navigation";
 import {refreshDay} from '../stores/day'
@@ -137,6 +138,7 @@ function algoPreview(id){
  const p=algoBy[id];
  popup(esc(algoLabel(id)),`<div class="row spaced">${algPill(p)}<small>${esc(p.topic)}</small><span class="grow"></span>${btn('ahRead','进入练习'+I('arr','sm'),'primary',id)}</div><div class="prose aProse md-reading">${reading('a'+p.id,p.statement)}${algoPictures(p)}<details><summary>解题思路</summary>${algoSolution(p,reading('z'+p.id,p.explain))}</details></div>`);
  for(const el of modal.querySelectorAll('.aPictures img')){el.removeAttribute('data-pic');el.removeAttribute('tabindex');el.removeAttribute('role')}
+ prepareReadingTables(modal)
  fillAlgoPictures(modal)
 }
 const javaPattern=/\/\*[\s\S]*?(?:\*\/|$)|\/\/[^\n]*|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|@[a-zA-Z_]+\b|\b(?:abstract|assert|boolean|break|byte|case|catch|char|class|const|continue|default|do|double|else|enum|extends|final|finally|float|for|if|implements|import|instanceof|int|interface|long|native|new|null|package|private|protected|public|return|short|static|strictfp|super|switch|synchronized|this|throw|throws|transient|try|void|volatile|while|true|false|var|record)\b|\b[A-Z]\w*|\b(?:0x[\da-fA-F]+|\d+(?:\.\d+)?[fLd]?)\b|\b[a-z_]\w*(?=\s*\()/g;

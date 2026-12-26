@@ -52,6 +52,39 @@ async function verify(p,selector,width){
  assert(Math.abs((await table.locator('td').first().boundingBox()).width-width)<2)
  assert.deepEqual(await table.locator('td').allTextContents(),['主键','唯一标识'])
 }
+async function readWideTable(p){
+ // An author resize creates a colgroup with one or more unassigned columns.
+ await p.act('revise','q16-9')
+ const width=await dragColumn(p,true,105)
+ const cells=await p.locator('#edit-body table :is(td,th)').allTextContents()
+ await p.click('#revForm [type=submit]')
+ await p.waitForSelector('#revForm',{state:'detached'})
+ const table=p.locator('#q16-9 .tableWrapper table')
+ const toggle=p.locator('#q16-9 .tableTools button')
+ await table.waitFor()
+ assert(await table.evaluate(t=>t.classList.contains('byRow')&&
+  t.rows[1].cells[1].dataset.heading===t.rows[0].cells[1].textContent&&
+  [...t.rows[1].cells].every(c=>c.offsetWidth>t.offsetWidth*.75)))
+ await toggle.click()
+ assert(await table.evaluate(t=>{
+  const key=t.rows[1].cells[0]
+  const x=key.getBoundingClientRect().left
+  t.scrollLeft=t.scrollWidth
+  return t.scrollLeft>0&&Math.abs(key.getBoundingClientRect().left-x)<2&&
+   t.rows[1].cells[1].offsetWidth>120&&document.documentElement.scrollWidth<=innerWidth+1
+ }))
+ await toggle.click()
+ await p.setViewportSize({width:1280,height:850})
+ await toggle.waitFor({state:'hidden'})
+ assert(Math.abs((await table.locator('td').first().boundingBox()).width-width)<2)
+ await p.setViewportSize({width:390,height:880})
+ await toggle.waitFor()
+ assert.equal(await toggle.count(),1)
+ assert.deepEqual(await table.locator(':is(td,th)').allTextContents(),cells)
+ await p.act('revise','q16-9')
+ assert.equal(await p.locator('#edit-body th').first().getAttribute('colwidth'),String(width))
+ assert.equal(await p.locator('#edit-body .tableTools,#edit-body .byRow').count(),0)
+}
 async function offline(browser,mobile){
  const p=await open(browser,pathToFileURL('build/卷卷空间.html').href,mobile)
  p.setDefaultTimeout(5000)
@@ -71,6 +104,11 @@ async function offline(browser,mobile){
   assert.equal(await p.locator('#edit-body col').first().evaluate(c=>c.style.width),'')
   await p.keyboard.press('Control+z')
   await verify(p,'#edit-body',width)
+  if(mobile){
+   await p.click('#revForm [type=submit]')
+   await p.waitForSelector('#revForm',{state:'detached'})
+   await readWideTable(p)
+  }
   assert.deepEqual(p.errors,[])
   console.log('Passed: resize, read, reopen, reset, undo',mobile?'touch':'mouse')
  }finally{await p.context().close()}
