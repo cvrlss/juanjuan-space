@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {vReadingTables} from '../services/readingTables'
 import {reading} from '../services/reading'
 import {ref,onMounted,onBeforeUpdate,onUpdated} from 'vue'
 import type {Section} from '../types/content'
@@ -16,5 +17,5 @@ onMounted(()=>setupBlocks(container.value))
 onUpdated(()=>setupBlocks(container.value,step,levels))
 </script>
 <template>
- <section ref="container" :id="'lesson'+position" :data-sec="position" v-html="sectionMarkup(section,position,reading)"/>
+ <section v-reading-tables ref="container" :id="'lesson'+position" :data-sec="position" v-html="sectionMarkup(section,position,reading)"/>
 </template>

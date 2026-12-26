@@ -21,7 +21,7 @@
 <script>
 var firstView='home',bootPanel=document.getElementById('startJJ');
 try{
- if(JSON.parse(localStorage.getItem('zhizhan.study.v2')||localStorage.getItem('zhizhan.v1.28'))?.dark===true)bootPanel.classList.add('dark')
+ if(JSON.parse(localStorage.getItem('jj.guest.preferences.v1')||localStorage.getItem('zhizhan.study.v2')||localStorage.getItem('zhizhan.v1.28'))?.dark===true)bootPanel.classList.add('dark')
 }catch{/* Keep the light loading screen if storage is unavailable. */}
 bootPanel.onclick=function(event){
  var target=event.target;if(target.tagName!=='BUTTON')return;

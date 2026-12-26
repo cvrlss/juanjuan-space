@@ -1,15 +1,15 @@
 import { go, popup } from "../router/actions.js";
-import {KEY, OLD, byId, count, questions, ratio, s, valid} from '../stores/study.js'
+import {readBackup} from '../services/backup'
+import {profile} from '../stores/profile.js'
+import {KEY, byId, s} from '../stores/study.js'
 import {$, I, btn, colors, esc, ico, icon, main, toast} from '../utils/dom.js'
-import { cc, docs, offline } from "../stores/content";
+import { offline } from "../stores/content";
 import { editCountButton } from "../services/editor.js";
 import { site } from '../services/publish'
 import { accountLine } from "./account.js";
 import { openItem } from "./modules.js";
-import { algoBy, algoLabel, algoLog, openAlgorithm, readChapter } from "../stores/algorithm.js";
+import { algoLog, openAlgorithm, readChapter } from "../stores/algorithm.js";
 import { courseLog } from "../stores/course.js";
-import { motionButton, motionOff, resumeLabel } from "../utils/decor.js";
-import { bindKit, studioHero } from "../utils/studio.js";
 import { mountView } from "../router/mount";
 import { nav } from "../router/navigation";
 // Workspace data is separate from the original question bank.
@@ -22,49 +22,34 @@ Object.assign(ico,{
   map:'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2ZM9 3v16m6-14v16',music:'M9 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0V5l12-2v13a3 3 0 1 1-6 0 3 3 0 1 1 6 0M9 9l12-2',
   cards:'M5 7h16v14H5zM2 17V3h15M10 12h6m-6 4h3',flag:'M5 22V3q4-2 8 0t8 0v11q-4 2-8 0t-8 0'
 });
-import {checkSpace,dayKey,findItem,hub,parentOf,two} from '../stores/workspace.js'
+import {dayKey,findItem,hub} from '../stores/workspace.js'
+import {activity,planTitle} from '../stores/activities'
+import {topicPlace} from '../router/places'
 import Header from '../components/Header.vue'
 import Home from '../views/Home.vue'
 function topbar(){mountView(Header,{page:nav.page,dark:s.dark},$('#top'))}
-function home(){
- const now=new Date(),t=now.toLocaleDateString('zh-CN',{year:'numeric',month:'long',day:'numeric'}),progress=ratio(count(questions,3),questions.length);
- const resume=hub.log[0]||s.last;
- const lake=`<section class="welcome${motionOff()?' still':''}"><div class="panorama">${$('#vista').innerHTML}</div>${motionButton()}
- <div class="welcomeText"><div class="row date">${I('cal','sm')} ${t}<span>星期${'日一二三四五六'[now.getDay()]}</span></div>
- <div class="row welcomeTitle${hub.title.length>6?' long':''}"><h1>${esc(hub.title)}</h1>${icon('rename','pen','自定义首页标题')}</div>
- <div class="row resume">${btn('resume',(resume?'继续学习':'开始学习')+I('arr'),'primary')}${resumeLabel()}</div></div></section>`;
- mountView(Home,{hero:hub.lake?lake:studioHero(now,t,resume),progress})
- bindKit()
-}
-function planTitle(p){
- if(algoLog(p.read))return '练习 '+algoLabel(+p.read.slice(4));
- if(!courseLog(p.read))return p.title;
- const i=+p.read.slice(3);
- return '精读 '+two(i+1)+' · '+cc.units[i].title
-}
-function historyRow(log,date=""){
- const {id,time}=log,at=new Date(time).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false});
- let t,c;
- if(algoLog(id)){t=algoLabel(+id.slice(4));c='算法 · '+algoBy[+id.slice(4)].topic}
- else if(courseLog(id)){t=cc.units[+id.slice(3)].title;c='Claude Code 源码解析'}
- else if(id.startsWith('q')&&byId[id.slice(1)]){const q=byId[id.slice(1)];t=q.t;c='八股抽题 · '+docs[q.i].name}
- else if(/^d\d+$/.test(id)){t=docs[+id.slice(1)].name;c='八股题库'}
- else {const item=findItem(id);if(!item)return '';t=item.title;c=parentOf(id).name}
- return btn('visit',`<div class="grow"><small>${esc(c)}</small><b class="cut">${esc(t)}</b></div><small>${date?date+"　":""}${at}</small>${I('right','sm')}`,'',id)
+function home(){mountView(Home)}
+function historyRow(log){
+ const item=activity(log.id)
+ if(!item)return ''
+ const at=new Date(log.time).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false})
+ const label=item.category+(item.number?' · 第 '+item.number+' 题':'')
+ return btn('visit',`<div class="grow"><small>${esc(label)}</small><b>${esc(item.title)}</b></div><small>${at}</small>${I('right','sm')}`,'',item.id)
 }
 function historyBlock(key){
  const events=hub.log.filter(l=>dayKey(new Date(l.time))===key).map(log=>historyRow(log)).join('');
  const plans=hub.plans.filter(p=>p.day===key).map(p=>`<p class="row">${I(p.done?'task':'flag','sm')}${esc(planTitle(p))}</p>`).join('');
  return `<div class="results">${events}${plans?'<div class="historyplans"><small>当日计划</small>'+plans+'</div>':''}${events||plans?'':'<p class="spaced muted">这一天还没有学习记录。</p>'}</div>`
 }
-function resumeBank(){
- if(byId[s.last]){const q=byId[s.last];go('doc',q.i,q.j===0&&s.offset===0?'':q.id,s.offset)}
- else go('bank')
+function resumeBank(i=byId[s.last]?.i){
+ if(i==null)return go('bank')
+ const target=topicPlace(i)
+ go('doc',i,target?.id||'',target?.place||0)
 }
 function visit(id){
  if(algoLog(id))return openAlgorithm(+id.slice(4),'desc','resume');
  if(courseLog(id))return readChapter(+id.slice(3));
- if(/^d\d+$/.test(id)){const i=+id.slice(1);if(byId[s.last]?.i===i)resumeBank();else go('doc',i)}
+ if(/^d\d+$/.test(id))return resumeBank(+id.slice(1))
  else if(id?.startsWith('q')&&byId[id.slice(1)]){const q=byId[id.slice(1)];go('doc',q.i,q.id)}
  else if(findItem(id))openItem(id);else resumeBank()
 }
@@ -82,10 +67,12 @@ let pending;
 $('#load').onchange=async e=>{
  const f=e.target.files[0];e.target.value='';if(!f)return;
  try{
-  const x=JSON.parse(await f.text());if(![KEY,OLD].includes(x.app))throw Error();
-  const old=x.app===OLD;
-  pending={data:valid(x.data),hub:old?null:checkSpace(x.hub,true)};
-  popup('恢复备份',`<p class="spaced">${old?'旧版备份只替换八股学习进度、题目收藏和阅读设置。现有个人模块和计划会保留。':'这份备份含 '+pending.hub.mods.length+' 个自建模块和 '+Object.keys(pending.hub.edits||{}).length+' 处内容修改，恢复会替换当前的内容修改、模块、笔记、计划、收藏和进度。'}${site.owner?'恢复后将同步到其他登录设备。':''}</p><div id="feedback" hidden></div><div class="row wrap">${btn('backup','先备份当前数据','outline')}${btn('close','取消','outline')}${btn('confirm','确认恢复','primary')}</div>`)
+  pending=readBackup(await f.text())
+  const old=!pending.hub
+  const usage=profile.estimate?.(pending.data,pending.hub||hub)
+  const summary=usage?'<p class="fine capacity">恢复后预计使用 '+usage.label+'。'+usage.message+'</p>':''
+  const confirm=usage?.over?'':btn('confirm','确认恢复','primary')
+  popup('恢复备份',`<p class="spaced">${old?'旧版备份只替换八股学习进度、题目收藏和阅读设置。现有个人模块和计划会保留。':'这份备份含 '+pending.hub.mods.length+' 个自建模块和 '+Object.keys(pending.hub.edits||{}).length+' 处内容修改，恢复会替换当前的内容修改、模块、笔记、计划、收藏和进度。'}${site.owner?'恢复后将同步到其他登录设备。':''}</p>${summary}<div id="feedback" hidden></div><div class="row wrap">${btn('backup','先备份当前数据','outline')}${btn('close','取消','outline')}${confirm}</div>`)
  }catch{popup('无法恢复','<p class="spaced">请选择卷卷空间导出的 JSON 备份。</p>')}
 };
 

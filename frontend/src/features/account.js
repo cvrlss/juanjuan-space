@@ -7,8 +7,10 @@ import { offline } from "../stores/content";
 import {siteRequest} from '../api/client'
 function accountLine(){
  if(offline)return '';
+ const usage=site.owner&&profile.estimate?.()
+ const summary=usage?'<p class="fine capacity">个人同步用量约 '+usage.label+'。草稿和外观设置仅保存在本机。</p>':''
  const sync=site.owner?'<div class="row wrap fine"><span role="status">个人记录 · '+profile.status+'</span>'+btn('syncNow','立即同步','quiet')+(profile.merge?btn('mergeGuest','合并本机旧记录','quiet'):'')+'</div>':''
- return '<div id="accountLine"><div class="spread spaced"><span>'+(site.owner?'站长 · admin':'站长管理')+'</span><div class="row">'+(site.owner?btn('password','修改密码','quiet')+btn('logout','退出','outline'):btn('login','站长登录','outline'))+'</div></div>'+sync+'</div>'
+ return '<div id="accountLine"><div class="spread spaced"><span>'+(site.owner?'站长 · admin':'站长管理')+'</span><div class="row">'+(site.owner?btn('password','修改密码','quiet')+btn('logout','退出','outline'):btn('login','站长登录','outline'))+'</div></div>'+sync+summary+'</div>'
 }
 // v1 used the original identifier in the password salt. Keep it stable across login renames.
 async function passProof(password){

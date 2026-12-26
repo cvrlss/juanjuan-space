@@ -1,12 +1,13 @@
+import {profile} from '../stores/profile.js'
 import {ok, s, save} from '../stores/study.js'
 import {$, I, btn, colors, esc, icon, modal, toast} from '../utils/dom.js'
 import { go, popup } from "../router/actions.js";
 import { feature } from "../router/feature";
-import {download, historyBlock, home, pending, resumeBank, visit} from './space.js'
+import {download, historyBlock, pending, visit} from './space.js'
 import {commit, findItem, hub, isURL, modIcons, newId, parentOf, problem, record} from '../stores/workspace.js'
 import { nav } from "../router/navigation";
 import { discardSuperseded } from "../services/publish";
-import { applyEdits } from "../services/editor.js";
+import { applyEdits } from "../services/fields.js";
 import { toggleMotion } from "../utils/decor.js";
 import { markdown, waitForPart, writers } from "../services/loader";
 import {mountView} from '../router/mount'
@@ -52,7 +53,7 @@ function form(title,body,submit,action,remove=''){
 function rename(){
  form('自定义首页标题',`<label>空间名称<input name="title" maxlength="18" required value="${esc(hub.title)}" autofocus></label>`,'保存',fd=>{
   const t=fd.get('title').trim();if(!t)return problem('请填写标题。');
-  if(commit(h=>h.title=t)){modal.close();if(nav.page==='home')home();toast('首页标题已更新')}
+  if(commit(h=>h.title=t)){modal.close();toast('首页标题已更新')}
  });$('#editor input').select()
 }
 function editModule(m){
@@ -75,7 +76,7 @@ function editItem(item){
 }
 function spaceAction(a,v,el){
  switch(a){
- case 'resume':if(/^d\d+$/.test(hub.log[0]?.id)&&s.last)resumeBank();else visit(hub.log[0]?.id);break;
+ case 'resume':visit(v||hub.log[0]?.id);break;
  case 'visit':visit(v);break;
  case 'rename':rename();break;
  case 'newMod':editModule();break;
@@ -92,18 +93,28 @@ function spaceAction(a,v,el){
   turn=0;go('drill');break;
  case 'nextCard':turn++;go('drill');break;
  case 'backCard':turn--;go('drill');break;
- case 'scene':if(commit(h=>h.lake=v==='lake')){modal.close();if(nav.page==='home')home();else toast('已更新首页插画')}break;
+ case 'scene':if(commit(h=>h.lake=v==='lake')){modal.close();if(nav.page!=='home')toast('已更新首页插画')}break;
  case 'motion':toggleMotion();break;
- case 'compact':if(commit(h=>h.compact=!!+v))home();break;
+ case 'compact':commit(h=>h.compact=!!+v);break;
  case 'day':popup(v,historyBlock(v));break;
- case 'confirm':
-  if(pending.hub){
-    const keys=new Set([...Object.keys(hub.edits||{}),...Object.keys(pending.hub.edits||{})]);
-    if(!commit(h=>{delete h.cc;delete h.edits;delete h.algo;delete h.algoView;Object.assign(h,pending.hub)}))return;
-    discardSuperseded(keys)
-    applyEdits(hub.edits,keys)
-   }
-  nav.ready=false;Object.assign(s,pending.data);save();feature.algo?.resetAlgoState();go('home');toast(ok?'已恢复备份':'当前浏览器无法保存学习进度');break
+ case 'calendar':$('#calendar').scrollIntoView({block:'center'});$('#calendar .todaybtn').focus({preventScroll:true});break;
+ case 'confirm':{
+  const keys=new Set([...Object.keys(hub.edits||{}),...Object.keys(pending.hub?.edits||{})])
+  if(profile.restore){
+   // Publish both halves of a backup as one patch. Never replace just the
+   // notes if the combined record would exceed the server limit.
+   try{profile.restore(pending.data,pending.hub||hub)}
+   catch(e){problem(e.status===413?e.message:'无法恢复。请确认已同步并检查本机可用空间。');return}
+  }else{
+   if(pending.hub&&!commit(h=>{delete h.cc;delete h.edits;delete h.algo;delete h.algoView;Object.assign(h,pending.hub)}))return
+   Object.assign(s,pending.data)
+   save(true)
+  }
+  if(pending.hub){discardSuperseded(keys);applyEdits(hub.edits,keys)}
+  nav.ready=false;feature.algo?.resetAlgoState();go('home')
+  toast(ok?'已恢复备份':'当前浏览器无法保存学习进度')
+  break
+ }
  }
 }
 

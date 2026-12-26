@@ -39,4 +39,7 @@ if(offline){
  const algo=portable['algo-meta'] as {images:Record<string,[number,number,string]>}
  for(const img of Object.values(algo.images))img[2]=fileURL(img[2])
 }
-document.documentElement.style.setProperty('--lake','url("'+art.lake+'")')
+// CSS variables resolve relative URLs at the stylesheet. Resolve against
+// the document so the optional panorama is loaded from media/, not assets/media/.
+const lake=offline?art.lake:new URL(art.lake,document.baseURI).href
+document.documentElement.style.setProperty('--lake','url("'+lake+'")')

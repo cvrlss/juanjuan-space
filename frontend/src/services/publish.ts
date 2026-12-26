@@ -1,24 +1,27 @@
 import {offline, type Edits, type FieldMap} from '../stores/content'
-import {accountLine,accountForm} from '../features/account.js'
 import {siteRequest} from '../api/client'
 import {shallowReactive} from 'vue'
-import {registerPlan,applyEdits,verifyEdits,bookFields,refreshRevision} from './editor.js'
+import {registerPlan} from './catalog.js'
+import {applyEdits,verifyEdits,bookFields} from './fields.js'
+import {published,versions} from '../stores/revisions'
 import {plans,sourceById} from '../stores/study.js'
 import {setOrder,type TopicOrder} from '../stores/topicOrder'
-import {home} from '../features/space.js'
 import {hub, commit} from '../stores/workspace.js'
-import {toast, modal} from '../utils/dom.js'
-import {go} from '../router/actions.js'
+import {toast} from '../utils/dom.js'
 import {algoRecord} from '../stores/algorithm.js'
-import {nav} from '../router/navigation'
-import {editPart,available,waitUntil} from './loader'
-import {feature} from '../router/feature'
+import {editPart,waitUntil} from './parts'
 
 type Rows=[string,number,FieldMap][]
 type Plan=[number,number,string[][]]
 type Index={owner:boolean;canRun?:boolean;layouts?:Plan[];orders?:TopicOrder[];items:[string,number,string|null][]}
 type Site={owner:boolean;canRun?:boolean;failed:boolean;published:Edits;versions:Record<string,number>;publish:typeof saveRevision}
-export const site:Site=shallowReactive({owner:false,failed:false,published:{},versions:shallowReactive<Record<string,number>>({}),publish:saveRevision})
+export const site:Site=shallowReactive({owner:false,failed:false,published,versions,publish:saveRevision})
+type LibraryView={
+ indexed:(change:{owner:boolean;connected:boolean;layouts:Plan[];titles:string[]})=>void
+ updated:(keys:string[])=>void
+}
+let view:LibraryView|undefined
+export function observeLibrary(listener:LibraryView){view=listener}
 const loaded=new Set<string>()
 const active=new Map<string,Promise<void>>()
 let startup:Promise<void>|undefined
@@ -52,16 +55,6 @@ function cached(key:string){
  }catch{/* invalid cache entries are fetched again */}
  return false
 }
-function refresh(key:string){
- if(modal.open)return
- const group=editPart(key)
- if(!available.has(group))return
- if((nav.page==='doc'&&group==='bank-'+nav.idx)||
-    (nav.page==='chapter'&&group==='course-'+nav.ccIndex)||
-    (nav.page==='algoTask'&&group==='algo-'+feature.algo?.algoCurrent)){
-  refreshRevision(key)
- }
-}
 async function fetchUpdates(group:string){
  const keys=Object.keys(site.versions).filter(k=>group==='all'||editPart(k)===group)
  const fresh=keys.filter(k=>!loaded.has(k))
@@ -71,7 +64,7 @@ async function fetchUpdates(group:string){
   for(const [k,rev,fields] of items)store(k,rev,fields)
   if(missing.some(k=>!loaded.has(k)))throw Error('Incomplete update')
  }
- for(const key of fresh)refresh(key)
+ view?.updated(fresh)
 }
 function updates(group:string){
  const running=active.get(group)
@@ -84,23 +77,10 @@ async function loadIndex(){
  const {owner,canRun,items,layouts=[],orders=[]}:Index=await siteRequest('library?view=index')
  orders.forEach(setOrder)
  for(const [i,rev,plan] of layouts)registerPlan(i,rev,plan)
- if(nav.page==='doc'&&layouts.some(([i])=>i===nav.idx))refreshRevision('d'+nav.idx)
- if(owner&&!site.owner){
-  // Start only after the existing public index confirms the session.
-  // The public reader never waits for the private request.
-  void import('./learning.js').then(({connect})=>connect()).catch(()=>toast('个人同步未能启动，请刷新重试'))
- }
- if(!owner&&location.hash.startsWith('#join-')&&!modal.open){
-  void import('./initialMerge.js').then(async ({invited})=>{
-   if(await invited()&&!modal.open){
-    accountForm()
-   }
-  })
- }
+ const connected=owner&&!site.owner
  site.canRun=!!canRun
  site.owner=owner
  site.failed=false
- document.documentElement.classList.toggle('canEdit',owner)
  const titles:string[]=[]
  for(const [key,rev,title] of items){
   if(!bookFields.has(key)||loaded.has(key))continue
@@ -112,14 +92,7 @@ async function loadIndex(){
    titles.push(key)
   }
  }
- const line=document.getElementById('accountLine')
- if(line)line.outerHTML=accountLine()
- if(!modal.open&&(titles.length||layouts.length)&&!document.activeElement?.matches('input,textarea,select')){
-  if(nav.page==='home')home()
-  else if(['bank','course','algo','star','journal','clock','stats'].includes(nav.page)){
-   const y=scrollY;go(nav.page);scrollTo(0,y)
-  }
- }
+ view?.indexed({owner,connected,layouts,titles})
 }
 export function startLibrary(){
  if(offline)return Promise.resolve()
@@ -132,7 +105,7 @@ export function startLibrary(){
 export const syncStatus=shallowReactive(new Map<string,'loading'|'failed'>())
 export async function loadGroup(group:string){
  if(offline)return
- // Static reading remains usable when D1 is slow. Late changes refresh only the current screen.
+ // Static reading remains usable when the API is slow. Late changes refresh only the current screen.
  syncStatus.set(group,'loading')
  const job=startLibrary().then(async()=>{
   if(site.failed)throw Error('版本索引未加载')

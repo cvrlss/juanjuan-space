@@ -1,10 +1,18 @@
 export type FieldMap = Record<string,string>
 export type Edits = Record<string,FieldMap>
+export interface StudyTask {id:string;title:string;day:string;done:boolean;read?:string}
+export interface CourseProgress {
+ pos?:number;progress?:number;section?:number;offset?:number;done?:boolean;star?:boolean
+ marks?:Record<string,{star?:boolean;note?:string}>
+}
+export interface AlgorithmProgress {grade?:number;star?:boolean;note?:string;privateSolution?:boolean}
 export interface Workspace {
+ algo?:Record<string,AlgorithmProgress>
+ cc?:Record<string,CourseProgress>
  title:string; compact:boolean; lake?:boolean; still?:boolean
  mods:StudyModule[]
  log:Array<{id:string;time:number}>
- plans:Array<{id:string;title:string;day:string;done:boolean;read?:string}>
+ plans:StudyTask[]
  edits?:Edits
 }
 export type Section = {uid:number; title:string; blocks:Array<{key:string;html?:string;cap?:string;img?:number}>}
@@ -35,7 +43,15 @@ export interface StudyModule {
  color:number
  items:StudyItem[]
 }
+export type TopicPlace = {
+ id:string
+ offset:number
+ width?:number
+ paragraph?:number
+ fraction?:number
+}
 export interface Progress {
+ positions:Record<string,TopicPlace>
  grades:Record<string,number>
  stars:Record<string,boolean>
  seen:Record<string,boolean>

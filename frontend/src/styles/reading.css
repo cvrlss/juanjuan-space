@@ -70,3 +70,47 @@
 .bankConfirm{justify-content:flex-end;gap:10px;margin-top:20px}
 .bankConfirm .primary{background:var(--red);color:white}
 .readingLayout:not(:has(.readToc)) .reader{grid-column:1/-1}
+
+.tableTools{display:none}
+@media(max-width:680px){
+ .md-reading .tableTools{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 8px;
+  color:var(--ink,var(--primary));font-size:14px;line-height:1.5;font-weight:650;user-select:none
+ }
+ .md-reading .tableTools button{
+  white-space:nowrap;color:var(--sub);font-size:12px;background:var(--panel);border:1px solid var(--line);
+  min-height:34px;padding:5px 10px;border-radius:10px
+ }
+ .md-reading :is(.tableWrapper>table,table).readTable:not(.byRow){
+  display:block;width:100%!important;max-width:100%;min-width:0!important;overflow-x:auto;
+  overscroll-behavior-x:contain;table-layout:auto;margin:6px 0 12px
+ }
+ .md-reading .readTable:not(.byRow) :is(td,th){min-width:7.5em;word-break:normal;overflow-wrap:break-word}
+ .md-reading table.readTable.byRow{
+  display:block;margin:0 0 14px;width:100%!important;min-width:0!important;
+  overflow:visible;table-layout:auto;font-size:.94em;line-height:1.65;position:relative
+ }
+ .md-reading .byRow colgroup{display:none}
+ .md-reading .byRow :is(thead,tbody,tfoot){display:block}
+ .md-reading .byRow .readHead{
+  position:absolute;height:1px;width:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap
+ }
+ .md-reading .byRow tr:not(.readHead){
+  display:flex;flex-wrap:wrap;gap:8px 6px;margin-bottom:9px;padding:11px 12px;
+  border-radius:12px;background:var(--panel);border:1px solid var(--line)
+ }
+ .md-reading .byRow tr:not(.readHead)>:is(td,th){
+  display:block;border:0;padding:0;width:100%!important;min-width:0!important;text-align:left;background:none;
+  font-size:inherit;overflow-wrap:anywhere;line-height:1.6
+ }
+ .md-reading .byRow tr:not(.readHead)>:first-child{font-weight:650;color:var(--ink,var(--primary))}
+ .md-reading .byRow [data-heading]::before{
+  content:attr(data-heading);color:var(--muted);font-size:.88em;font-weight:500;margin-right:.7em
+ }
+ .md-reading .byRow [data-heading]>p:only-child{display:inline;margin:0}
+ .md-reading .byRow tr>td.readFlag[data-heading]{
+  display:flex;flex:1 1 27%;flex-direction:column;align-items:center;gap:4px;
+  background:var(--inset);border-radius:8px;padding:5px 1px
+ }
+ .md-reading .byRow td.readFlag[data-heading]::before{margin:0;color:var(--sub);font-size:12px;text-align:center}
+}

@@ -1,7 +1,8 @@
 /* Built-in content editing */
 .qActions,.unitHeading,.sectionHeading{display:flex;align-items:center;gap:9px}
 .qActions{gap:4px;flex:none;margin-top:-2px}
-.qActions .icon{margin:0 -5px 0 0}
+.qhead .qActions .icon{margin:0}
+.qhead .planQuestion[aria-pressed=true]{color:var(--primary);background:var(--lite)}
 .unitHeading h1,.sectionHeading h2{min-width:0;overflow-wrap:anywhere}
 .ccProse .sectionHeading{margin:36px 0 17px;justify-content:space-between;align-items:flex-start}
 .ccProse .sectionHeading h2{margin:0}
@@ -23,7 +24,7 @@
  .qActions{gap:2px}
  .qhead .qActions .bookEdit span{display:none}
  .qhead .bookEdit.quiet{width:30px;height:32px}
- .qhead .qActions .icon{width:30px}
+ .qhead .qActions .icon{width:34px;height:36px}
  .unitHeading{gap:4px}
 }
 
@@ -48,3 +49,6 @@
 .prose pre .hljs-number,.prose pre .hljs-built_in{color:#ffcf9e}
 .prose pre .hljs-comment{color:#abb2c8;font-style:italic}
 .prose pre .hljs-title,.prose pre .hljs-name{color:#9ed9ff}
+
+#noteUsage{margin:0 0 8px;line-height:1.6;font-variant-numeric:tabular-nums}
+#noteUsage.over{color:var(--red)}

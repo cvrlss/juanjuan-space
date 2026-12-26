@@ -1,4 +1,4 @@
-import { cleanRich, minColumnWidth, reviewPrefix } from "../services/editor.js";
+import { cleanRich, minColumnWidth, reviewPrefix } from "../services/richText.js";
 import {calloutColors} from '../services/reading'
 import { renderNote } from "../features/modules.js";
 import { pics } from "../stores/content";

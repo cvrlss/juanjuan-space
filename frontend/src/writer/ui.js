@@ -2,7 +2,9 @@ import {editorAccent,reading} from '../services/reading'
 import {byId} from '../stores/study.js'
 import {$, I, esc, modal, toast, txt} from '../utils/dom.js'
 import {commit, hub, problem} from '../stores/workspace.js'
-import { applyEdits, bookFields, cleanRich, refreshRevision, reviewHTML, revisionValues } from "../services/editor.js";
+import {applyEdits,bookFields,revisionValues} from '../services/fields.js'
+import {refreshRevision} from '../services/editor.js'
+import {cleanRich,reviewHTML} from '../services/richText.js'
 import { feature } from "../router/feature";
 import { algoBy, algoLabel, algoRecord, algoSolution } from "../stores/algorithm.js";
 import { cc } from '../stores/content'
@@ -18,7 +20,7 @@ export function edit(key,engine){
  if(!item)return
  const search=$('.ccFind')
  const back=search&&{filter:search.value,group:$('#ccQs').dataset.group,offset:modal.scrollTop}
- const values=revisionValues(key),legacy=key[0]==='z'&&!!algoRecord(key.slice(1)).note
+ const values=revisionValues(key,hub.edits),legacy=key[0]==='z'&&!!algoRecord(key.slice(1)).note
  const publicSite=site
  const publish=publicSite?.owner
  const baseVersion=publicSite.versions[key]||0
@@ -150,6 +152,7 @@ export function openEditor(config,engine){
   try{
    const changes=Object.fromEntries([...touched].map(p=>[p,controls[p].value()]))
    localStorage.setItem(draftKey,JSON.stringify({time:Date.now(),changes,version:site?.versions[key]||0}))
+   if(config.draft&&!document.hidden)config.draft(changes)
    state.textContent='草稿已存本机';return true
   }catch{state.textContent='草稿未保存';return false}
  }

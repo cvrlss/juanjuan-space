@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import {vReadingTables} from '../services/readingTables'
+import {today} from '../stores/day'
+import {workspace} from '../stores/workspace'
 import {reading} from '../services/reading'
 import {computed,ref,onMounted,onUpdated} from 'vue'
 import {editButton} from '../services/editor'
@@ -10,11 +13,13 @@ import JavaRun from '../components/JavaRun.vue'
 import {site} from '../services/publish'
 const props=defineProps<{
  problem:Algorithm;top:boolean;company:string;frequency:number;position:number;total:number
- state:{star:boolean;grade:number;planned:boolean};grades:string[];difficulty:string
+ state:{star:boolean;grade:number};grades:string[];difficulty:string
  initialTab:string;directory:(query:string)=>void;highlight:(code:string)=>string
  pictures:(p:Algorithm,answer:boolean)=>string;loadPictures:(scope:HTMLElement)=>void
 }>()
 const p=props.problem
+const planned=computed(()=>workspace.value.plans.some(item=>item.day===today.value&&item.read==='alg:'+p.id))
+const planLabel=computed(()=>planned.value?'查看今日计划':'加入今日计划')
 const query=ref('')
 const runSlot=ref<HTMLElement>()
 const {tab,body,panels,select,width,setWidth,start,drag,showSide,toggleSide,expanded}=usePanels(props.initialTab)
@@ -34,7 +39,7 @@ onUpdated(images)
   <div class="aTaskBar">
    <div class="row">
     <button class="icon" data-act="ahSide" :aria-label="sideLabel" :title="sideLabel" :aria-expanded="showSide" @click.stop="toggleSide"><Icon name="side"/></button>
-    <button class="quiet aBack" data-act="ahBack"><Icon name="left" size="sm"/>{{top?'CodeTop':'Hot 100'}}</button>
+    <button class="quiet aBack" data-act="ahBack" :aria-label="top?'返回 CodeTop 题单':'返回 Hot 100 题单'"><Icon name="left" size="sm"/>{{top?'CodeTop':'Hot 100'}}</button>
     <small class="aCrumb">/　{{top?company:p.topic}}</small>
    </div>
    <div class="row aPaging">
@@ -44,7 +49,7 @@ onUpdated(images)
     <button class="icon" data-act="ahRandom" :disabled="total<2" aria-label="按当前筛选随机一题"><Icon name="shuffle"/></button>
    </div>
    <div class="row aMini">
-    <button class="quiet" data-act="ahPlan" :class="{blue:state.planned}"><Icon :name="state.planned?'check':'plus'" size="sm"/><span>{{state.planned?'今日计划':'加入计划'}}</span></button>
+    <button class="quiet" data-act="ahPlan" :aria-label="planLabel" :title="planLabel" :class="{blue:planned}"><Icon :name="planned?'check':'plus'" size="sm"/><span>{{planned?'今日计划':'加入计划'}}</span></button>
     <button class="icon algoStar" data-act="ahStar" :data-v="p.id" :class="{fav:state.star}" :aria-label="state.star?'取消收藏':'收藏题目'"><Icon name="star"/></button>
     <a :href="'https://leetcode.cn/problems/'+p.slug+'/'" rel="noopener noreferrer" target="_blank" title="打开力扣原题" aria-label="打开力扣原题"><span>力扣原题</span><Icon name="ne" size="sm"/></a>
    </div>
@@ -65,7 +70,7 @@ onUpdated(images)
      <div id="aBody" ref="body">
       <template v-if="tab!=='code'">
        <div class="aTaskTitle">
-        <h1>{{algoLabel(p.id)}}</h1>
+        <h1>{{algoLabel(p.id)}} <a class="narrowOriginal" :href="'https://leetcode.cn/problems/'+p.slug+'/'" rel="noopener noreferrer" target="_blank" aria-label="打开力扣原题"><Icon name="ne" size="sm"/></a></h1>
         <span style="display:contents" v-html="isDesc?editButton('a'+p.id,'编辑',true):editButton('z'+p.id,'编辑题解')"/>
        </div>
        <div class="row aChips">
@@ -73,7 +78,7 @@ onUpdated(images)
         <span v-if="top">{{company}} · 频度 {{frequency}}</span>
        </div>
        <div class="prose aProse md-reading">
-        <div style="display:contents" v-html="text"/>
+        <div v-reading-tables style="display:contents" v-html="text"/>
         <p v-if="!isDesc&&p.official"><a :href="p.official" target="_blank" rel="noopener noreferrer">力扣官方题解 ↗</a></p>
         <div v-if="isDesc?p.images.length:p.diagrams.length" style="display:contents" v-html="pictures(p,!isDesc)"/>
        </div>

@@ -1,47 +1,15 @@
 import {valid} from '../stores/study.js'
-import {checkSpace,dayKey,newId} from '../stores/workspace.js'
+import {checkSpace} from '../stores/workspace.js'
 
-// One record per independently editable value. No article drafts, public
-// revisions, credentials, filters or device preferences in the sync payload.
-export function packStudy(s){
- const out={}
- if(s.last)out.position=[s.last,s.offset]
- for(const field of ['grades','stars','seen']){
-  for(const [id,value] of Object.entries(s[field]))out[field+'/'+id]=value
- }
- return out
-}
-export function pack(s,h){
- const out=packStudy(s)
- if(h.title!=='卷卷空间')out.title=h.title
- for(const {id,time} of h.log){
-  const key='log/'+id+'/'+dayKey(new Date(time))
-  out[key]=Math.max(out[key]||0,time)
- }
- for(const p of h.plans)out['plan/'+p.id]=p
- for(const {items,...m} of h.mods){
-  out['module/'+m.id]=m
-  for(const item of items)out['item/'+m.id+'/'+item.id]=item
- }
- for(const [id,r] of Object.entries(h.algo||{})){
-  for(const k of ['grade','star','note'])if(r[k])out['algo/'+id+'/'+k]=r[k]
-  if(r.privateSolution&&r.note&&h.edits?.['z'+id])out['algo/'+id+'/solution']=h.edits['z'+id]
- }
- for(const [id,c] of Object.entries(h.cc||{})){
-  const key='course/'+id+'/'
-  for(const k of ['done','star'])if(c[k])out[key+k]=true
-  const {pos,progress,section,offset}=c
-  if(section!=null||pos!=null||progress!=null)out[key+'position']={pos,progress,section,offset}
-  for(const [uid,m] of Object.entries(c.marks||{})){
-   if(m.star)out[key+uid+'/star']=true
-   if(m.note)out[key+uid+'/note']=m.note
-  }
- }
- return JSON.parse(JSON.stringify(out))
-}
-
+/**
+ * Reassemble the validated, flat server records and run the same validators
+ * as a local backup before replacing either half of the user's workspace.
+ * @param {import('./learningModel').LearningRecords} records
+ * @param {import('../types/content').Progress} current
+ * @param {import('../types/content').Workspace} local
+ */
 export function unpack(records,current,local){
- const data={...current,grades:{},stars:{},seen:{},last:'',offset:0}
+ const data={...current,positions:{},grades:{},stars:{},seen:{},last:'',offset:0}
  const h={...local,title:'卷卷空间',mods:[],plans:[],log:[],cc:{},algo:{},edits:{...local.edits}}
  for(const [id,r] of Object.entries(local.algo||{}))if(r.privateSolution)delete h.edits['z'+id]
  const groups=new Map()
@@ -49,6 +17,7 @@ export function unpack(records,current,local){
   const [kind,id,part,field]=key.split('/')
   switch(kind){
    case 'position':[data.last,data.offset]=value;break
+   case 'place':data.positions[id]=value;break
    case 'grades':case 'stars':case 'seen':data[kind][id]=value;break
    case 'title':h.title=value;break
    case 'log':h.log.push({id,time:value});break
@@ -80,43 +49,4 @@ export function unpack(records,current,local){
  for(const m of h.mods)m.items.sort((a,b)=>b.updated-a.updated)
  h.log.sort((a,b)=>b.time-a.time)
  return {study:valid(data),space:checkSpace(h,true)}
-}
-
-export const same=(a,b)=>a===b||JSON.stringify(a)===JSON.stringify(b)
-export function applyChanges(base,patch){
- const result={...base}
- for(const [k,v] of Object.entries(patch)){
-  if(v===null)delete result[k]
-  else result[k]=v
- }
- return result
-}
-
-// Guest import fills gaps. A newer cloud grade or position must not be
-// overwritten by an old backup. Keep both texts when two edits diverge.
-export function combine(base,changes,importing=false){
- const patch={}
- for(const [key,{from,value,id:changeId}] of Object.entries(changes)){
-  const remote=base[key]??null
-  if(same(remote,value))continue
-  if(key.startsWith('log/')&&value&&remote){
-   if(value>remote)patch[key]=value
-   continue
-  }
-  if(!same(from,remote)&&remote!==null){
-   if(key.startsWith('item/')&&value&&value.body!==remote.body){
-    if(importing&&Object.values(base).some(item=>item?.body===value.body&&item.title===(value.title+'（另一份）').slice(0,300)))continue
-    const id=changeId||newId()
-    patch[key.slice(0,key.lastIndexOf('/')+1)+id]={...value,id,title:(value.title+'（另一份）').slice(0,300)}
-    continue
-   }
-   if(key.endsWith('/note')&&value){
-    if(!remote.includes(value))patch[key]=remote+'\n\n'+value
-    continue
-   }
-   if(importing||value===null)continue
-  }
-  patch[key]=value
- }
- return patch
 }

@@ -48,6 +48,8 @@ jobs:
         run: python build.py
       - name: Test navigation, editing and learning with a disposable local database
         run: python tests/smoke.py
+      - name: Verify ECS migrations and multi-device reading on temporary SQLite
+        run: node tests/sqlite.cjs
       - name: Build standalone ECS bundle
         run: python server/pack.py
       - name: Test deployment restrictions, health checks and rollback

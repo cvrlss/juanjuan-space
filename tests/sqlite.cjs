@@ -1,0 +1,179 @@
+// Exercise the ECS database adapter and the real application without a remote
+// account, network access or a copy of a working database.
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),assert=require('node:assert/strict')
+const {chromium}=require('./browse.cjs')
+const url='https://local-juanjuan.test/'
+const {DatabaseSync}=require('node:sqlite'),crypto=require('node:crypto')
+const errors=[]
+async function newPage(context){
+ const p=await context.newPage()
+ p.setDefaultTimeout(18000)
+ p.on('pageerror',e=>errors.push(e))
+ p.act=async (act,v)=>p.locator('[data-act="'+act+'"]'+(v==null?'':'[data-v="'+v+'"]')+':visible').first().click()
+ p.ready=async()=>{await p.locator('.reader [role=status]').waitFor({state:'detached'});await p.waitForLoadState('networkidle')}
+ await p.goto(url,{waitUntil:'networkidle'})
+ return p
+}
+
+function migrated(openSite,dbpath){
+ const db=new DatabaseSync(dbpath)
+ const ending='避免创建不需要的 Bean。'
+ const tail='</p></li></ul></aside>'
+ const old={body:'<aside><ul><li><p>'+ending+'件满足时（类路径存在指定类、用户未自定义相关Bean）才加载自动配置，避免不必要的Bean创建'+tail}
+ const insert=db.prepare('INSERT INTO site_edits VALUES(?,?,?,1)')
+ const read=()=>db.prepare("SELECT rev,fields FROM site_edits WHERE id='q19-6'").get()
+ insert.run('q19-6',1,JSON.stringify(old))
+ openSite(dbpath).close()
+ assert.equal(read().rev,2)
+ assert.equal(JSON.parse(read().fields).body,'<aside><ul><li><p>'+ending+tail)
+ db.prepare("UPDATE site_edits SET fields=?,rev=3 WHERE id='q19-6'").run(JSON.stringify(old))
+ db.exec('PRAGMA user_version=0') // Simulate an unmigrated database with a manual edit.
+ openSite(dbpath).close()
+ assert.equal(read().rev,3)
+ assert.deepEqual(JSON.parse(read().fields),old)
+ // Even an identical first revision inserted later must not trigger the repair.
+ db.exec('DELETE FROM site_edits')
+ insert.run('q19-6',1,JSON.stringify(old))
+ openSite(dbpath).close()
+ assert.equal(read().rev,1)
+ db.exec('DELETE FROM site_edits')
+ db.close()
+ return openSite(dbpath)
+}
+
+async function run(b,folder){
+ const password=crypto.randomBytes(32).toString('hex')
+ const {openSite}=await import('../server/sqlite.mjs')
+ const bundled=require('esbuild').buildSync({entryPoints:['backend/routes/index.js'],platform:'node',target:'node22',format:'esm',bundle:true,write:false})
+ const {dispatch}=await import('data:text/javascript;base64,'+Buffer.from(bundled.outputFiles[0].contents).toString('base64'))
+ const {verifier,random}=await import('../backend/services/credentials.js')
+ const proof=crypto.pbkdf2Sync(password,'juanjuan.bond:owner:v1:juan-admin',600000,32,'sha256').toString('hex')
+ const salt=random(),auth=await verifier(proof,salt)
+ const dbpath=path.join(folder,'demo-'+crypto.randomUUID()+'.sqlite')
+ const seed=new DatabaseSync(dbpath)
+ for(const f of fs.readdirSync('backend/migrations').sort())seed.exec(fs.readFileSync(path.join('backend/migrations',f),'utf8'))
+ seed.prepare("INSERT INTO site_owner VALUES(1,'admin',?,?)").run(salt,auth)
+ seed.close()
+ const DB=migrated(openSite,dbpath)
+ const env={DB,compare:(a,c)=>a.length===c.length&&crypto.timingSafeEqual(Buffer.from(a),Buffer.from(c))}
+ const base=path.resolve('backend/public')
+ const log=[]
+ const open=async(width=1366,height=768,login=false)=>{
+  const context=await b.newContext({viewport:{width,height},isMobile:width<600,hasTouch:width<600,timezoneId:'Asia/Shanghai',locale:'zh-CN'})
+  await context.route('**/*',async r=>{
+   const q=r.request(),u=new URL(q.url())
+   if(u.origin+'/'!==url) return r.abort()
+   if(u.pathname.startsWith('/api/')){
+    const h=await q.allHeaders()
+    const request=new Request(q.url(),{method:q.method(),headers:h,body:q.postDataBuffer()||undefined})
+    const response=await dispatch({request,env})
+    log.push([width,u.pathname,q.method(),response.status])
+    return r.fulfill({headers:Object.fromEntries(response.headers),body:await response.text(),status:response.status})
+   }
+   const file=path.join(base,u.pathname==='/'?'index.html':u.pathname)
+   if(file.startsWith(base+path.sep)&&fs.existsSync(file))return r.fulfill({path:file})
+   return r.fulfill({status:404})
+  })
+  const p=await newPage(context)
+  if(!login)return p
+  await p.act('settings');await p.act('login')
+  await p.fill('[name=password]',password)
+  const loaded=p.waitForResponse(r=>r.url().includes('/api/learning?')&&r.status()===200)
+  await p.click('#editor button[type=submit]')
+  await loaded
+  await p.waitForSelector('html.canEdit',{state:'attached'})
+  await p.ready()
+  return p
+ }
+ const settled=async p=>{await p.waitForFunction(()=>!localStorage['jj.admin.outbox.v1']);await p.ready()}
+ const wake=async p=>{
+  const done=p.waitForResponse(r=>r.url().includes('/api/learning?')&&r.status()===200)
+  await p.evaluate(()=>window.dispatchEvent(new Event('focus')))
+  await done;await p.ready()
+ }
+ const inspect=()=>JSON.parse(DB.prepare('SELECT records FROM site_learning LIMIT 1').bind().first()?.records||'{}')
+
+ try{
+  await require('./readers.cjs')({open,newPage,url})
+  const a=await open(1366,768,true),d=await open(390,844,true)
+  const add=async(p,name)=>{
+   await p.fill('#tasktitle',name)
+   await p.press('#tasktitle','Enter')
+   await settled(p)
+  }
+  await add(a,'电脑计划')
+  await add(d,'手机计划')
+  await wake(a)
+  for(const p of [a,d]){
+   await p.getByText('电脑计划',{exact:true}).first().waitFor()
+   await p.getByText('手机计划',{exact:true}).first().waitFor()
+  }
+  assert(log.some(r=>r[1]==='/api/learning'&&r[3]===409),'Stale writes must rebase')
+  await a.act('go','bank');await a.act('doc',14);await a.waitForSelector('#q14-0 .answer')
+  await a.act('fav','14-0')
+  await a.click('#q14-0 [data-n="3"]')
+  const target=await a.locator('.q[data-id]').nth(13).getAttribute('data-id')
+  await a.act('locate','q'+target)
+  await a.waitForFunction(id=>location.hash.endsWith('/'+id),target)
+  await a.act('home')
+  await a.act('go','bank');await a.act('doc',16);await a.waitForSelector('#q16-0 .answer')
+  const first=await a.locator('.q[data-id]').first().getAttribute('data-id')
+  await a.act('home');await settled(a)
+  const records=inspect()
+  assert.equal(records['place/14'].id,target)
+  assert.equal(records['place/16'].id,first)
+  assert.equal(records['stars/14-0'],true)
+  assert.equal(records['grades/14-0'],3)
+  await d.fill('#tasktitle','输入中的计划')
+  await wake(d)
+  assert.equal(await d.inputValue('#tasktitle'),'输入中的计划')
+  await d.act('visit','d14')
+  await d.waitForSelector('#q'+target+'.focused')
+  await d.waitForSelector('#q14-0 .grade.on[data-n="3"]')
+  await d.act('home');await settled(d)
+  await a.act('settings')
+  await a.waitForSelector('#accountLine .capacity')
+  const large={id:crypto.randomUUID(),title:'大笔记',body:'中'.repeat(590000),kind:'note',star:false,updated:Date.now()}
+  const backup={app:'zhizhan.study.v2',data:{grades:{},stars:{},seen:{}},hub:{title:'测试',mods:[
+   {id:crypto.randomUUID(),name:'测试',icon:'book',color:0,items:[large]}
+  ],log:[],plans:[]}}
+  await a.setInputFiles('#load',{name:'backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))})
+  await a.waitForSelector('#modal .capacity:has-text("超出同步上限")')
+  assert.equal(await a.locator('#modal [data-act=confirm]').count(),0)
+  await a.act('close')
+  await a.act('newMod')
+  await a.fill('#editor [name=name]','面试复盘')
+  await a.click('#editor [type=submit]')
+  await a.act('newItem')
+  await a.waitForSelector('#noteUsage')
+  await a.fill('#edit-title','同步验证')
+  await a.fill('#edit-body','这段输入需要保留')
+  a.once('dialog',dialog=>dialog.accept())
+  await a.setInputFiles('#pick input',{name:'中文.md',mimeType:'text/markdown',buffer:Buffer.from('中'.repeat(301000))})
+  await a.waitForSelector('#feedback:has-text("超出同步上限")')
+  assert.match(await a.innerText('#edit-body'),/这段输入需要保留/)
+  await a.click('#revForm [type=submit]')
+  await a.waitForSelector('#revForm',{state:'detached'})
+  await settled(a)
+  const row=Object.entries(inspect()).find(([k])=>k.startsWith('item/'))?.[1]
+  assert.match(row?.body,/这段输入需要保留/)
+  assert(!log.some(r=>r[3]===413))
+  console.log('Capacity passed: oversized Chinese backups and Markdown leave current data intact')
+  assert.deepEqual(errors,[])
+  console.log('SQLite passed: one-time migration, isolated guests, conflict rebase, cross-device history and in-progress input')
+ }finally{
+  for(const ctx of b.contexts())await ctx.close()
+  DB.close()
+ }
+}
+
+;(async()=>{
+ const folder=fs.mkdtempSync(path.join(os.tmpdir(),'jj-test-'))
+ const browser=await chromium.launch({channel:'chrome',headless:true})
+ try{await run(browser,folder)}
+ finally{
+  await browser.close()
+  for(const entry of fs.readdirSync(folder))fs.unlinkSync(path.join(folder,entry))
+  fs.rmdirSync(folder)
+ }
+})().catch(e=>{console.error(e.stack?.replace(/data:text.*?:\d+:\d+/g,'[bundled route]')||e);process.exitCode=1})

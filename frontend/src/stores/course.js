@@ -1,5 +1,6 @@
 import {I, btn, esc, icon} from '../utils/dom.js'
-import {commit, dayKey, hub} from './workspace.js'
+import {today} from './day'
+import {commit, hub, workspace} from './workspace.js'
 import { cc } from "./content";
 // Claude Code long-form course. States are part of the workspace backup.
 const ccTitle='Claude Code 源码解析', ccTopics=['整体架构','Query 主循环','上下文管理与压缩','代码检索','Memory 记忆系统','多 Agent 协作','Skill 实现原理','工程实践','提示词工程','行业观察','面试总结'];
@@ -20,7 +21,7 @@ function checkCourse(data,check){
  }
 }
 function courseLog(id){return typeof id==='string'&&/^cc:(?:[0-9]|10)$/.test(id)}
-function ccState(n){return hub.cc?.[n]||{}}
+function ccState(n){return workspace.value.cc?.[n]||{}}
 function ccPatch(n,values){
  return commit(h=>{h.cc??={};h.cc[n]={...h.cc[n],...values}})
 }
@@ -39,7 +40,7 @@ function ccMarked(key){
  return cc.units.flatMap((u,i)=>u.sections.flatMap((sec,j)=>ccMark(i,j)[key]?[{i,j,sec}]:[]))
 }
 function ccStar(n,j){return icon('ccStar','star',ccMark(n,j).star?'取消收藏':'收藏本节',n+'-'+j,ccMark(n,j).star?'fav':'')}
-function ccPlanned(n){return hub.plans.find(p=>p.day===dayKey()&&p.read==='cc:'+n)}
+function ccPlanned(n){return workspace.value.plans.find(p=>p.day===today.value&&p.read==='cc:'+n)}
 function ccPlanBtn(n){
  const p=ccPlanned(n);
  return btn('ccPlan',I(p?'check':'plus','sm')+'<span>'+(p?'今日计划':'加入计划')+'</span>','quiet ccPlan '+(p?'blue':''),n,p?'查看今日计划':'加入今日计划')

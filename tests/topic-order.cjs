@@ -61,7 +61,7 @@ module.exports=async function topicOrder(owner,guest,login,browser){
  assert.deepEqual(await ids(phone),reordered)
  assert.deepEqual(phone.errors,[])
  await phone.context().close()
- await guest.reload()
+ await guest.goto(new URL('/',guest.url()).href)
  await guest.act('go','bank')
  await guest.waitForSelector('.topicGrid .card[data-v="'+expected[0]+'"]')
  await guest.waitForFunction(id=>document.querySelector('.topicGrid .card')?.dataset.v===String(id),expected[0])

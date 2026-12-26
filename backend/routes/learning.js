@@ -1,12 +1,14 @@
 import {reply,parse,fail} from '../middleware/http.js'
 
+import {learningLimit as limit,validPlace} from '../services/learningSchema.js'
+
 // Only the single site owner has a private workspace. No caller-provided account ID.
-const allowed=/^(?:position|title|(?:grades|stars|seen)\/\d+-\d+|log\/[\w:-]+\/\d{4}-\d\d-\d\d|(?:plan|module)\/[a-f0-9-]{36}|item\/[a-f0-9-]{36}\/[a-f0-9-]{36}|algo\/\d+\/(?:grade|star|note|solution)|course\/\d+\/(?:position|star|done|\d+\/(?:star|note)))$/
-const limit=1750000
+const allowed=/^(?:position|place\/\d{1,4}|title|(?:grades|stars|seen)\/\d+-\d+|log\/[\w:-]+\/\d{4}-\d\d-\d\d|(?:plan|module)\/[a-f0-9-]{36}|item\/[a-f0-9-]{36}\/[a-f0-9-]{36}|algo\/\d+\/(?:grade|star|note|solution)|course\/\d+\/(?:position|star|done|\d+\/(?:star|note)))$/
 function validRecord(key,v){
  if(v===null)return true
  const [kind,id,field]=key.split('/')
  const text=(s,n)=>typeof s==='string'&&s.length>0&&s.length<=n
+ if(kind==='place')return validPlace(v)
  if(kind==='position')return Array.isArray(v)&&v.length===2&&/^\d+-\d+$/.test(v[0])&&Number.isFinite(v[1])
  if(kind==='title')return text(v,18)
  if(kind==='log')return Number.isSafeInteger(v)&&v>=0

@@ -1,4 +1,6 @@
 import {profile} from './profile.js'
+import {guestProgress} from './guestProgress'
+import {validPlace} from '../../../backend/services/learningSchema.js'
 import {arrange} from '../../../backend/services/structure.js'
 import {reactive,shallowReactive} from 'vue'
 import {docs} from './content'
@@ -79,7 +81,7 @@ export function installPlan(i,rev,plan){
  return added
 }
 const labels=['未学习','未掌握','模糊','已掌握'], tones=['muted','red','orange','green'];
-const OLD='zhizhan.v1.28',KEY='zhizhan.study.v2', initial={grades:{},stars:{},seen:{},last:'',dark:false,size:16,list:false,recite:false,offset:0};
+const OLD='zhizhan.v1.28',KEY='zhizhan.study.v2', initial={positions:{},grades:{},stars:{},seen:{},last:'',dark:false,size:16,list:false,recite:false,offset:0};
 /** @type {import('../types/content').Progress} */
 const s=reactive(structuredClone(initial))
 let ok=true;
@@ -92,12 +94,29 @@ function valid(x){
  else if(typeof x.last==='string'&&customId(x.last)&&!plans.has(Number(x.last.split('-')[0])))a.last=x.last
  for(const key of ['dark','list','recite'])a[key]=x[key]===true;
  if([15,16,17,18,19,20].includes(x.size))a.size=x.size;
- a.offset=Number.isFinite(x.offset)?Math.max(-5000,Math.min(50000,x.offset)):0;return a
+ a.offset=Number.isFinite(x.offset)?Math.max(-5000,Math.min(50000,x.offset)):0
+ for(const [i,place] of Object.entries(x.positions||{})){
+  if(!/^\d+$/.test(i)||!docs[i]||!validPlace(place))continue
+  const mapped=byId[place.id]
+  if(mapped&&mapped.i!==Number(i))continue
+  if(!mapped&&!sourceById[place.id]&&!(customId(place.id)&&place.id.startsWith(i+'-')))continue
+  a.positions[i]={...place,id:mapped?.id||place.id}
+ }
+ // Old backups carry just the last global bookmark. Never infer positions
+ // for other topics from a list of articles the reader merely opened.
+ const i=byId[a.last]?.i??(a.last?Number(a.last.split('-')[0]):-1)
+ if(a.last&&docs[i]&&a.positions[i]?.id!==a.last)a.positions[i]={id:a.last,offset:a.offset}
+ return a
 }
-try{const x=localStorage.getItem(KEY)||localStorage.getItem(OLD);if(x)Object.assign(s,valid(JSON.parse(x)));localStorage.setItem(KEY,JSON.stringify(s))}catch{ok=false}
-function save(){try{
+const guest=guestProgress(s,KEY,OLD,valid)
+try{guest.init()}catch{ok=false}
+window.addEventListener('storage',event=>{
+ if(profile.save)return
+ try{if(guest.receive(event))theme()}catch{ok=false}
+})
+function save(replace=false){try{
  if(profile.save)profile.save(s)
- else localStorage.setItem(KEY,JSON.stringify(s))
+ else guest.persist(replace)
  ok=true
 }catch{ok=false;toast('无法保存到浏览器，请在设置中导出进度')}}
 // Read every old mark without rewriting the stored records. An explicit

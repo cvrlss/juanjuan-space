@@ -3,7 +3,7 @@ import { activeMod, openItem, openMod, renderNote, which } from "../features/mod
 import { go } from "../router/actions.js";
 import { nav } from "../router/navigation";
 import {$, I, esc, modal, txt} from '../utils/dom.js'
-import {commit, isURL, kinds, newId, parentOf, problem} from '../stores/workspace.js'
+import {commit, hub, isURL, kinds, newId, parentOf, problem} from '../stores/workspace.js'
 import {openEditor} from './ui'
 import Turndown from 'turndown'
 import {gfm} from 'turndown-plugin-gfm'
@@ -17,12 +17,40 @@ function toMarkdown(html){
 export function openNote(item,engine){
  const mod=item?parentOf(item.id):activeMod(),initial=item?.kind||which||'note'
  let kind=initial,removed=false
+ const id=item?.id||newId()
+ let lastHTML,markdown
+ function content(data,modified){
+  const row={id,star:item?.star||false,title:data.title,kind,updated:Date.now()}
+  if(kind==='link')row.body=data.url
+  else if(item&&initial!=='link'&&!modified){
+   row.body=item.body
+   if(item.richHTML)row.richHTML=item.richHTML
+  }else{
+   row.richHTML=data.body
+   if(data.body!==lastHTML){
+    markdown=toMarkdown(data.body)||txt(data.body)||'---'
+    lastHTML=data.body
+   }
+   row.body=markdown
+  }
+  return row
+ }
+ function estimate(row){
+  const mods=hub.mods.map(g=>g.id===mod.id?{...g,items:[row,...g.items.filter(x=>x.id!==id)]}:g)
+  return profile.estimate?.(undefined,{...hub,mods})
+ }
+ function showUsage(usage){
+  const el=$('#noteUsage')
+  if(!el||!usage)return
+  el.textContent='个人同步预计用量 '+usage.label+(usage.over?' · '+usage.message:'')
+  el.classList.toggle('over',usage.over)
+ }
  const values={title:item?.title||'',body:item&&kind!=='link'?item.richHTML||renderNote(item.body):'',url:kind==='link'?item?.body||'':''}
  openEditor({
   label:item?'编辑内容':'添加内容',context:mod.name,personal:true,key:'note-'+(item?.id||'new-'+mod.id),
   notice:profile.save?'个人内容 · 仅同步到站长账号':'个人内容 · 仅保存在此浏览器',submit:'保存',values,
   fields:{title:{label:'标题',limit:300},body:{label:'内容',rich:true,limit:4e6},url:{label:'网址',limit:4096}},
-  before:`<div class="noteType">${Object.entries(kinds).map(([k,v])=>`<button type="button" data-kind="${k}">${I(v[1],'sm')}${v[0]}</button>`).join('')}<label id="pick">${I('upload','sm')} 导入 Markdown<input type="file" accept=".md,.markdown,.txt" hidden></label></div>`,
+  before:`${profile.estimate?'<div class="fine" id="noteUsage" role="status"></div>':''}<div class="noteType">${Object.entries(kinds).map(([k,v])=>`<button type="button" data-kind="${k}">${I(v[1],'sm')}${v[0]}</button>`).join('')}<label id="pick">${I('upload','sm')} 导入 Markdown<input type="file" accept=".md,.markdown,.txt" hidden></label></div>`,
   setup(controls,draft,change){
    if(Object.hasOwn(kinds,draft.kind))kind=draft.kind
    controls.kind={box:{hidden:true},value:()=>kind}
@@ -34,6 +62,7 @@ export function openNote(item,engine){
     $('.revTools').hidden=kind==='link';$('#pick').hidden=kind!=='note'
    }
    choose()
+   showUsage(profile.estimate?.())
    modal.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{
     const old=kind
     kind=b.dataset.kind;choose();change('kind')
@@ -47,20 +76,33 @@ export function openNote(item,engine){
     try{
      const text=await file.text()
      if(!controls.body.box.isConnected)return
-     controls.body.set(renderNote(text))
+     const html=renderNote(text)
+     if(profile.estimate){
+      const title=controls.title.value()||file.name.slice(0,300)
+      const usage=estimate(content({title,body:html},true))
+      if(usage.over){
+       e.target.value=''
+       return problem('导入后预计使用 '+usage.label+'。'+usage.message+'当前编辑内容已保留。')
+      }
+      showUsage(usage)
+     }
+     controls.body.set(html)
      if(!controls.title.value())controls.title.set(file.name.replace(/\.[^.]+$/,'').slice(0,300))
     }catch{problem('无法导入，请使用 UTF-8 文本')}
    }
   },
+  draft(changes){
+   if(!profile.estimate)return
+   const data={...values,...changes}
+   showUsage(estimate(content(data,changes.body!==undefined)))
+  },
   save(data,touched){
-   const row={id:item?.id||newId(),star:item?.star||false,title:data.title,kind,updated:Date.now()}
-   if(kind==='link'){
-    if(!isURL(data.url)){problem('请输入完整的 http 或 https 网址。');return false}
-    row.body=data.url
-   }else if(item&&initial!=='link'&&!touched.has('body')){
-    row.body=item.body;if(item.richHTML)row.richHTML=item.richHTML
-   }else{
-    row.richHTML=data.body;row.body=toMarkdown(data.body)||txt(data.body)||'---'
+   if(kind==='link'&&!isURL(data.url)){problem('请输入完整的 http 或 https 网址。');return false}
+   const row=content(data,touched.has('body'))
+   if(profile.estimate){
+    const usage=estimate(row)
+    showUsage(usage)
+    if(usage.over){problem(usage.message+'内容仍在编辑框内，尚未同步。');return false}
    }
    return commit(h=>{const g=h.mods.find(x=>x.id===mod.id);g.items=[row,...g.items.filter(t=>t.id!==row.id)]})
   },

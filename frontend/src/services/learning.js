@@ -1,15 +1,15 @@
-import {siteRequest} from '../api/client'
+import {readLearning,writeLearning,pack,packStudy,combine,same,applyChanges,capacity,ensureCapacity} from './learningModel'
 import {profile} from '../stores/profile.js'
 import {s,theme} from '../stores/study.js'
 import {hub,newId,replaceSpace} from '../stores/workspace.js'
 import {accountLine} from '../features/account.js'
-import {home,topbar} from '../features/space.js'
+import {topbar} from '../features/space.js'
 import {feature} from '../router/feature'
 import {nav} from '../router/navigation'
 import {go,remember} from '../router/actions.js'
 import {modal,toast} from '../utils/dom.js'
-import {applyEdits} from './editor.js'
-import {pack,packStudy,unpack,combine,same,applyChanges} from './learningRecords.js'
+import {applyEdits} from './fields.js'
+import {unpack} from './learningRecords.js'
 
 const queue='jj.admin.outbox.v1'
 const readQueue=()=>JSON.parse(localStorage.getItem(queue)||'{}')
@@ -42,19 +42,24 @@ function enqueue(patch){
  status('等待同步')
  schedule()
 }
-function changed(study=s,space=hub){
+function estimate(study=s,space=hub){
+ return capacity(study===s&&space===hub?visible:pack(study,space),receipts)
+}
+function changed(study=s,space=hub,replacement){
  if(stopped)throw Error('session')
- savePreferences(study||s,space)
+ savePreferences(study||replacement||s,space)
  // Scroll tracking changes the question cursor, never the large note bodies.
- const next=study?packStudy(study):pack(s,space)
+ const next=study?packStudy(study):pack(replacement||s,space)
  const patch={}
  for(const k of new Set([...Object.keys(visible),...Object.keys(next)])){
-  if(study&&k!=='position'&&!/^(grades|stars|seen)\//.test(k))continue
+  if(study&&k!=='position'&&!/^(grades|stars|seen|place)\//.test(k))continue
   if(!same(visible[k],next[k]))patch[k]=next[k]??null
  }
  if(hasKeys(patch)){
+  const result=applyChanges(visible,patch)
+  if(!study)ensureCapacity(result,receipts)
   enqueue(patch)
-  visible=applyChanges(visible,patch)
+  visible=result
  }
 }
 function refresh(){
@@ -64,8 +69,7 @@ function refresh(){
  }
  refreshLater=false
  const y=scrollY
- if(nav.page==='home')home()
- else if(['journal','star','clock','stats','bank','course'].includes(nav.page))go(nav.page)
+ if(['journal','star','clock','stats','bank','course'].includes(nav.page))go(nav.page)
  else if(nav.page==='algo')feature.algo.algoHome()
  else if(nav.page==='algoTask')feature.algo.syncTask()
  else return
@@ -95,7 +99,7 @@ function acknowledge(sent){
 async function exchange(ending){
  for(let tries=0;tries<5&&!stopped;tries++){
   if(rev<0||!localStorage.getItem(queue)){
-   const result=await siteRequest('learning?since='+rev)
+   const result=await readLearning(rev)
    if(stopped)return
    if(!source&&!result.records&&!localStorage.getItem(queue)){
     status('已同步')
@@ -127,13 +131,18 @@ async function exchange(ending){
   try{
    writing=true
    const body=importing?{rev,patch,source}:{rev,patch}
-   const small=ending&&new Blob([JSON.stringify(body)]).size<60000
-   const saved=await siteRequest('learning',body,'PUT',small)
+   // Recheck merged notes after a conflict. Moving the reading cursor alone
+   // must not re-encode the entire notebook on every background write.
+   if(importing||Object.keys(patch).some(k=>k.startsWith('item/')||k.endsWith('/note')||k.endsWith('/solution'))){
+    ensureCapacity(merged,importing?[...receipts,source]:receipts)
+   }
+   const saved=await writeLearning(body,ending)
    if(stopped)return
    rev=saved.rev
    base=merged
    acknowledge(pending)
    if(importing){
+    receipts.push(source)
     finishImport()
     if(!localStorage.getItem(queue))display(merged)
    }
@@ -194,13 +203,14 @@ function merge(){
  const patch=importPatch()
  const merged=applyChanges(visible,patch)
  try{
+  ensureCapacity(merged,receipts)
   unpack(merged,s,hub)
   if(hasKeys(patch))enqueue(patch)
   profile.merge=null
   status('正在同步…')
   display(merged)
   sync()
- }catch{toast('合并未完成，请先导出备份并检查空间')}
+ }catch(e){toast(e.status===413?e.message:'合并未完成，请先导出备份并检查空间')}
 }
 function stop(){
  stopped=true
@@ -222,6 +232,13 @@ export function connect(){
  // Do not let a shared computer's guest history become the owner's history.
  visible=guest
  profile.save=changed
+ profile.estimate=estimate
+ profile.restore=(study,space)=>{
+  if(rev<0)throw Error('请先连接云端，再恢复备份。')
+  changed(null,space,study)
+  replaceSpace(space)
+  Object.assign(s,study)
+ }
  profile.retry=()=>{status('正在同步…');sync()}
  profile.stop=stop
  profile.merge=hasKeys(guest)?merge:null

@@ -1,12 +1,16 @@
 <script setup lang="ts">
-import {computed,ref} from 'vue'
+import {computed,ref,watch} from 'vue'
 import {dayKey,workspace} from '../stores/workspace'
+import {today,calendarDate} from '../stores/day'
 import Icon from './Icon.vue'
 const month=ref(new Date())
+watch(today,(_,previous)=>{
+ if(dayKey(month.value).slice(0,7)===previous.slice(0,7))month.value=new Date(calendarDate.value)
+})
 const studied=computed(()=>new Set(workspace.value.log.map(x=>dayKey(new Date(x.time)))))
 const total=computed(()=>Array.from(studied.value).filter(d=>d.slice(0,7)===dayKey(month.value).slice(0,7)).length)
 const streak=computed(()=>{
- const date=new Date()
+ const date=new Date(calendarDate.value)
  let n=0
  if(!studied.value.has(dayKey(date)))date.setDate(date.getDate()-1)
  while(studied.value.has(dayKey(date))){n++;date.setDate(date.getDate()-1)}
@@ -20,7 +24,7 @@ const days=computed(()=>{
  return Array.from({length:Math.ceil((offset+length)/7)*7},(_,i)=>{
   const date=new Date(year,m,i+1-offset)
   const key=dayKey(date),learned=studied.value.has(key)
-  return {key,number:date.getDate(),classes:{outside:date.getMonth()!==m,today:key===dayKey(),learned,planned:!learned&&plans.has(key)}}
+  return {key,number:date.getDate(),classes:{outside:date.getMonth()!==m,today:key===today.value,learned,planned:!learned&&plans.has(key)}}
  })
 })
 function move(delta:number){

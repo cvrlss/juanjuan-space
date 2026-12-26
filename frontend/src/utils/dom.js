@@ -39,3 +39,5 @@ let timer;function toast(t){const el=$('#toast');clearTimeout(timer);el.textCont
 const track=p=>`<div class="track"><i style="width:${p}%"></i></div>`;
 
 export {$, all, root, main, modal, ico, I, esc, btn, icon, colors, icons, tile, txt, toast, track}
+
+export const isURL=v=>{try{return ['https:','http:'].includes(new URL(v).protocol)}catch{return false}};

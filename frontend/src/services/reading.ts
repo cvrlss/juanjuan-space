@@ -1,6 +1,7 @@
 import {computed} from 'vue'
 import {docs,type Question} from '../stores/content'
-import {bookFields,edition,reviewHTML} from './editor.js'
+import {bookFields,edition} from './fields.js'
+import {reviewHTML} from './richText.js'
 import {formatDocument} from '../utils/formatDocument'
 import '../styles/reading.css'
 

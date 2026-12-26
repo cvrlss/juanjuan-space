@@ -1,8 +1,6 @@
-import {$, I, btn, esc, ico, icon} from './dom.js'
-import { art, cc, docs } from "../stores/content";
-import {historyRow} from '../features/space.js'
-import {dayKey, hub} from '../stores/workspace.js'
-import { motionButton, motionOff, resumeLabel } from "./decor.js";
+import {$, I, ico} from './dom.js'
+import {art} from '../stores/content'
+import {motionButton} from './decor.js'
 // The art is rendered from original meshes and embedded by build.py.
 Object.assign(ico,{
  rotate:'M8 9.5C4.5 10 2 11.5 2 14c0 3 4.5 5 10 5s10-2 10-5c0-2.6-2.5-4.1-6.6-4.7M13 6l3 3-3 3',
@@ -29,7 +27,8 @@ function skyDrawing(){
  <circle cx="59" cy="292" r="4"/><circle cx="473" cy="116" r="5.5"/></g>
  ${stars.map(([x,y,r],i)=>`<g transform="translate(${x} ${y}) scale(${r/14})"><path class="twinkle" style="animation-delay:-${i*1.27}s" fill="${i%3===1?'var(--honey)':'currentColor'}" d="M0 -14C1.7 -4 3.5 -2 12 0C3.7 1.8 1.4 4 0 14C-1.6 4 -3.5 1.9 -12 0C-3.5 -1.8 -1.6 -4 0 -14Z"/></g>`).join('')}</svg>`
 }
-let viewAngle=0;
+// The first turn frame is already sized for the compact mobile illustration.
+let viewAngle=matchMedia('(max-width: 620px)').matches&&art.cat.length>1?1:0;
 function catRoom(){
  return `<div class="kitRoom">${skyDrawing()}
  <div class="pawShadow"></div>
@@ -80,30 +79,4 @@ function bindKit(){
   e.preventDefault();show(e.key==='Home'?0:viewAngle+(e.key==='ArrowLeft'?3:-3))
  }
 }
-function studioHero(now,t,resume){
- const h=now.getHours(),hi=h<5?'夜深了':h<11?'早上好':h<14?'中午好':h<18?'下午好':'晚上好';
- const revisitTitle=resume&&resumeLabel();
- const subtitle=revisitTitle?hi+'，上次读到 '+revisitTitle:hi+'，今天想学点什么？';
- return `<section class="welcome studio${motionOff()?' still':''}">
- <div class="welcomeText"><div class="row date"><i class="dateLight"></i>${t}<span>星期${'日一二三四五六'[now.getDay()]}</span></div>
- <div class="row welcomeTitle${hub.title.length>6?' long':''}"><h1>${esc(hub.title)}</h1><svg aria-hidden="true" class="joy" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="4.7" stroke-linecap="round"><path d="M7 21 11 5m7 20L31 10m-6 24 14-4"/></svg>${icon('rename','pen','自定义首页标题')}</div>
- <div class="salute">${subtitle}</div>
- <div class="row resume">${btn('resume',(resume?'继续学习':'开始学习')+I('arr'),'primary')}${btn('random',I('shuffle')+'随机抽题','outline','all')}</div></div>${catRoom()}</section>`
-}
-function recentShelf(){
- const ids=new Set(),history=[];
- for(const row of hub.log){
-  if(ids.has(row.id))continue;
-  const day=dayKey(new Date(row.time)),label=day===dayKey()?'今天':day.slice(5).replace('-','/');
-  const entry=historyRow(row,label);
-  if(entry){history.push(entry);ids.add(row.id)}
-  if(history.length===3)break
- }
- if(!history.length){
-  const picks=[['d0','八股题库',docs[0].name],['cc:0','Claude Code',cc.units[0].title],['d16','八股题库',docs[16].name]];
-  return `<section class="panel recent picks"><h2>推荐阅读</h2><div class="results">${picks.map(([id,subject,title])=>btn('visit',`<span class="pickType">${subject}</span><b class="grow cut">${esc(title)}</b>${I('right','sm')}`,'',id)).join('')}</div></section>`
- }
- return `<section class="panel recent"><div class="spread"><h2>最近学习</h2>${btn('go','全部足迹'+I('right','sm'),'quiet','journal')}</div><div class="results">${history.join('')}</div></section>`
-}
-
-export { bindKit, printArt, recentShelf, studioHero };
+export {bindKit,catRoom,printArt}

@@ -1,6 +1,7 @@
 import {reading} from '../services/reading'
 import {$, I, all, btn, esc, icon, modal, toast} from '../utils/dom.js'
 import { nav } from "../router/navigation";
+import {refreshDay} from '../stores/day'
 import {commit, dayKey, hub, newId} from '../stores/workspace.js'
 import { go, popup } from "../router/actions.js";
 import { algoBy, algoLabel, algoLog, algoRecord, algoSolution, hotDone, hotRows, revisedSolution } from "../stores/algorithm.js";
@@ -157,14 +158,12 @@ export function syncTask(){
  taskState.star=!!r.star
  taskState.grade=r.grade||0
  updateAlgoDirectory()
- taskState.planned=hub.plans.some(p=>p.day===dayKey()&&p.read==='alg:'+algoCurrent)
 }
 function algoTask(){
  const problem=algoBy[algoCurrent],top=algoFilters.source==='top'
  const company=alg.companies[algoFilters.company],record=algoRecord(algoCurrent)
  taskState=shallowReactive({
-  star:!!record.star,grade:record.grade||0,
-  planned:hub.plans.some(p=>p.day===dayKey()&&p.read==='alg:'+algoCurrent)
+  star:!!record.star,grade:record.grade||0
  })
  mountView(AlgorithmTask,{
   problem,top,company:company.name,frequency:company.frequency[algoCurrent]||0,
@@ -242,9 +241,10 @@ function algoAction(a,v,el){
   }break
  }
  case 'ahPlan':{
+   refreshDay()
   if(hub.plans.some(x=>x.day===dayKey()&&x.read==='alg:'+id)){go('home');$('#plan').scrollIntoView({block:'center'});break}
   if(commit(h=>h.plans.push({id:newId(),day:dayKey(),done:false,read:'alg:'+id,title:'练习 '+id}))){
-   taskState.planned=true;toast('已加入今日计划')
+   toast('已加入今日计划')
   }break
  }
  }

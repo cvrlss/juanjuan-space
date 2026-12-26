@@ -1,21 +1,21 @@
 import {profile} from './profile.js'
 import {shallowRef} from 'vue'
 import {sourceById,customId} from './study.js'
-import {$, colors, toast} from '../utils/dom.js'
+import {$, colors, toast, isURL} from '../utils/dom.js'
 import {docs} from './content'
 import {validateAlgo,algoLog} from './algorithm.js'
 import {checkCourse,courseLog} from './course.js'
-import {cleanRich,verifyEdits} from '../services/editor.js'
+import {cleanRich} from '../services/richText.js'
+import {verifyEdits} from '../services/fields.js'
 
 const HUB='zhizhan.space.v1',modIcons=['book','code','spark','chat','pen','coffee','music','map','bolt','flag','chip','layers'];
 const kinds={note:['笔记','pen'],card:['问答卡','cards'],link:['链接','link']};
 const newId=()=>crypto.randomUUID?.()||'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,k=>(+k^(crypto.getRandomValues(new Uint8Array(1))[0]&15>>+k/4)).toString(16));
-const two=n=>String(n).padStart(2,'0');
-const dayKey=(d=new Date())=>d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate());
+import {two,dayKey} from './day'
 /** @type {import('../stores/content').Workspace} */
 let hub={title:'卷卷空间',mods:[],log:[],plans:[],compact:false};
 const workspace=shallowRef(hub)
-const isURL=v=>{try{return ['https:','http:'].includes(new URL(v).protocol)}catch{return false}};
+
 const findItem=id=>hub.mods.flatMap(m=>m.items).find(x=>x.id===id);
 const parentOf=id=>hub.mods.find(m=>m.items.some(x=>x.id===id));
 const isId=v=>typeof v==='string'&&/^[a-f0-9-]{36}$/.test(v);
@@ -44,6 +44,19 @@ function checkSpace(data,ingest=false){
 }
 let storeReady=true,rawHub='';
 function initHub(){try{rawHub=localStorage.getItem(HUB)||'';if(rawHub)workspace.value=hub=checkSpace(JSON.parse(rawHub),true)}catch{storeReady=false}}
+// Let idle guest tabs pick up newly visited topics and plans. Keep the
+// optimistic write guard in commit for an edit already in progress.
+window.addEventListener('storage',event=>{
+ if(profile.save||event.key!==HUB||!event.newValue||document.querySelector('dialog[open] form'))return
+ try{
+  const next=localStorage.getItem(HUB)
+  if(!next||next===rawHub)return
+  const value=checkSpace(JSON.parse(next),true)
+  if(JSON.stringify(hub.mods)!==JSON.stringify(value.mods)||JSON.stringify(hub.edits)!==JSON.stringify(value.edits))return
+  rawHub=next
+  replaceSpace(value)
+ }catch{/* Keep the last validated space. */}
+})
 function problem(msg){
  const p=$('#feedback');if(p){p.textContent=msg;p.hidden=false}else toast(msg)
 }
@@ -62,10 +75,10 @@ function commit(fn){
   if((localStorage.getItem(HUB)||'')!==rawHub){problem('另一个页面更新了数据，请刷新后再试。');return false}
   const draft=structuredClone(hub);fn(draft);const v=JSON.stringify(checkSpace(draft));
   localStorage.setItem(HUB,v);rawHub=v;workspace.value=hub=draft;return true
- }catch{problem('未保存。请检查浏览器的本地存储权限或可用空间。');return false}
+ }catch(e){problem(e.status===413?e.message:'未保存。请检查浏览器的本地存储权限或可用空间。');return false}
 }
 function record(id){
- if(hub.log[0]?.id===id&&Date.now()-hub.log[0].time<30000)return;
+ if(hub.log[0]?.id===id&&Date.now()-hub.log[0].time<30000&&dayKey(new Date(hub.log[0].time))===dayKey())return;
  commit(h=>{h.log=h.log.filter(l=>l.id!==id||dayKey(new Date(l.time))!==dayKey());h.log.unshift({id,time:Date.now()})})
 }
 

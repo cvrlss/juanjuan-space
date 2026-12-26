@@ -1,8 +1,9 @@
 import { feature, waitForFeature } from "../router/feature";
 import {btn, esc, ico} from '../utils/dom.js'
-import { bookFields, cleanRich } from "../services/editor.js";
+import {bookFields} from '../services/fields.js'
+import {cleanRich} from '../services/richText.js'
 import { alg } from "./content";
-import {hub} from './workspace.js'
+import {hub,workspace} from './workspace.js'
 Object.assign(ico,{
  cube:'M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5',
  copy:'M9 8h10a2 2 0 0 1 2 2v10a1 1 0 0 1-1 1H10a2 2 0 0 1-2-2V9a1 1 0 0 1 1-1Zm6-3V3H3v12h2',
@@ -15,7 +16,7 @@ Object.assign(ico,{
 const algoBy=Object.fromEntries(alg.rows.map(p=>[p.id,p]));
 const hotRows=alg.rows.filter(p=>!p.onlyTop);
 const algoLog=id=>typeof id==='string'&&/^alg:\d+$/.test(id)&&Object.hasOwn(algoBy,id.slice(4));
-const algoRecord=id=>hub.algo?.[id]||{},algoLabel=id=>id+'. '+algoBy[id].title;
+const algoRecord=id=>workspace.value.algo?.[id]||{},algoLabel=id=>id+'. '+algoBy[id].title;
 const isAlgoEdit=key=>/^[azj]\d+$/.test(key)&&Object.hasOwn(algoBy,key.slice(1));
 const hotDone=arr=>arr.filter(p=>algoRecord(p.id).grade===3).length;
 function validateAlgo(space,check,ingest){

@@ -1,19 +1,5 @@
 /* 算法 · A single entry for Hot 100 and the CodeTop snapshot. */
-.algCard{--paper:#e4f8f2;--edge:#c7e9dd;--head:#112e30;--print:#238275;--ink:#167665;--wash:#a9ecda;--glow:#effcf7}
-.dark .builtin.algCard{--paper:#162926;--edge:#294640;--head:#e5fff7;--ink:#77e1c4;--print:#75dec1;--wash:#275d50;--glow:#182d2c}
-@media(min-width:1000px){
- .modules:not(.bars){grid-template-columns:repeat(3,minmax(0,1fr));gap:17px}
- .modules:not(.bars) .modulecard{padding:22px;min-height:183px}
- .modules:not(.bars) .modulecard h3{font-size:24px}
- .modules:not(.bars) .modulecard small{font-size:13px}
- .modules:not(.bars) .modulecard .meter{gap:9px;padding-top:20px}
- .modules:not(.bars) .objectArt{right:-2%;top:-2%;width:45%}
- .modules:not(.bars) .objectArt img{max-width:92%}
-}
-@media(min-width:661px) and (max-width:999px){
- .modules:not(.bars) .modulecard:last-child:nth-child(odd){grid-column:1/-1}
- .modules:not(.bars) .modulecard:last-child:nth-child(odd) .objectArt{width:32%}
-}
+
 .algobase,.aTask{--mint:#137d69;--mist:#dff8ee;--unlit:#fbfafe;--codepaper:#f8f8fc;--soft:color-mix(in srgb,var(--line) 80%,transparent)}
 .dark :is(.algobase,.aTask){--mint:#81e4c3;--mist:#203b34;--unlit:#1d1c24;--codepaper:#15151d}
 main:has(.algobase){width:min(94%,1210px);max-width:1210px;padding-top:10px}
@@ -224,10 +210,13 @@ body.inAlgo main{max-width:1850px;width:calc(100% - 36px);padding:0;height:calc(
  .aPaging{justify-content:center}
  .aTaskBar .aPaging button span{display:none}
  .aPaging b{min-width:63px;font-size:13px}
- .aTaskBar .icon{width:29px;height:30px}
+ .aTaskBar{--tap:42px;min-height:48px}
+ .aTaskBar .icon,.aTaskBar .aMini .quiet,.aTaskBar .aPaging .quiet,.aTaskBar .aMini a{
+  width:var(--tap);height:var(--tap);padding:0;flex:none;justify-content:center
+ }
  .aTaskBar .quiet{padding:0 5px;font-size:13px}
  .aTaskBar .aBack .i{display:none}
- .aMini a{padding:6px}
+ .aTaskBar .aBack{height:var(--tap);white-space:nowrap}
  .aSmallCode.aTab{display:flex}
  .aReading{width:100%}
  .aResize,.aCode{display:none}
@@ -279,17 +268,26 @@ body.inAlgo main{max-width:1850px;width:calc(100% - 36px);padding:0;height:calc(
  .aRowMain .aDot{width:10px;height:10px}
  .aRow .aFreq .i{display:none}
  .aTaskBar .aPaging .icon{display:none}
+ .aTaskBar{--tap:40px;gap:1px;padding-inline:4px}
+ .aTaskBar>.row{gap:0}
+ .aTaskBar .aBack{font-size:12px;padding-inline:3px}
+ .aPaging b{font-size:12px;min-width:52px}
  .aHeading .aHeaderRight{gap:6px}
 }
 @media(max-width:390px){
- .aTaskBar .aBack{font-size:12px;white-space:nowrap}
- .aTaskBar{padding-inline:4px;gap:1px}
- .aTaskBar .aMini .quiet,.aMini a{padding-inline:4px}
  .aTab .i{display:none}
- .aPaging b{font-size:12px;min-width:53px}
- .aTaskBar .aPaging .quiet{padding:0 3px}
  .aTaskBar .aPaging .i{width:14px}
  .aHeaderRight .primary .i,.aInfo .quiet .i{display:none}
  .aBread .quiet{padding-inline:4px}
 }
-@media(max-width:345px){.aTaskBar .icon{width:24px}.aTaskBar .aMini .quiet,.aMini a{padding-inline:3px}.aTaskBar .aBack{padding-inline:2px}.aBread .quiet{font-size:11px}}
+@media(max-width:389px){
+ .aTaskBar .aBack{font-size:0;width:36px;padding:0;gap:0}
+ .aTaskBar .aBack .i{display:block}
+ .aPaging b{min-width:48px;font-size:11px}
+}
+.aTaskTitle .narrowOriginal{display:none}
+@media(max-width:355px){
+ .aTaskTitle .narrowOriginal{display:inline-flex;vertical-align:middle;align-items:center;justify-content:center;min-width:32px;min-height:32px}
+ .aTaskBar .aMini a{display:none}
+ .aBread .quiet{font-size:11px}
+}

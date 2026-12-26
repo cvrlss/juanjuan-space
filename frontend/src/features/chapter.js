@@ -1,3 +1,4 @@
+import {refreshDay} from '../stores/day'
 import {reading} from '../services/reading'
 import {$, I, all, btn, esc, icon, main, modal, toast} from '../utils/dom.js'
 import { cc } from "../stores/content";
@@ -7,7 +8,8 @@ import { ccDone, ccMark, ccMarked, ccPatch, ccPlanBtn, ccPlanned, ccSetMark, ccS
 import {commit, dayKey, newId, record, two} from '../stores/workspace.js'
 import { go, popup, remember } from "../router/actions.js";
 import { collection, dismiss, form } from "./modules.js";
-import { editButton, reviewText } from "../services/editor.js";
+import {editButton} from '../services/editor.js'
+import {reviewText} from '../services/catalog.js'
 import { waitForPart } from "../services/loader";
 import { mountView } from "../router/mount";
 const paths=[[0,7,'源码解析'],[7,10,'实践与延伸'],[10,11,'面试串讲']];
@@ -129,6 +131,7 @@ function courseAction(a,v,el){
  case 'ccLoc':{const [u,j]=v.split('-').map(Number);readCourse(u,j);break}
  case 'ccQuestion':{const q=cc.q[n-1];readCourse(q.topic,q.sec);break}
  case 'ccPlan':{
+  refreshDay()
   if(ccPlanned(n)){go('home');$('#plan').scrollIntoView({block:'center'});break}
   if(commit(h=>h.plans.push({id:newId(),day:dayKey(),done:false,read:'cc:'+n,title:'精读 '+two(n+1)+' · '+cc.units[n].title}))){
    all('.ccPlan').filter(b=>b.dataset.v===v).forEach(b=>b.outerHTML=ccPlanBtn(n));toast('已加入今日计划')

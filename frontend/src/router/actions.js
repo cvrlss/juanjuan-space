@@ -1,13 +1,15 @@
 import {bankCategories, byId, pages, s, save, tag, theme} from '../stores/study.js'
-import {$, I, all, btn, esc, icon, modal} from '../utils/dom.js'
+import {$, I, all, btn, esc, icon, modal, toast} from '../utils/dom.js'
 import {begin,random} from '../features/practice.js'
 import {nav,rememberReaderList} from './navigation'
+import {savePlace,restoreOffset} from './places'
+import {installHistory,rememberList,mountedRoute,rememberQuestion} from './history'
 import { search } from "../composables/search";
 import { collection, journal, dismiss, drillView, entryId, entryView, moduleView, spaceAction } from "../features/modules.js";
 import { cc, docs } from "../stores/content";
 import {topicsIn} from '../stores/topicOrder'
 import { locateOutline, mountOutline, outline, refreshOutline, revealOutline, syncOutline } from "../composables/outline.js";
-import {backup, home, settings, topbar} from '../features/space.js'
+import {backup, home, settings, topbar, resumeBank} from '../features/space.js'
 import {findItem, record} from '../stores/workspace.js'
 import { waitForPart } from "../services/loader";
 import { feature, waitForFeature } from "./feature";
@@ -15,7 +17,7 @@ import { editContent, editionFile, openReview, reopenEdit, showEdits } from "../
 import {profile} from '../stores/profile.js'
 import { accountForm, siteLogout } from "../features/account.js";
 
-import { algoLabel } from "../stores/algorithm.js";
+import { algoLabel,openAlgorithm,readChapter } from "../stores/algorithm.js";
 function popup(title,body){
  modal.className='';modal.innerHTML=`<div class="spread"><h2>${title}</h2>${icon('close','close','关闭')}</div>${body}`; if(!modal.open)modal.showModal();modal.scrollTop=0
 }
@@ -24,7 +26,8 @@ function remember(){
  if(nav.page!=='doc'||!nav.ready||!outline?.targets.length)return;
  const boxes=outline.targets;
  const q=boxes[syncOutline()];
- s.last=q.dataset.id;s.offset=scrollY<10?0:Math.round(outline.top-q.getBoundingClientRect().top);
+ savePlace(nav.idx,q,outline.top)
+ rememberQuestion(s.last,s.offset,innerWidth)
  for(const box of boxes){const r=box.getBoundingClientRect();if(r.top<innerHeight-10&&r.bottom>80)s.seen[box.dataset.id]=true}
  save()
 }
@@ -46,6 +49,11 @@ function go(name,i=nav.idx,id='',offset=0){
  if(name==='doc'&&waitForPart('bank-'+i,docs[i].name,resume))return
  if((name==='drill'||name==='entry'&&findItem(entryId).kind!=='link')&&waitForPart('md','个人笔记',resume))return
 
+ if(name==='doc'&&id&&!byId[id]){
+  id='';offset=0
+  toast('原题已调整，已回到专题开头')
+ }
+ rememberList()
  if(name==='doc')rememberReaderList(docs[i].cat)
  document.body.classList.toggle('inAlgo',name==='algoTask');
  if(modal.open)modal.close();
@@ -69,10 +77,18 @@ function go(name,i=nav.idx,id='',offset=0){
  }
  mountOutline();scrollTo(0,0);
  if(id){
-  const target=$('#q'+id);if(target&&outline)locateOutline(target,offset)
+  const target=$('#q'+id);if(target&&outline)locateOutline(target,restoreOffset(target,offset))
  }
  if(nav.page==='chapter')feature.course.ccJump();
+ mountedRoute(name,name==='doc'?nav.idx:name==='algoTask'?feature.algo.algoCurrent:name==='chapter'?nav.ccIndex:undefined,id)
  nav.ready=true;remember()
+}
+export function startNavigation(){
+ installHistory(({page,index,id},offset)=>{
+  if(page==='algoTask')openAlgorithm(index,'desc','resume')
+  else if(page==='chapter')readChapter(index)
+  else go(page,index,id,offset)
+ })
 }
 window.addEventListener('scroll',()=>{if(nav.ready&&outline){if(nav.page==='chapter')feature.course.ccScroll();else syncOutline();clearTimeout(nav.scrollT);nav.scrollT=setTimeout(remember,140)}},{passive:true});
 window.addEventListener('pagehide',()=>remember());
@@ -122,7 +138,7 @@ document.addEventListener('click',e=>{
  case 'cat':nav.cat=v;feature.bank.bank();break;
  case 'grid':s.list=!!+v;save();feature.bank.bank();break;
  case 'filter':nav.filter=+v;feature.bank.review();break;
- case 'start':if(byId[s.last]){const last=byId[s.last];go('doc',last.i,last.j===0&&s.offset===0?'':s.last,s.offset)}else go('doc',topicsIn(nav.cat)[0].i);break;
+ case 'start':if(byId[s.last])resumeBank();else go('doc',topicsIn(nav.cat)[0].i);break;
  case 'search':search();break;
  case 'up':scrollTo(0,0);break;
  case 'outline':popup('跳转到题目','<div class="results">'+docs[nav.idx].qs.map(t=>btn('locate',`<div class="grow">${esc(t.t)}</div>${tag(t)}`,outline.active===t.j?'hot':'','q'+t.id)).join('')+'</div>');break;
