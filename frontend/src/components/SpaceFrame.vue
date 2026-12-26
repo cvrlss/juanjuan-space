@@ -8,9 +8,9 @@ import {workspace} from '../stores/workspace'
 
 defineProps<{landing?:boolean}>()
 const doors=[
- {title:'学习空间',en:'Study',style:'learnDoor',image:art.desk.study,page:'home',href:'#/study'},
- {title:'随笔',en:'Journal',style:'journalDoor',image:art.desk.journal,page:'essays',href:'#/essays'},
- {title:'我的项目',en:'Projects',style:'labDoor',image:art.desk.project,page:'projects',href:'#/projects'}
+ {title:'学习空间',en:'Study',hint:'八股 · 源码 · 算法',style:'learnDoor',image:art.desk.study,page:'home',href:'#/study'},
+ {title:'随笔',en:'Journal',hint:'日常与思考',style:'journalDoor',image:art.desk.journal,page:'essays',href:'#/essays'},
+ {title:'我的项目',en:'Projects',hint:'看看我的作品',style:'labDoor',image:art.desk.project,page:'projects',href:'#/projects'}
 ]
 const modeLabel=computed(()=>s.dark?'切换到白天':'切换到夜晚')
 const reply=ref('')
@@ -63,7 +63,7 @@ onBeforeUnmount(clear)
   <nav class="appleDoors" aria-label="个人空间入口">
    <a v-for="door in doors" :key="door.page" class="door" :class="door.style" :href="door.href" data-act="go" :data-v="door.page">
     <img class="painting" :src="door.image" alt="" width="624" height="416" draggable="false"/>
-    <span class="doorText"><strong>{{door.title}}</strong><small lang="en">{{door.en}}</small></span>
+    <span class="doorText"><strong>{{door.title}}</strong><small><span lang="en">{{door.en}}</span><span class="doorHint">{{door.hint}}</span></small></span>
     <span class="goMark" aria-hidden="true"><svg class="appleIcon arr"><use href="#arrow"/></svg></span>
    </a>
   </nav>
@@ -144,6 +144,14 @@ h1,p{margin:0}
 }
 .painting{position:absolute;z-index:-1;inset:0 0 0 auto;width:67%;height:100%;object-fit:cover;object-position:58% 50%;mask-image:linear-gradient(95deg,transparent 10%,#0001 18%,#0007 30%,#000e 47%,#000 56%);user-select:none}
 .night .painting{filter:brightness(.75) saturate(.84)}
+.doorText small{display:grid;width:max-content}
+.doorText small span{grid-area:1/1;align-self:center;transition:opacity .18s ease}
+.doorText .doorHint{font:500 clamp(12px,.89vw,15px)/1.5 var(--sans);opacity:0}
+@media(hover:hover) and (min-width:1024px){
+ .door:is(:hover,:focus-visible) .doorText [lang]{opacity:0}
+ .door:is(:hover,:focus-visible) .doorHint{opacity:1}
+}
+@media(prefers-reduced-motion:reduce){.doorText small span{transition:none}}
 .doorText{display:flex;flex-direction:column;gap:4px}
 .doorText strong{white-space:nowrap;font:630 clamp(20px,1.85vw,34px)/1.35 var(--sans);letter-spacing:.03em}
 .doorText small{color:inherit;font:italic clamp(15px,1.22vw,22px)/1.35 Georgia,serif;letter-spacing:.025em;opacity:.86}

@@ -104,7 +104,9 @@ async function browse(browser,url,mobile){
  await p.waitForSelector('.q')
  await p.evaluate(()=>scrollTo(0,0))
  await back.waitFor({state:'detached'})
- assert(await p.locator('.bankbar [data-act=home]').isVisible())
+ // On a narrow screen the top navigation owns the only home shortcut.
+ assert.equal(await p.locator('.bankbar [data-act=home]').isVisible(),!mobile)
+ if(mobile)assert.equal(await p.locator('[data-act=home]:visible').count(),1)
  assert(await p.locator('.bankbar [data-act=docBack]').isVisible())
  assert(await p.locator('.primarynav [data-v=home]').isVisible())
  await p.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight))

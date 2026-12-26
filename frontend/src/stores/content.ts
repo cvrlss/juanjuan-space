@@ -4,6 +4,11 @@ export type * from '../types/content'
 
 const sheet:Shell=JSON.parse(document.getElementById('catalog')!.textContent!)
 export const {docs,pics,cc,alg,art,originals,paths:pathsJSON,integrity}=sheet
+// A few source titles include a parenthetical note beyond the catalog name.
+export function topicNote({title,name}:{title:string;name:string}){
+ const start=title.indexOf(name)
+ return start<0?'':title.slice(start+name.length)
+}
 export const offline=import.meta.env.MODE==='portable'
 export const portable:Record<string,unknown>=offline?JSON.parse(document.getElementById('parts')!.textContent!):{}
 // Only mutable headings and visible bodies participate in Vue updates.

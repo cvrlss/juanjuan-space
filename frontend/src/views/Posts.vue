@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import {computed,onBeforeUnmount,ref,shallowRef,watch} from 'vue'
 import {site} from '../services/publish'
+import {listCopies,forgetCopy,type Copy} from '../services/postRecovery'
+import {s} from '../stores/study'
 import {art} from '../stores/content'
 import {listing,readPost,type Kind,type Post,type Summary} from '../services/posts'
 import {go} from '../router/actions'
@@ -20,6 +22,22 @@ const items=shallowRef<Summary[]>([])
 const post=shallowRef<Post>()
 const more=ref(false),busy=ref(false),error=ref('')
 const editId=ref<number>()
+const copies=shallowRef<Copy[]>([])
+const recovering=shallowRef<Copy>()
+function updateCopies(){copies.value=author.value?listCopies(props.kind):[]}
+function restore(copy:Copy){
+ recovering.value=copy
+ editId.value=copy.id
+}
+function discard(copy:Copy){
+ if(!confirm('删除这份仅在本机的暂存？已保存的草稿和公开版不受影响。'))return
+ try{forgetCopy(copy);updateCopies()}catch{error.value='未能删除本机暂存，请稍后重试。'}
+}
+function closeEditor(){
+ editId.value=undefined
+ recovering.value=undefined
+ updateCopies()
+}
 let request:AbortController|undefined
 const year=(row:Summary)=>stamp(row).getFullYear()
 const stamp=(row:Summary)=>new Date((row.updated??row.published??0)*1000)
@@ -29,6 +47,7 @@ const excerpt=(row:Summary)=>(row.excerpt||'').replace(/[#*_`~>]/g,'').slice(0,1
 const href=(id:number)=>'#/'+route+'/'+id
 async function load(next=false){
  request?.abort()
+ if(!props.postId)updateCopies()
  const job=request=new AbortController()
  busy.value=true;error.value=''
  if(!next){items.value=[];more.value=false;post.value=undefined}
@@ -52,7 +71,7 @@ async function load(next=false){
 watch(()=>!props.postId&&author.value,()=>load(),{immediate:true})
 onBeforeUnmount(()=>request?.abort())
 function saved(){
- editId.value=undefined
+ closeEditor()
  if(props.postId)go(route)
  else {void load();window.scrollTo(0,0)}
 }
@@ -71,12 +90,21 @@ function saved(){
      <div><h1>{{name}}</h1><small lang="en">{{essay?'JOURNAL':'PROJECTS'}}</small></div>
     </div>
     <div v-if="site.owner||essay" class="postTools toolsLine">
-     <button v-if="essay" class="minor" data-act="go" data-v="notes"><Icon name="book" size="sm"/>私人笔记</button>
+     <button v-if="essay" class="minor" data-act="go" data-v="notes"><Icon name="book" size="sm"/>{{site.owner?'私人笔记':'本机笔记'}}</button>
      <template v-if="site.owner">
       <button class="minor previewToggle" @click="guest=!guest">{{guest?'返回管理':'访客视图'}}</button>
       <button v-if="author" class="inkBtn" @click="editId=0"><Icon name="plus" size="sm"/>{{essay?'写随笔':'添加项目'}}</button>
      </template>
     </div>
+    <aside v-if="author&&copies.length" class="pendingPosts" aria-label="本机暂存">
+     <div v-for="copy in copies" :key="copy.slot" class="localCopy">
+      <span><small>本机暂存 · {{new Date(copy.at).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}}</small>
+       <b>{{copy.content.title||'未命名'+name}}</b>
+      </span>
+      <button class="minor recoverPost" @click="restore(copy)">继续编辑</button>
+      <button class="minor" @click="discard(copy)">丢弃</button>
+     </div>
+    </aside>
     <div v-for="(row,i) in items" :key="row.id" class="postEntry">
      <h2 v-if="essay&&(i===0||year(items[i-1])!==year(row))" class="year">{{year(row)}}</h2>
      <div class="postRow" :class="{workRow:!essay}">
@@ -102,10 +130,24 @@ function saved(){
       </div>
      </div>
     </div>
-    <div v-if="!busy&&!error&&!items.length" class="nothing">
-     <p>{{author?(essay?'写下第一篇随笔':'添加第一个项目'):(essay?'还没有公开的随笔':'还没有公开的项目')}}</p>
-     <small v-if="author">保存草稿仅自己可见，发布后访客才能阅读。</small>
-    </div>
+    <template v-if="!busy&&!error&&!items.length">
+     <section v-if="!essay" class="postRow workRow builtinProject" aria-label="项目展示">
+      <a class="rowLink" href="#/study" data-act="go" data-v="home">
+       <ProjectCover :cover="s.dark?'night':'cat'"/>
+       <span class="entryText">
+        <strong>卷卷空间</strong>
+        <span class="excerpt">在电脑上整理面试题，出门后用手机接着读。这里放着我的八股笔记、源码精读和 Java 练习。</span>
+        <span class="tech">Vue · TypeScript · SQLite</span>
+        <span class="look">体验学习空间 <Icon name="arr" size="sm"/></span>
+       </span>
+      </a>
+     </section>
+     <div v-else-if="!author||!copies.length" class="nothing">
+      <p>{{author?'写下第一篇随笔':'还没有公开的随笔'}}</p>
+      <small v-if="author">保存草稿仅自己可见，发布后访客才能阅读。</small>
+      <button v-else class="look" data-act="go" data-v="home">先去学习空间 <Icon name="arr" size="sm"/></button>
+     </div>
+    </template>
     <button v-if="more&&!busy&&!error" class="minor moreBtn" @click="load(true)">加载更多 <Icon name="down" size="sm"/></button>
    </template>
    <article v-else-if="post" class="singlePost">
@@ -119,7 +161,7 @@ function saved(){
    <p v-if="busy" class="emptyPosts" role="status">正在加载…</p>
    <p v-if="error" class="emptyPosts" role="alert">{{error}} <button class="minor" @click="load(!!items.length)">重试</button></p>
   </div>
-  <PostEditor v-if="site.owner&&editId!==undefined" :kind="kind" :id="editId" @saved="saved" @close="editId=undefined"/>
+  <PostEditor v-if="site.owner&&editId!==undefined" :kind="kind" :id="editId" :recovery="recovering" @saved="saved" @close="closeEditor"/>
  </SpaceFrame>
 </template>
 <style scoped src="../styles/posts.css"></style>

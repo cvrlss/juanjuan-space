@@ -84,14 +84,24 @@ function refreshRevision(key){
  // Vue patches edited headings and questions first. Preserve position and demo state.
  if(outline){
   const current=outline,y=scrollY
+  const anchor=current.targets[current.active],edge=anchor?.getBoundingClientRect().top
   nextTick(()=>{
    if(outline!==current)return
    mountOutline()
-   scrollTo(0,y)
    if(!outline)return
+   if(anchor&&!anchor.isConnected){
+    const next=outline.targets[Math.min(current.active,outline.targets.length-1)]
+    next?.scrollIntoView({block:'start',behavior:'instant'})
+    toast('当前题目已调整，已定位到相邻内容')
+   }else if(y>0&&anchor)scrollBy(0,anchor.getBoundingClientRect().top-edge)
    outline.pin=current.pin&&current.targets[current.pin.index]===outline.targets[current.pin.index]?current.pin:null
    refreshOutline()
    remember()
+  })
+ }else if(type==='d'&&nav.page==='doc'){
+  // An empty topic can receive its first question from another device.
+  nextTick(()=>{
+   if(!outline&&nav.page==='doc'&&key==='d'+nav.idx){mountOutline();refreshOutline()}
   })
  }
 }

@@ -10,12 +10,14 @@ import HomeWelcome from '../components/HomeWelcome.vue'
 import StudyPlan from '../components/StudyPlan.vue'
 import ModuleCard from '../components/ModuleCard.vue'
 import Icon from '../components/Icon.vue'
+import {site,refreshLibrary} from '../services/publish'
 import {prefetchFeature} from '../router/feature'
 import '../styles/home.css'
 import '../styles/calendar.css'
 
+const checking=computed(()=>!site.ready&&!site.failed)
 const cards=computed(()=>[
- {id:'bank',photo:art.desk.study,name:'八股题库',detail:docs.length+' 个专题 · '+questions.length+' 道题',done:count(questions,3),total:questions.length},
+ {id:'bank',photo:art.desk.study,name:'八股题库',detail:checking.value?'正在核对题库…':docs.length+' 个专题 · '+questions.length+' 道题',done:count(questions,3),total:questions.length},
  {id:'course',photo:art.desk.project,name:'Claude Code',detail:(cc.units.length-1)+' 篇长文 · 1 篇面试总结',done:ccDone(),total:cc.units.length},
  {id:'algo',photo:art.desk.puzzle,name:'算法',detail:'Hot 100 · CodeTop 高频',done:hotDone(alg.rows),total:alg.rows.length}
 ] as const)
@@ -42,12 +44,13 @@ const icpNumber=offline?'':import.meta.env.VITE_ICP_NUMBER?.trim()
      @pointerdown="$event.pointerType==='mouse'&&prefetchFeature(card.id)" @focus="prefetchOnKeyboard($event,card.id)">
      <img :src="card.photo" alt="" draggable="false" width="106" height="106" decoding="async"/>
      <span class="unitText"><b>{{card.name}}</b><small>{{card.detail}}</small></span>
-     <span class="unitProgress">
+     <span v-if="card.id!=='bank'||!checking" class="unitProgress">
       <span class="track"><i :style="{width:ratio(card.done,card.total)+'%'}"/></span>
       <span>{{card.id==='course'?'已读':'掌握'}} {{card.done}} / {{card.total}}</span>
      </span>
     </button>
    </div>
+   <p v-if="site.failed" class="fine" role="status">题库暂用已有版本 <button class="quiet blue" @click="refreshLibrary(true)">重新同步</button></p>
    <div v-if="workspace.mods.length" class="privateShelf">
     <button class="quiet" data-act="go" data-v="notes">私人笔记 <Icon name="right" size="sm"/></button>
     <ModuleCard v-for="group in workspace.mods" :key="group.id" :group="group"/>

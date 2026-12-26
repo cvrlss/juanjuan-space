@@ -16,6 +16,7 @@ import {findItem, record} from '../stores/workspace.js'
 import { waitForPart } from "../services/loader";
 import { feature, waitForFeature } from "./feature";
 import { editContent, editionFile, openReview, reopenEdit, showEdits } from "../services/editor.js";
+import {refreshLibrary} from '../services/publish'
 import {profile} from '../stores/profile.js'
 import { accountForm, siteLogout } from "../features/account.js";
 
@@ -91,6 +92,7 @@ function go(name,i,id='',offset=0){
  if(nav.page==='chapter')feature.course.ccJump();
  mountedRoute(name,writing?(+i||undefined):name==='doc'?nav.idx:name==='algoTask'?feature.algo.algoCurrent:name==='chapter'?nav.ccIndex:undefined,id)
  nav.ready=true;remember()
+ if(['home','bank','doc','course','chapter','algo','algoTask','clock','stats','star'].includes(name))void refreshLibrary()
 }
 export function startNavigation(){
  installHistory(({page,index,id},offset)=>{
@@ -162,7 +164,7 @@ document.addEventListener('click',e=>{
  case 'next':if(nav.pos<nav.quiz.length-1){nav.pos++;go('quiz')}else feature.bank.finish();break;
  case 'prev':if(nav.pos>0){nav.pos--;go('quiz')}break;
  case 'end':go(nav.origin.page,nav.origin.idx);scrollTo(0,nav.origin.y);remember();break;
- case 'again':nav.revealed.clear();nav.pos=0;go('quiz');break
+ case 'again':nav.revealed.clear();nav.viewed.clear();nav.pos=0;go('quiz');break
  default:spaceAction(a,v,el);break
  }
 });

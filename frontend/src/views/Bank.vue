@@ -6,9 +6,10 @@ import {colors, tile} from '../utils/dom.js'
 import BankBar from '../components/BankBar.vue'
 import {computed} from 'vue'
 import {topicsIn} from '../stores/topicOrder'
-import {site} from '../services/publish'
+import {site,refreshLibrary} from '../services/publish'
 import {useTopicSort} from '../composables/useTopicSort'
 const props=defineProps<{category:string;list:boolean}>()
+const checking=computed(()=>!site.ready&&!site.failed)
 const topics=computed(()=>topicsIn(props.category).map(d=>({...d,done:done(d),progress:ratio(done(d),d.qs.length)})))
 const {grid,from,to,saving,start,keydown}=useTopicSort(props.category)
 </script>
@@ -16,11 +17,13 @@ const {grid,from,to,saving,start,keydown}=useTopicSort(props.category)
  <BankBar/>
  <section class="hero">
   <img class="deskPhoto" :src="art.desk.study" alt="" width="624" height="416" draggable="false"/>
-  <h1>八股题库</h1><p>共 <b>{{docs.length}}</b> 个专题　 ·　<b>{{questions.length}}</b> 道题目<span class="divider"/><span>已掌握 <b class="blue">{{count(questions,3)}}</b> 题</span></p>
- <div class="row"><button data-act="start" class="primary" :title="byId[s.last]?docs[byId[s.last].i].name:'开始学习'"><Icon name="book"/>{{byId[s.last]?'继续学习':'开始学习'}}</button><button data-act="random" data-v="all" class="outline"><Icon name="shuffle"/>随机抽题</button></div></section>
+  <h1>八股题库</h1><p v-if="checking" role="status">正在核对题库…</p><p v-else>共 <b>{{docs.length}}</b> 个专题　 ·　<b>{{questions.length}}</b> 道题目<span class="divider"/><span>已掌握 <b class="blue">{{count(questions,3)}}</b> 题</span></p>
+ <div class="row"><button :disabled="checking" data-act="start" class="primary" :title="byId[s.last]?docs[byId[s.last].i].name:'开始学习'"><Icon name="book"/>{{byId[s.last]?'继续学习':'开始学习'}}</button><button :disabled="checking" data-act="random" data-v="all" class="outline"><Icon name="shuffle"/>随机抽题</button></div></section>
  <div class="shelf row"><h2>专题</h2><span class="divider"/><div class="tabs"><button v-for="c in bankCategories" :key="c" data-act="cat" :data-v="c" :class="{on:category===c}">{{c}}<em>{{docs.filter(d=>d.cat===c).length}}</em></button></div>
  <div class="grow"/><div class="switch"><button v-for="(name,i) in ['home','list']" :key="name" data-act="grid" :data-v="i" :class="{on:list===!!i}" :aria-label="i?'列表视图':'卡片视图'"><Icon :name="name"/></button></div></div>
- <section ref="grid" class="grid topicGrid" :class="{list,sortable:site.owner,dragging:from>=0}" :aria-busy="saving">
+ <p v-if="site.failed" class="fine spaced" role="status">暂用已有版本，题目和顺序可能有变化。<button class="quiet blue" @click="refreshLibrary(true)">重新同步</button></p>
+ <div v-if="checking" class="grid topicPlaceholders" :class="{list}" aria-hidden="true"><i v-for="n in 6" :key="n"/></div>
+ <section v-else ref="grid" class="grid topicGrid" :class="{list,sortable:site.owner,dragging:from>=0}" :aria-busy="saving">
  <div v-for="(d,i) in topics" :key="d.i" class="topicItem" :class="{moving:from===i,before:to===i&&from>i,after:to===i&&from<i}">
  <button data-act="doc" :data-v="d.i" class="card" :class="'tint'+(d.i%10)">
  <div class="spread"><span style="display:contents" v-html="tile(d)"/><Icon name="ne" size="arrow"/></div><h3>{{d.name}}</h3>
@@ -36,6 +39,8 @@ const {grid,from,to,saving,start,keydown}=useTopicSort(props.category)
  </section>
 </template>
 <style>
+.topicPlaceholders i{display:block;height:160px;border-radius:18px;border:1px solid var(--line);background:linear-gradient(100deg,var(--panel),var(--lite),var(--panel))}
+.topicPlaceholders.list i{height:74px}
 .topicItem{position:relative;min-width:0}
 .topicItem>.card{width:100%;height:100%}
 .topicGrip{position:absolute;top:12px;right:10px;width:38px;height:40px;padding:0;display:grid;place-items:center;color:var(--muted);cursor:grab;border-radius:10px;touch-action:none;user-select:none;-webkit-touch-callout:none}

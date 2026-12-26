@@ -230,6 +230,7 @@ async function run(b,folder){
   assert(!log.some(r=>r[3]===413))
   console.log('Capacity passed: oversized Chinese backups and Markdown leave current data intact')
   await require('./posts.cjs')({open,url,inspect})
+  await require('./experience.cjs')({open,newPage,url})
   assert.deepEqual(errors,[])
   console.log('SQLite passed: one-time migration, isolated guests, conflict rebase, cross-device history and in-progress input')
  }finally{

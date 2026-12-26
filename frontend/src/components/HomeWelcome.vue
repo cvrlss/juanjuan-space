@@ -25,11 +25,11 @@ watch(plush,()=>{if(plush.value)bindKit()},{flush:'post'})
     <strong>上次读到</strong>
     <span>{{last.kind==='bank'?'八股题库 · ':''}}{{last.category}}{{last.number?' 第 '+last.number+' 题':''}}</span>
    </div>
-   <div v-else class="resumeFrom"><strong>学习首页</strong><span>面试备考与源码精读</span></div>
+   <div v-else class="resumeFrom"><strong>学习空间</strong><span>面试备考与源码精读</span></div>
    <h1 v-if="last" :class="{long:last.title.length>30}">{{last.title}}</h1>
-   <h1 v-else class="homeTitle">{{workspace.title}}<button class="icon" data-act="rename" aria-label="自定义首页标题"><Icon name="pen" size="sm"/></button></h1>
+   <h1 v-else class="homeTitle">今天想学什么？</h1>
    <div class="welcomeActions">
-    <button class="primary" data-act="resume" :data-v="last?.id">{{last?'继续学习':'开始学习'}}<Icon name="arr" size="sm"/></button>
+    <button class="primary" data-act="resume" :data-v="last?.id">{{last?'继续学习':'浏览八股题库'}}<Icon name="arr" size="sm"/></button>
     <button v-if="review" class="outline" data-act="go" data-v="clock"><Icon name="clock" size="sm"/>待复习 <b>{{review}} 题</b></button>
     <button v-else class="outline" data-act="random" data-v="all"><Icon name="shuffle" size="sm"/>随机抽题</button>
    </div>

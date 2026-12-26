@@ -107,7 +107,12 @@ header#top:has(.homeTop){background:linear-gradient(var(--bg),transparent)}
 #plan .task{padding:2px 0;gap:6px;border:0;min-height:39px}
 #plan .task .grow{min-width:0;display:flex;align-items:center;gap:10px;overflow-wrap:anywhere;line-height:1.5;font-size:14px}
 #plan .task .quiet{white-space:nowrap;font-size:12px;color:var(--primary)}
-#plan .task .icon{width:28px;height:34px;flex-shrink:0}
+#plan .task .icon{width:34px;height:38px;flex-shrink:0}
+#plan .task .taskTick{width:36px;height:40px;display:grid;place-items:center;flex-shrink:0;margin-left:-7px}
+#plan .taskOpen{text-align:left;justify-content:space-between;min-height:42px;padding:4px 0}
+#plan .taskOpen:hover,#plan .taskOpen .i{color:var(--primary)}
+#plan .taskOpen .i{flex:none}
+#plan .planUndo{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--sub)}
 #plan .task .icon .i{width:15px}
 #plan .task .done .tick{background:var(--solid);border-color:var(--solid);color:var(--onSolid)}
 #plan #taskform{margin-top:auto;padding:5px 0 0;gap:8px;border:0;border-top:1px solid var(--line);border-radius:0;background:none;color:var(--primary);height:42px}
@@ -211,3 +216,34 @@ header#top:has(.homeTop){background:linear-gradient(var(--bg),transparent)}
  .homeWelcome:not(.lake) .playScene{bottom:-45%}
 }
 @media(prefers-reduced-motion:reduce){.studyUnit:hover img,.studyUnit:hover,.welcomeActions button:hover{transform:none}}
+
+/* Keep the full-bleed portrait on the personal landing page. The study panel
+   uses a small, framed print so the resume title has room to wrap. */
+.studyHome .homeWelcome:has(.studyCat){
+ min-height:224px;background:linear-gradient(118deg,var(--panel),color-mix(in srgb,var(--lite) 65%,var(--panel)));
+ padding:clamp(20px,2vw,32px);gap:16px
+}
+.dark .studyHome .homeWelcome:has(.studyCat){background:linear-gradient(110deg,var(--panel),#22332d)}
+.studyHome .homeWelcome:has(.studyCat) .welcomeCopy{flex:1;min-width:0;width:auto}
+.studyHome .homeWelcome .homeIllustration.studyCat{
+ position:relative;inset:auto;flex:none;width:30%;height:auto;aspect-ratio:1/1.06;
+ transform:none;mask-image:none;border-radius:48% 48% 14px 14px;overflow:hidden
+}
+.studyHome .homeWelcome:has(.studyCat) .welcomeActions{max-width:100%;gap:10px}
+.studyHome .homeWelcome:has(.studyCat) .homeTitle{font:700 clamp(24px,2.3vw,36px)/1.38 var(--display);letter-spacing:.02em}
+@media(max-width:680px){
+ .studyHome .homeWelcome:has(.studyCat){min-height:0;padding:19px 18px;gap:10px}
+ .studyHome .homeWelcome:has(.studyCat) .resumeFrom{font-size:12px;gap:7px}
+ .studyHome .homeWelcome:has(.studyCat) .resumeFrom span{padding-left:7px;font-size:11px}
+ .studyHome .homeWelcome:has(.studyCat) .welcomeActions{gap:7px}
+ .studyHome .homeWelcome:has(.studyCat) .welcomeActions button{font-size:13px;padding:0 10px;min-height:39px}
+ .studyHome .homeWelcome .homeIllustration.studyCat{width:26%;max-width:110px;aspect-ratio:1/1.14}
+ .studyHome .homeWelcome:has(.studyCat) .welcomeCopy h1{margin:10px 0 13px}
+ .studyHome .homeWelcome:has(.studyCat) .homeTitle{font-size:23px}
+}
+@media(max-width:380px){
+ .studyHome .homeWelcome:has(.studyCat){padding:15px 13px}
+ .studyHome .homeWelcome .homeIllustration.studyCat{width:23%}
+ .studyHome .homeWelcome:has(.studyCat) .welcomeActions button{padding-inline:8px}
+ .studyHome .homeWelcome:has(.studyCat) .resumeFrom span{font-size:10.5px}
+}

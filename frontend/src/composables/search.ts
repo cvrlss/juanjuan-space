@@ -1,5 +1,5 @@
 import {I, btn, esc, icon, modal, txt} from '../utils/dom.js'
-import {docs,cc,alg,offline,pathsJSON,type Edits} from '../stores/content'
+import {docs,cc,alg,offline,pathsJSON,topicNote,type Edits} from '../stores/content'
 import {nav} from '../router/navigation'
 import {ccTitle,ccTopics,ccMark} from '../stores/course.js'
 import {hub, two} from '../stores/workspace.js'
@@ -12,13 +12,14 @@ let turn=0,timer=0,worker:Worker|undefined
 let index:Edits|undefined
 function entries(full:boolean){
  const rows:Row[]=[['go','bank','学习模块','八股题库','Agent 后端'],['go','course','学习模块',ccTitle,'Claude Code 学习手册 源码 精读'],['go','algo','学习模块','算法','LeetCode Hot 100 Hot100 CodeTop 力扣 算法']]
+ if(full&&!offline)rows.push(['go','essays','个人空间','随笔','文章'],['go','projects','个人空间','我的项目','作品'],['go','home','个人空间','学习空间','学习首页'])
  for(const m of hub.mods){
   rows.push(['openMod',m.id,'学习模块',m.name,''])
   if(full)for(const it of m.items)rows.push(['openItem',it.id,m.name,it.title,it.body])
  }
  if(!full)return rows
  for(const d of docs){
-  rows.push(['intro',d.i,'八股题库 · '+d.cat,d.title,'','d'+d.i])
+  rows.push(['intro',d.i,'八股题库 · '+d.cat,d.name,topicNote(d),'d'+d.i])
   for(const q of d.qs){
    const extra=q.parts?.map(p=>p.t).join(' ')||q.toc||''
    rows.push(['jump',q.id,d.name,q.t,extra,...(q.parts||[q]).map(p=>'q'+p.id)])
@@ -99,7 +100,7 @@ function hits(){
 }
 export function search(){
  modal.className=''
- modal.innerHTML=`<div class="findbar row">${I('search')}<input autocomplete="off" placeholder="搜索模块、笔记或题目" class="find" aria-label="搜索">${icon('close','close','关闭')}</div><div class="fine spaced" id="info"></div><div class="hits results"></div>`
+ modal.innerHTML=`<div class="findbar row">${I('search')}<input autocomplete="off" placeholder="搜索专题、笔记、题目或 LC 题号" class="find" aria-label="搜索">${icon('close','close','关闭')}</div><div class="fine spaced" id="info"></div><div class="hits results"></div>`
  modal.showModal()
  const box=document.querySelector<HTMLInputElement>('#modal .find')!
  box.oninput=hits;box.focus();hits()

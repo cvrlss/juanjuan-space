@@ -6,13 +6,13 @@ import {nav} from '../router/navigation'
 import {docs} from '../stores/content'
 import {count,ratio} from '../stores/study'
 defineProps<{finished?:boolean}>()
-const {quiz,pos,revealed}=nav
+const {quiz,pos,revealed,viewed}=nav
 const q=quiz[pos],topic=docs[q.i]
 </script>
 <template>
  <div class="reader" v-if="finished">
   <div class="dochead">
-   <div class="grow"><h1>本轮练习</h1><p class="fine">已查看 {{revealed.size}} / {{quiz.length}} 道答案　·　当前已掌握 {{count(quiz,3)}} 题</p></div>
+   <div class="grow"><h1>本轮练习</h1><p class="fine">已查看 {{viewed.size}} / {{quiz.length}} 道答案　·　当前已掌握 {{count(quiz,3)}} 题</p></div>
    <div class="tools"><button data-act="end" class="outline">返回</button><button data-act="again" class="primary"><Icon name="shuffle"/>再练一遍</button></div>
   </div>
   <QuestionList :items="quiz"/>

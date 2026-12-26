@@ -89,3 +89,41 @@ main:has(>.readingLayout){padding-bottom:0}
  .readToc{display:none}
  .readingLayout{display:block}
 }
+
+.bankReading .topicHead h1{display:flex;align-items:center;gap:10px;overflow-wrap:anywhere}
+.bankReading .topicHead h1>.i{color:var(--primary);width:1em;height:1em;flex-shrink:0}
+.bankReading .topicHead .grow{min-width:0}
+@media(max-width:620px){
+ main:has(>.bankReading){padding-top:3px}
+ .bankbar.compactReader{position:relative;flex-wrap:nowrap;gap:4px;min-height:40px;margin:0}
+ .compactReader .returnLinks .readerBack+button{display:none}
+ .compactReader .returnLinks button,.compactReader .quiet.readerMore,.compactReader .reviewCount{height:39px;padding:0 8px;white-space:nowrap}
+ .compactReader .returnLinks button:first-child{padding-left:0}
+ .compactReader .quiet.readerMore{font-size:13px;gap:4px}
+ .compactReader .reviewCount{margin-left:auto;color:var(--primary)}
+ .compactReader #readerTools{
+  position:absolute;right:0;top:100%;z-index:6;display:grid;grid-template-columns:1fr;width:max-content;
+  padding:7px;background:var(--panel);border:1px solid var(--line);border-radius:16px;
+  box-shadow:0 10px 28px #19211220;gap:2px;max-height:65dvh;overflow:auto
+ }
+ .compactReader #readerTools button{justify-content:flex-start;gap:10px;height:42px;font-size:14px;padding:0 13px;border-radius:10px}
+ .compactReader #readerTools button:is(:hover,:focus-visible){background:var(--lite);color:var(--primary)}
+ .bankReading.readingLayout{--toc-height:47px}
+ .bankReading .readToc{margin-bottom:10px}
+ .bankReading .tocLink,.bankReading .tocAll{height:39px}
+ .bankReading .topicHead.dochead{flex-wrap:nowrap;gap:8px;margin:0 0 10px}
+ .bankReading .topicHead.dochead .grow{flex:1 1 auto}
+ .bankReading .topicHead.dochead h1{font-size:19px;font-weight:700;line-height:1.35;gap:6px;margin:0}
+ .bankReading .topicHead.dochead p{font-size:11px;margin:3px 0 0}
+ .bankReading .topicHead .switch button{font-size:13px;gap:4px;min-height:36px}
+ .bankReading .topicHead .tools{flex:none}
+ .bankReading .topicHead .tools .switch{padding:2px}
+ .bankReading .reader>.bankSection{margin:13px 2px 8px;font-size:13px}
+ .bankReading .topicHead+#chapterIntro:empty+.bankSection{margin-top:6px}
+}
+@media(max-width:365px){
+ .bankReading .topicHead .switch button{padding:0 9px}
+ .bankReading .topicHead .switch .i{display:none}
+ .compactReader .returnLinks .readerBack,.compactReader .quiet.readerMore,.compactReader .reviewCount{padding-inline:5px}
+ #top .dockedLinks .readerBack{font-size:12px;padding-inline:5px}
+}

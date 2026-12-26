@@ -5,6 +5,7 @@ import { form } from "./modules.js";
 import { site } from "../services/publish";
 import { offline } from "../stores/content";
 import {siteRequest} from '../api/client'
+import {hasCopies,clearCopies} from '../services/postRecovery'
 function accountLine(){
  if(offline)return '';
  const usage=site.owner&&profile.estimate?.()
@@ -38,10 +39,12 @@ function accountForm(changing=false){
  $('#editor').classList.add('accountForm')
 }
 async function beforeExit(){
+ if(hasCopies()&&!confirm('此浏览器还有随笔或项目暂存。退出后将清除本机暂存，已保存的私密草稿不受影响。确认继续？'))throw Error('已取消')
  if(profile.flush&&!await profile.flush()&&!confirm('仍有记录待同步，会保留在本机，重新登录后重试。确认继续？'))throw Error('已取消')
 }
 function endSession(){
  profile.stop?.()
+ try{clearCopies()}catch{alert('无法清理本机暂存，请在浏览器中检查网站存储。')}
  try{localStorage.setItem('jj.signedOut',String(Date.now()))}catch{}
 }
 if(!offline)window.addEventListener('storage',e=>{

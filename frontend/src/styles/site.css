@@ -11,3 +11,32 @@ html:not(.canEdit) .bookEdit{display:none!important}
 .skeleton i:nth-child(3){width:63%;animation-delay:.24s}
 @keyframes jj-skeleton{to{opacity:.35}}
 @media(prefers-reduced-motion:reduce){.skeleton i{animation:none}}
+
+#modal:has(.studyPrefs){width:min(93vw,535px);padding:20px 24px;max-height:88dvh}
+.studyPrefs{font-size:14px;line-height:1.52}
+.studyPrefs section{padding:15px 0 12px}
+.studyPrefs section+section,.studyPrefs details{border-top:1px solid var(--line)}
+.studyPrefs h3,.studyPrefs summary{display:flex;align-items:center;gap:9px;color:var(--primary);font-size:15px;font-weight:650;letter-spacing:.01em}
+.studyPrefs h3 small{margin-left:auto;font-size:12px;font-weight:400;color:var(--muted)}
+.studyPrefs .prefRow{min-height:43px;gap:8px}
+.studyPrefs #accountLine .spaced{margin:5px 0}
+.studyPrefs .quiet{color:var(--primary);overflow-wrap:anywhere;white-space:normal;text-align:right;font-size:14px;max-width:64%;gap:7px;padding:6px 3px}
+.studyPrefs .outline{font-size:13px;height:36px;min-width:36px;padding-inline:11px}
+.studyPrefs [data-act=size]{font-size:18px;border-radius:10px}
+.studyPrefs .fine{font-size:13px;line-height:1.65;margin:5px 0 9px}
+.studyPrefs .switch button{height:35px;padding:0 10px;font-size:13px}
+.studyPrefs summary{cursor:pointer;min-height:48px;list-style:none}
+.studyPrefs summary::-webkit-details-marker{display:none}
+.studyPrefs summary .i:last-child{margin-left:auto}
+.studyPrefs details[open] summary .i:last-child{transform:rotate(180deg)}
+.studyPrefs h4,.studyPrefs .revShare h3{color:var(--txt);font-size:14px}
+.studyPrefs .revShare{margin:16px 0 10px;border:0;padding:0}
+@media(max-width:500px){
+ #modal:has(.studyPrefs){padding:15px 17px}
+ .studyPrefs .prefRow{min-height:45px}
+ .studyPrefs .sceneChoice{flex-wrap:wrap;gap:6px;margin:5px 0}
+ .studyPrefs .sceneChoice .switch{display:flex;flex:1 1 240px;gap:1px}
+ .studyPrefs .sceneChoice button{padding:0 4px;flex:1}
+ .studyPrefs .quiet{font-size:13px}
+ .studyPrefs #accountLine .row{flex-wrap:wrap;gap:4px}
+}

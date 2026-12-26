@@ -5,7 +5,7 @@ import {calendarDate,dayKey,refreshDay,today} from '../stores/day'
 import {planTitle,questionFor} from '../stores/activities'
 import {algoLog} from '../stores/algorithm'
 import {courseLog} from '../stores/course'
-import type {Workspace} from '../types/content'
+import type {Workspace,StudyTask} from '../types/content'
 import Icon from './Icon.vue'
 import StudyCalendar from './StudyCalendar.vue'
 
@@ -51,6 +51,7 @@ onMounted(()=>{
  document.addEventListener('focusin',outside)
 })
 onBeforeUnmount(()=>{
+ clearTimeout(undoTimer)
  document.removeEventListener('pointerdown',outside)
  document.removeEventListener('focusin',outside)
 })
@@ -66,16 +67,34 @@ function add(){
   input.value?.focus()
  }
 }
+function linked(task:StudyTask){
+ const id=task.read
+ return id&&(algoLog(id)||courseLog(id)||questionFor(id))
+}
+const removed=ref<{task:StudyTask;index:number}>()
+let undoTimer=0
+function undo(){
+ const prev=removed.value
+ if(!prev)return
+ if(commit((draft:Workspace)=>{
+  if(!draft.plans.some(p=>p.id===prev.task.id))draft.plans.splice(prev.index,0,{...prev.task})
+ }))removed.value=undefined
+}
 function update(id:string,remove=false){
  refreshDay()
  const day=dateKey.value
- if(!list.value.some(x=>x.id===id))return
- commit((draft:Workspace)=>{
-  const task=draft.plans.find(x=>x.id===id&&x.day===day)
-  if(!task)return
-  if(remove)draft.plans=draft.plans.filter(x=>x.id!==id)
-  else task.done=!task.done
+ const index=workspace.value.plans.findIndex(x=>x.id===id&&x.day===day)
+ if(index<0)return
+ const task={...workspace.value.plans[index]}
+ const saved=commit((draft:Workspace)=>{
+  if(remove)draft.plans.splice(index,1)
+  else draft.plans[index].done=!task.done
  })
+ if(saved&&remove){
+  removed.value={task,index}
+  clearTimeout(undoTimer)
+  undoTimer=window.setTimeout(()=>{removed.value=undefined},5500)
+ }
 }
 </script>
 <template>
@@ -97,13 +116,17 @@ function update(id:string,remove=false){
   <div v-if="!list.length" class="planHint">{{isToday?'今天':'这一天'}}还没有计划</div>
   <div class="tasks">
    <div class="task row" v-for="task in list" :key="task.id">
-    <button class="grow" :class="{done:task.done}" data-act="done" :data-v="task.id" :aria-pressed="task.done" @click.stop="update(task.id)">
-     <span class="tick"><Icon v-if="task.done" name="check" size="sm"/></span><span>{{planTitle(task)}}</span>
+    <button :class="[{done:task.done},linked(task)?'taskTick':'grow']" data-act="done" :data-v="task.id" :aria-pressed="task.done"
+     :aria-label="(task.done?'取消完成':'标记完成')+' · '+planTitle(task)" @click.stop="update(task.id)">
+     <span class="tick"><Icon v-if="task.done" name="check" size="sm"/></span><span v-if="!linked(task)">{{planTitle(task)}}</span>
     </button>
-    <button v-if="algoLog(task.read)||courseLog(task.read)||questionFor(task.read)" data-act="visit" :data-v="task.read" class="quiet miniJump" :aria-label="'打开'+planTitle(task)" title="打开学习内容"><Icon name="right" size="sm"/></button>
+    <button v-if="linked(task)" data-act="visit" :data-v="task.read" class="grow taskOpen" :class="{done:task.done}" :aria-label="'打开'+planTitle(task)">
+     <span>{{planTitle(task)}}</span><Icon name="right" size="sm"/>
+    </button>
     <button class="icon" data-act="dropTask" :data-v="task.id" aria-label="移除计划" @click.stop="update(task.id,true)"><Icon name="close"/></button>
    </div>
   </div>
+  <div v-if="removed" class="planUndo" role="status">已移除计划<button class="quiet blue" @click="undo">撤销</button></div>
   <div v-if="!isToday||studied.has(dateKey)" class="dayLinks">
    <button v-if="studied.has(dateKey)" data-act="day" :data-v="dateKey">{{isToday?'今日':'当日'}}足迹<Icon name="right" size="sm"/></button>
    <button v-if="!isToday" @click="pick(calendarDate)">回到今天</button>

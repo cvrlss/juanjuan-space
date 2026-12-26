@@ -20,7 +20,7 @@ export function useQuestion(current:()=>Question,initial:boolean){
   const q=current()
   if(waitForPart('bank-'+q.i,docs[q.i].name,show))return
   opened.value=true
-  if(nav.page==='quiz')nav.revealed.add(key)
+  if(nav.page==='quiz'){nav.revealed.add(key);nav.viewed.add(key)}
   s.seen[key]=true
   save()
   nextTick(refreshOutline)

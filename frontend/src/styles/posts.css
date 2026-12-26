@@ -32,6 +32,16 @@
 .workRow .excerpt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .workRow .tech{font-size:13px}
 .look{color:var(--blue);font-size:15px;margin-top:18px}
+.builtinProject{border-top:1px solid var(--line)}
+.workRow.builtinProject .entryText{grid-area:auto}
+.workRow.builtinProject .excerpt{-webkit-line-clamp:5}
+.pendingPosts{border:1px solid var(--line);padding:4px 18px;border-radius:18px;margin:12px 0 24px}
+.localCopy{display:flex;align-items:center;gap:15px;padding:10px 0}
+.localCopy+.localCopy{border-top:1px solid var(--line)}
+.localCopy span{flex:1;min-width:0}
+.localCopy small{font-size:12px;color:var(--sub)}
+.localCopy b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px}
+.localCopy .recoverPost{color:var(--green);font-weight:650}
 .moreBtn{display:flex;margin:26px auto}
 .nothing,.emptyPosts{border-top:1px solid var(--line);padding:clamp(35px,6vh,75px) 0;color:var(--sub);font-size:16px}
 .nothing p{font:600 clamp(20px,2vw,25px)/1.7 var(--round);color:var(--ink)}

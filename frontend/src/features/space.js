@@ -58,10 +58,36 @@ function visit(id){
  else if(findItem(id))openItem(id);else resumeBank()
 }
 function settings(){
- popup('学习设置',`${accountLine()}<div class="spread spaced"><span>私人笔记</span>${btn('go',I('book','sm')+'我的模块','outline','notes')}</div><div class="spread spaced"><span>首页标题</span>${btn('rename',esc(hub.title)+I('pen','sm'),'quiet')}</div><div class="spread spaced">正文字号<div class="row">${btn('size','−','outline','-1')}<b id="size">${s.size}px</b>${btn('size','+','outline','1')}</div></div><div class="spread spaced">外观${btn('theme',I(s.dark?'sun':'moon')+(s.dark?'切换浅色':'切换深色'),'outline')}</div>
- <div class="spread spaced"><span>学习页配图</span><div class="switch">${btn('scene','窗边小猫',!hub.lake&&!hub.plush?'on':'','cat')}${btn('scene','毛绒卷卷',hub.plush?'on':'','plush')}${btn('scene','湖畔书房',hub.lake?'on':'','lake')}</div></div>
- <div class="revShare"><div class="spread">${editCountButton()}${btn('edition',I('save','sm')+'导出修订版网页','outline')}</div><p class="fine">修订版包含题目、题解和代码等修改。自建模块、私人笔记、合并了旧版个人记录的题解修改和学习进度不会写入公开网页。</p></div>
- <h3>个人备份</h3><p class="fine spaced">${offline?'内容修改和个人记录保存在此浏览器。':'站长发布后，刷新即可看到最新内容。网站不保留编辑历史。未登录时个人记录仅保存在此浏览器。'}学习备份不含随笔和项目。题库草稿只保存在本机。支持导入旧版八股学习进度。</p><div class="row wrap">${btn('backup',I('save')+'导出备份','outline')}${btn('restore',I('upload')+'恢复备份','outline')}</div><p class="fine spaced">Ctrl K 搜索　·　Esc 关闭弹窗　·　抽题时用空格查看答案，方向键切题。</p>`)
+ popup('学习设置',`
+ <div class="studyPrefs">
+  <section>
+   <h3>${I('users','sm')} ${offline?'个人空间':'账号与同步'}</h3>
+   ${accountLine()}
+   ${!offline&&!site.owner?'<p class="fine">未登录时，个人记录仅在这个浏览器里保存。</p>':''}
+   <div class="spread prefRow">私人笔记${btn('go',I('book','sm')+'我的模块','quiet','notes')}</div>
+   <div class="spread prefRow">我的首页标题${btn('rename',esc(hub.title)+I('pen','sm'),'quiet')}</div>
+  </section>
+  <section>
+   <h3>${I('eye','sm')} 阅读外观<small>仅此设备</small></h3>
+   <div class="spread prefRow">正文字号<div class="row">${btn('size','−','outline','-1','缩小字号')}<b id="size">${s.size}px</b>${btn('size','+','outline','1','放大字号')}</div></div>
+   <div class="spread prefRow">外观${btn('theme',I(s.dark?'sun':'moon','sm')+(s.dark?'切换浅色':'切换深色'),'quiet')}</div>
+   <div class="spread prefRow sceneChoice"><span>学习页配图</span><div class="switch">${btn('scene','窗边小猫',!hub.lake&&!hub.plush?'on':'','cat')}${btn('scene','毛绒卷卷',hub.plush?'on':'','plush')}${btn('scene','湖畔书房',hub.lake?'on':'','lake')}</div></div>
+  </section>
+  <details class="dataPrefs">
+   <summary>${I('save','sm')} 数据与备份${I('down','sm')}</summary>
+   <h4>个人学习记录</h4>
+   <p class="fine">包含学习进度、笔记和计划，不含随笔、项目和本机暂存。支持导入旧版八股学习进度。</p>
+   <div class="row wrap">${btn('backup',I('save','sm')+'导出备份','outline')}${btn('restore',I('upload','sm')+'恢复备份','outline')}</div>
+   <div class="revShare">
+    <div class="spread">${editCountButton()}${btn('edition',I('save','sm')+'导出离线网页','outline')}</div>
+    <p class="fine">仅导出题目、题解和代码等学习内容，不含个人记录。题库草稿只保存在本机。${offline?'离线修改保存在当前浏览器。':'网站只保留最新公开版。'}</p>
+   </div>
+  </details>
+  <details class="shortcuts">
+   <summary>${I('code','sm')} 键盘快捷键${I('down','sm')}</summary>
+   <p class="fine">Ctrl / ⌘ + K 搜索　·　Esc 关闭弹窗　·　抽题时用空格查看答案，方向键切题。</p>
+  </details>
+ </div>`)
 }
 function download(name,data,mime){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:mime}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
