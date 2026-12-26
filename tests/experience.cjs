@@ -28,7 +28,7 @@ async function study(p){
  await p.act('home')
  await p.click('#plan .taskOpen span')
  await p.waitForSelector('#q14-0.focused')
- await p.act('home')
+ await p.locator('#top .dockedHome').tap()
  const tick=p.locator('#plan .taskTick')
  assert.equal(await tick.getAttribute('aria-pressed'),'false')
  await tick.click()

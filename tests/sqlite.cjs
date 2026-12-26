@@ -184,7 +184,9 @@ async function run(b,folder){
   const target=await a.locator('.q[data-id]').nth(13).getAttribute('data-id')
   await a.act('locate','q'+target)
   await a.waitForFunction(id=>location.hash.endsWith('/'+id),target)
-  await a.act('home')
+  // The fragment changes before the scroll event replaces the regular shortcut.
+  // Target the actual docked control rather than racing the disappearing button.
+  await a.locator('#top .dockedHome').click()
   await a.act('go','bank');await a.act('doc',16);await a.waitForSelector('#q16-0 .answer')
   const first=await a.locator('.q[data-id]').first().getAttribute('data-id')
   await a.act('home');await settled(a)
@@ -200,7 +202,7 @@ async function run(b,folder){
   await d.act('visit','d14')
   await d.waitForSelector('#q'+target+'.focused')
   await d.waitForSelector('#q14-0 .grade.on[data-n="3"]')
-  await d.act('home');await settled(d)
+  await d.locator('#top .dockedHome').tap();await settled(d)
   await a.act('settings')
   await a.waitForSelector('#accountLine .capacity')
   const large={id:crypto.randomUUID(),title:'大笔记',body:'中'.repeat(590000),kind:'note',star:false,updated:Date.now()}
