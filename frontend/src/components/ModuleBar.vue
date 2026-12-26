@@ -8,6 +8,8 @@ defineProps<{group:StudyModule}>()
  <div class="bankbar row">
   <HomeLink/>
   <Icon name="right" size="sm muted"/>
+  <button class="quiet" data-act="go" data-v="notes">私人笔记</button>
+  <Icon name="right" size="sm muted"/>
   <button class="quiet" data-act="openMod" :data-v="group.id">{{group.name}}</button>
  </div>
 </template>

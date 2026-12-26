@@ -6,12 +6,14 @@ import {modal} from '../utils/dom'
 // terms, editor data or account state. A list's scroll stays in this tab.
 type Route={page:string;index?:number;id?:string}
 type Visit={jj:1;y:number;cat:string;filter:number;offset?:number;width?:number}
-const lists=new Set(['bank','algo','course','clock','stats','journal','star'])
+const lists=new Set(['essays','projects','notes','bank','algo','course','clock','stats','journal','star'])
 const root=()=>location.pathname+location.search
 let active=false,current='',opening:Route|undefined,origin:Visit|undefined
 let entry=''
 const state=():Visit=>({jj:1,y:scrollY,cat:nav.cat,filter:nav.filter})
 function path(r:Route){
+ if(r.page==='home')return '#/study'
+ if((r.page==='essays'||r.page==='projects')&&r.index)return '#/'+r.page+'/'+r.index
  if(r.page==='doc')return '#/bank/'+r.index+(r.id?'/'+r.id:'')
  if(r.page==='algoTask')return '#/algo/'+r.index
  if(r.page==='chapter')return '#/course/'+r.index
@@ -19,6 +21,9 @@ function path(r:Route){
 }
 function parse():Route{
  const hash=location.hash
+ if(hash==='#/study')return {page:'home'}
+ const post=hash.match(/^#\/(essays|projects)\/([1-9]\d{0,14})$/)
+ if(post)return {page:post[1],index:+post[2]}
  if(lists.has(hash.slice(2))&&hash.startsWith('#/'))return {page:hash.slice(2)}
  const doc=hash.match(/^#\/bank\/(\d{1,4})(?:\/(\d+-\d+))?$/)
  if(doc&&docs[+doc[1]])return {page:'doc',index:+doc[1],id:doc[2]}
@@ -28,7 +33,7 @@ function parse():Route{
   if(part[1]==='course'&&cc.units[index])return {page:'chapter',index}
   if(part[1]==='algo'&&alg.rows.some(a=>a.id===index))return {page:'algoTask',index}
  }
- return {page:'home'}
+ return {page:'portal'}
 }
 function replace(snapshot:Visit,hash=current){
  current=hash
@@ -67,7 +72,7 @@ export function installHistory(open:(route:Route,offset:number)=>void){
  function restore(){
   if(invitation())return
   // Going back must not discard an open draft or interrupt a save.
-  if(modal.open&&modal.querySelector('form')){
+  if((modal.open&&modal.querySelector('form'))||document.querySelector('dialog[open] .postForm')){
    history.pushState(state(),'',root()+current)
    return
   }

@@ -29,15 +29,12 @@ export function activity(id:string):Activity|undefined{
  const item=findItem(id)
  if(item)return {id,title:item.title,category:parentOf(id)!.name,kind:'personal'}
 }
-export function recentActivities(){
- const result:Array<Activity&{time:number}>=[]
- for(const log of workspace.value.log){
-  if(result.some(r=>r.id===log.id))continue
-  const entry=activity(log.id)
-  if(entry)result.push({...entry,time:log.time})
-  if(result.length===3)break
+export function lastStudy():Activity|undefined{
+ for(const {id} of workspace.value.log){
+  const entry=activity(id)
+  if(entry&&entry.kind!=='personal')return entry
  }
- return result
+ if(byId[s.last])return activity('d'+byId[s.last].i)
 }
 export function planTitle(p:StudyTask){
  if(p.read&&algoLog(p.read))return '练习 '+algoLabel(+p.read.slice(4))

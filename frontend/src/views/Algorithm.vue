@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import HomeLink from '../components/HomeLink.vue'
+import {art} from '../stores/content'
 import Icon from '../components/Icon.vue'
 import {computed,onMounted,onUnmounted} from 'vue'
 import type {Algorithm as Problem} from '../types/content'
@@ -28,8 +29,12 @@ if(!props.top)options.push(['mode','排列方式',[['topic','专题顺序'],['di
 </script>
 <template>
  <div class="algobase">
- <div class="spread aBread"><HomeLink label="学习首页"/><div class="row"><button data-act="ahQuick" data-v="todo" class="quiet"><Icon name="clock" size="sm"/>待复习 {{result.todo}}</button><button data-act="ahQuick" data-v="star" class="quiet"><Icon name="star" size="sm"/>收藏</button></div></div>
- <header class="aHeading"><div class="aTitle"><small><Icon name="cube" size="sm"/> 算法</small><h1>LeetCode <em>{{top?'CodeTop':'Hot 100'}}</em></h1></div>
+ <div class="spread aBread"><HomeLink/><div class="row"><button data-act="ahQuick" data-v="todo" class="quiet"><Icon name="clock" size="sm"/>待复习 {{result.todo}}</button><button data-act="ahQuick" data-v="star" class="quiet"><Icon name="star" size="sm"/>收藏</button></div></div>
+ <header class="aHeading">
+  <div class="aTitle">
+   <img :src="art.desk.puzzle" width="114" height="84" alt="" draggable="false"/>
+   <div><small><Icon name="cube" size="sm"/> 算法</small><h1>LeetCode <em>{{top?'CodeTop':'Hot 100'}}</em></h1></div>
+  </div>
  <div class="aSources"><button data-act="ahSource" data-v="hot" :class="{on:!top}">Hot 100</button><button data-act="ahSource" data-v="top" :class="{on:top}">CodeTop 高频</button></div>
  <div class="aHeaderRight"><div id="aSummary">
   <small>已掌握 <b>{{result.done}}</b> / {{result.count}}</small>

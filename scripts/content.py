@@ -45,7 +45,10 @@ def generate():
     course=build_course(content,picture)
     alg=build_algo(content,picture)
     art={k:[picture((src/'art'/(x+'.webp')).read_bytes(),'webp') for x in items] for k,items in
-         [('cover',['books','terminal','puzzle']),('cat',['front']+[f'turn{i:02d}' for i in range(1,72)])]}
+         [('cover',['books','terminal','puzzle']),('portraits',['window-day','window-night']),
+          ('cat',['front']+[f'turn{i:02d}' for i in range(1,72)])]}
+    art['desk']={key:picture((src/'art'/f'desk-{key}.webp').read_bytes(),'webp')
+                 for key in ('study','journal','project','puzzle')}
     art['lake']=picture((src/'lake.png').read_bytes(),'png')
     for n,d in enumerate(docs):
         group=f'bank-{n}'

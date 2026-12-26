@@ -7,16 +7,6 @@ Object.assign(ico,{
  dice:'M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM7.5 7.5h.2v.2h-.2zm4.5 4.5h.2v.2H12zm4.5 4.5h.2v.2h-.2z',
  top:'M5 4h14M12 21V8m-6 6 6-6 6 6'
 });
-function printArt(which,wide=false){
- const i=which==='bank'?0:which==='algo'?2:1;
- return `<span class="objectArt object${i} ${wide?'fullArt':''}" aria-hidden="true">
- <svg viewBox="0 0 260 202" fill="none"><g stroke="currentColor" stroke-width=".85">
- <ellipse cx="134" cy="102" rx="119" ry="59" transform="rotate(-28 134 102)"/>
- <ellipse cx="134" cy="102" rx="134" ry="73" stroke-dasharray="2 6" transform="rotate(-28 134 102)"/></g>
- <g fill="currentColor"><circle cx="221" cy="32" r="3.8"/><circle cx="33" cy="145" r="3"/>
- <path d="M44 37q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9M225 128q1 7 7 8-6 1-7 8-1-7-7-8 6-1 7-8"/></g></svg>
- <img loading="lazy" decoding="async" draggable="false" alt="" width="560" height="560" src="${art.cover[i]}"></span>`
-}
 function skyDrawing(){
  const stars=[[66,211,10],[122,94,19],[158,66,7],[401,61,14],[466,168,17],[447,332,8],[92,312,7]];
  const dust=[[175,332],[61,166],[149,313],[118,365],[192,57],[430,81],[394,108],[479,242],[458,303],[374,357],[64,257],[402,299],[56,126],[147,144],[484,114],[109,64],[205,110],[452,205],[84,280],[242,28],[359,60],[101,190],[349,314]];
@@ -79,4 +69,4 @@ function bindKit(){
   e.preventDefault();show(e.key==='Home'?0:viewAngle+(e.key==='ArrowLeft'?3:-3))
  }
 }
-export {bindKit,catRoom,printArt}
+export {bindKit,catRoom}

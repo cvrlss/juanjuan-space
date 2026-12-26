@@ -1,0 +1,51 @@
+/* Keep the week's plan visible. Only mount the full month on request. */
+#plan .miniHead{display:flex;align-items:center;gap:10px;min-height:32px}
+#plan .planCount{font-weight:500;font-size:13px;color:var(--sub);min-width:36px;font-variant-numeric:tabular-nums}
+#plan .planDate{margin-left:auto;gap:6px;display:flex;align-items:center;font-size:13px;padding-left:5px;white-space:nowrap}
+#plan .planDate .i:last-child{width:13px;height:13px}
+#plan .planDate[aria-expanded=true] .i:last-child{transform:rotate(180deg)}
+.miniWeek{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin:10px -4px 0;gap:4px}
+.miniWeek button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-width:0;color:var(--txt);border-radius:13px;min-height:66px;padding:6px 0 12px;line-height:1.2;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.miniWeek button small{font-size:12px;color:var(--sub);font-weight:400}
+.miniWeek button:hover,.smallGrid button:hover{background:var(--lite)}.miniWeek button.todayDate:not(.picked),.smallGrid button.todayDate:not(.picked){color:var(--primary);box-shadow:inset 0 0 0 1px var(--line)}
+.miniWeek button.picked,.smallGrid button.picked{color:var(--onSolid);background:var(--solid)}.miniWeek button.picked small{color:var(--onSolid)}
+.marked:after{content:"";width:4px;height:4px;position:absolute;border-radius:50%;background:var(--solid);bottom:5px;left:calc(50% - 2px)}
+.marked.future:after{background:#ee925c}.picked.marked:after{background:var(--onSolid)}
+
+#plan .task .miniJump{flex:0 0 30px;justify-content:center;min-height:34px;padding:0}
+#plan .task .grow{min-height:36px;padding:4px 0}
+#plan .miniJump .i{width:15px}
+#plan .dayLinks{display:flex;justify-content:space-between;font-size:12px;color:var(--primary);margin:0 0 5px}
+#plan .dayLinks button{display:flex;gap:3px;min-height:28px}
+#plan .planDate .i:first-child{width:16px}
+#taskform input:placeholder-shown+button:not(:focus-visible){visibility:hidden}
+#calendar{position:absolute;inset:54px 8px auto 8px;padding:15px 18px 12px;z-index:3;background:var(--panel);border:1px solid var(--line);border-radius:17px;box-shadow:0 12px 45px #28351521;max-height:80svh;overflow:auto}
+#calendar .month{margin:0;display:flex;align-items:center;gap:6px}
+#calendar .month b{flex:1;text-align:center}
+#calendar .month button{height:32px;width:32px}
+#calendar .month button:hover{background:var(--lite)}
+#calendar .outside:not(.picked){color:var(--muted);opacity:.6}
+.smallGrid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;align-items:center;margin:7px 0}
+.smallGrid small{text-align:center;color:var(--sub);font-size:12px;line-height:28px}
+.smallGrid button{position:relative;font-size:13px;height:35px;border-radius:10px;display:flex;align-items:center;justify-content:center;margin:auto;width:100%;max-width:43px}
+.smallGrid button.marked:after{bottom:3px}
+
+.calStats{display:flex;justify-content:space-between;align-items:center;gap:5px;border-top:1px solid var(--line);margin-top:9px;padding-top:7px;color:var(--sub);font-size:12px}
+.calStats b,.calStats button{color:var(--primary)}
+.calStats button{padding:7px 9px;font-weight:600}
+@media(max-width:800px){
+ #calendar{max-width:416px;right:10px;left:auto;width:calc(100% - 20px);top:46px}
+ .miniWeek{margin-top:6px}
+ .miniWeek button{min-height:58px;font-size:14px;border-radius:11px;gap:4px}
+ #plan .miniHead{gap:7px}
+ #plan .planDate,#plan .planCount{font-size:12px}
+ #plan .tasks{margin:5px 0 7px}
+ #plan #taskform input{font-size:14px}
+ #plan .planHint{padding-block:10px}
+}
+@media(max-width:365px){
+ #calendar{width:calc(100% - 8px);right:4px;padding:12px 9px}
+ .miniWeek{gap:1px}
+ #plan .miniHead{gap:4px}
+ #plan .planDate{gap:3px;padding-left:0}
+}

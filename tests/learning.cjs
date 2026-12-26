@@ -130,7 +130,7 @@ module.exports=async browser=>{
   assert(JSON.stringify((await api(desktop))[1]).includes('断线仍然保留'))
   const tab=await desktop.context().newPage()
   tab.setDefaultTimeout(10000)
-  await tab.goto(BASE)
+  await tab.goto(BASE+'#/study')
   await tab.getByText('我的同步课程',{exact:true}).first().waitFor()
   await desktop.act('settings')
   await desktop.act('logout')

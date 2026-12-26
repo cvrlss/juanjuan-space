@@ -2,11 +2,11 @@
 .sectionhead .grow{flex:1}.sectionhead .newMod{font-size:13px;height:36px;color:var(--primary);margin-right:9px;padding:0 12px}
 
 .ccArticle{max-width:880px;margin:auto}
-.ccSticky{position:sticky;top:74px;z-index:3;margin-top:-20px;background:var(--bg);padding:8px 0 0}
+.ccSticky{position:sticky;top:var(--bar);z-index:3;margin-top:-21px;background:var(--bg);padding:10px 0 0}
 .ccSticky>.spread{gap:3px;padding-bottom:7px}.ccSticky .row{gap:5px}
 .ccSticky .quiet,.ccSticky .icon{height:35px;font-size:13px}
-#ccProgress{height:3px;background:var(--line);border-radius:4px}
-#ccProgress i{background:linear-gradient(90deg,#ffb880,#e57249)}
+#ccProgress{height:2px;background:var(--line);border-radius:4px}
+#ccProgress i{background:var(--cc)}
 .ccPaper{padding:clamp(26px,5vw,62px);margin-top:14px;color:var(--txt);box-shadow:var(--shadow)}
 .ccPaper h1{font-size:clamp(26px,3vw,35px);margin:12px 0;letter-spacing:-.6px}
 .ccMeta{display:flex;align-items:center;gap:12px;justify-content:space-between;font-size:13px;color:var(--muted);padding:0 0 18px;border-bottom:1px solid var(--line)}
@@ -14,8 +14,8 @@
 .ccProse{color:color-mix(in srgb,var(--txt) 86%,var(--muted));font-size:calc(var(--read) + 1px);line-height:2.02}
 .ccProse section{scroll-margin-top:150px}
 .ccProse section+section{margin-top:50px}
-.ccProse h2{font-size:1.38em;color:var(--txt);margin:30px 0 20px;line-height:1.6;letter-spacing:-.15px}
-.ccProse h2:before{content:"";display:inline-block;width:5px;height:1em;background:#e68658;vertical-align:-.11em;border-radius:4px;margin-right:11px}
+.ccProse h2{font-size:1.26em;color:var(--txt);margin:38px 0 20px;line-height:1.5;font-weight:650;letter-spacing:-.15px;text-wrap:balance}
+@media(max-width:620px){.ccProse h2{font-size:1.16em;margin:27px 0 16px}}
 .ccProse h3{font-size:1.09em;line-height:1.65;margin:32px 0 14px;color:var(--txt)}
 .ccProse pre{white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;tab-size:2}
 .ccProse :not(pre)>code{font-size:.91em;background:var(--bg);padding:.07em .22em;border-radius:4px}

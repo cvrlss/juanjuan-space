@@ -4,11 +4,16 @@ import {ownerRepository} from '../repositories/owner.js'
 import {revisionRepository} from '../repositories/revisions.js'
 import {learningRepository} from '../repositories/learning.js'
 import {learning} from './learning.js'
+import {postRepository} from '../repositories/posts.js'
+import {readPosts,writePost} from './posts.js'
 import {library,edit,orderTopics} from './library.js'
 import {changeBank} from './bank.js'
 import {authenticate,logout} from './account.js'
 
 const endpoints=new Map([
+ ['GET /api/posts',readPosts],
+ ['GET /api/author',ctx=>readPosts(ctx,true)],
+ ['PUT /api/author',writePost],
  ['GET /api/learning',learning],
  ['PUT /api/learning',learning],
  ['GET /api/library',library],
@@ -39,7 +44,7 @@ export async function dispatch({request:req,env}){
   const now=Math.floor(Date.now()/1000)
   const owners=ownerRepository(env.DB)
   const auth=await session(req,owners,now)
-  return await handle({req,params:url.searchParams,now,auth,owners,personal:learningRepository(env.DB),revisions:revisionRepository(env.DB),
+  return await handle({req,params:url.searchParams,now,auth,owners,posts:postRepository(env.DB),personal:learningRepository(env.DB),revisions:revisionRepository(env.DB),
    runJava:env.runJava,compare:env.compare})
  }catch(err){
   return err.status&&err.status<500?reply({error:err.message},err.status):reply({error:'unavailable'},503)

@@ -1,0 +1,69 @@
+.postsPage{width:min(88%,860px);margin:auto;padding:clamp(115px,14vh,158px) 0 80px}
+.postTools,.subIntro,.postRow,.rowLink,.look,.manageLinks{display:flex;align-items:center;gap:12px}
+.postTools{justify-content:space-between;font-size:14px;color:var(--sub)}
+.postTools button,.minor,.manageLinks a,.backLink{min-height:40px}
+.backLink .i{transform:rotate(180deg)}
+.loginLink{font-size:13px}
+.backLink:hover,.loginLink:hover,.minor:hover,.rowLink:hover,.manageLinks a:hover{color:var(--blue)}
+.subIntro{gap:20px;margin:clamp(22px,4vh,60px) 0 clamp(30px,5vh,70px)}
+.emblem{display:block;width:clamp(118px,12vw,163px);height:auto;flex:none;aspect-ratio:1.4;object-fit:cover;border-radius:17px}
+.subIntro h1{font:800 clamp(36px,4.6vw,60px)/1.3 var(--round);letter-spacing:.01em}
+.subIntro small{display:block;letter-spacing:.1em;padding:8px 0 0 4px;font:600 12px var(--hand);color:var(--sub)}
+.toolsLine{margin:-10px 0 24px}
+.minor,.manageLinks a{font-size:14px;gap:6px;color:var(--sub);white-space:nowrap}
+.previewToggle{margin-left:auto}
+.inkBtn{border-radius:24px;color:var(--paper);background:var(--ink);padding:0 18px;font-weight:600;gap:6px}
+.year{font:20px/1.5 Georgia,serif;color:var(--sub);padding:7px 0 11px;border-bottom:1px solid var(--line)}
+.postEntry+.postEntry .year{margin-top:36px}
+.postRow{border-bottom:1px solid var(--line);gap:20px}
+.rowLink{gap:clamp(15px,3vw,40px);padding:26px 0;color:inherit;text-decoration:none;cursor:pointer;justify-content:start;text-align:left;min-width:0;flex:1;border-radius:0}
+.rowLink time{color:var(--sub);white-space:nowrap;font-size:14px;letter-spacing:.025em;flex:0 0 87px}
+.entryText{min-width:0;overflow-wrap:anywhere}
+.entryText strong{font:700 clamp(19px,2.1vw,27px)/1.55 var(--round);display:block}
+.publication{display:inline-block;font-size:12px;font-weight:500;color:var(--sub);margin-top:8px}
+.publication.savedDraft{color:var(--ink);background:var(--sky);padding:3px 9px;border-radius:14px}
+.manageLinks{flex:none;gap:16px}
+.manageLinks a{display:flex;align-items:center;text-decoration:none}
+.rowLink>.i{margin-left:auto;width:22px;height:22px;transition:transform .2s}
+.rowLink:hover>.i{transform:translateX(4px)}
+.projects .postEntry:first-of-type .postRow{border-top:1px solid var(--line)}
+.workRow .rowLink{display:grid;grid-template-columns:1.15fr 1fr;gap:clamp(22px,3vw,38px);padding:32px 0}
+.workRow .excerpt,.tech{display:block;font-size:15px;line-height:1.8;color:var(--sub);margin:12px 0}
+.workRow .excerpt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.workRow .tech{font-size:13px}
+.look{color:var(--blue);font-size:15px;margin-top:18px}
+.moreBtn{display:flex;margin:26px auto}
+.nothing,.emptyPosts{border-top:1px solid var(--line);padding:clamp(35px,6vh,75px) 0;color:var(--sub);font-size:16px}
+.nothing p{font:600 clamp(20px,2vw,25px)/1.7 var(--round);color:var(--ink)}
+.nothing small{display:block;margin-top:10px;font-size:14px;color:var(--sub);line-height:1.7}
+.singlePost{max-width:700px;margin:43px auto 0}
+.footSeal{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;transform:rotate(10deg);background:var(--green);color:var(--paper);margin:48px auto 0}
+.footSeal svg{width:23px;height:23px}
+@media(max-width:700px){
+ .postsPage{padding:calc(79px + env(safe-area-inset-top)) 0 44px}
+ .subIntro{margin:20px 0 32px;gap:13px}
+ .subIntro h1{font-size:38px}.subIntro small{padding-top:5px;font-size:11px}
+ .emblem{width:100px;border-radius:13px}
+ .postRow,.toolsLine{gap:10px}
+ .toolsLine{flex-wrap:wrap}
+ .inkBtn{padding:0 14px}
+ .manageLinks{flex-direction:column;gap:2px}
+ .minor,.manageLinks a,.inkBtn{font-size:13px}
+ .year{font-size:18px}
+ .rowLink{padding:20px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px}
+ .rowLink time{font-size:12px;grid-area:1/1}
+ .entryText{grid-area:2/1}
+ .rowLink>.i{grid-area:1/2/3/3}
+ .workRow{flex-direction:column;align-items:stretch;gap:0}
+ .workRow .rowLink{grid-template-columns:1fr;gap:16px;padding:23px 0}
+ .workRow .entryText strong{font-size:23px}
+ .workRow .manageLinks{flex-direction:row;justify-content:end;gap:14px;margin:-12px 0 6px}
+ .workRow .excerpt{margin:7px 0}
+ .look{margin-top:9px}
+ .singlePost{margin-top:28px}
+}
+@media(max-width:365px){
+ .toolsLine{gap:7px}
+ .inkBtn{padding:0 10px}
+ .toolsLine .minor .i{display:none}
+}

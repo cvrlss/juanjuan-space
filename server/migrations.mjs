@@ -1,20 +1,65 @@
-// Append-only, in the order deployed on ECS. The D1-compatible schema has its
-// own SQL scripts. SQLite's user_version tracks these ECS-only data repairs.
-const migrations=[repairSpringEnding]
+import {readFileSync,writeFileSync,unlinkSync} from 'node:fs'
+import {randomUUID} from 'node:crypto'
+
+// Append-only. SQLite's user_version tracks the migrations applied on ECS.
+const migrations=[repairSpringEnding,createPosts]
+
+function createPosts(db){
+ const sql=typeof JJ_POSTS_SQL==='string'?JJ_POSTS_SQL:
+  readFileSync(new URL('../backend/migrations/0004_posts.sql',import.meta.url),'utf8')
+ db.exec(sql)
+}
+
+// Take a consistent snapshot, including committed WAL pages, before changing
+// the schema. Never copy account data into the web root or release bundle.
+function snapshot(db,version){
+ const file=db.prepare('PRAGMA database_list').get().file
+ if(!file)return false // In-memory databases have no persistent state.
+ const target=file+'.pre-v'+migrations.length+'-'+randomUUID()+'.bak'
+ writeFileSync(target,'',{flag:'wx',mode:0o600})
+ try{
+  db.prepare('VACUUM INTO ?').run(target)
+ }catch(error){
+  unlinkSync(target)
+  throw error
+ }
+ db.prepare('ATTACH DATABASE ? AS prior').run(target)
+ const check=db.prepare('PRAGMA prior.integrity_check').all()
+ if(check.length!==1||check[0].integrity_check!=='ok'||
+    db.prepare('PRAGMA prior.user_version').get().user_version!==version)
+  throw Error('SQLite snapshot verification failed')
+ return true
+}
+
+// Version 2 only adds publication storage. Abort the upgrade if an existing
+// record has changed. Compare inside SQLite without logging any private data.
+function verifyPostsUpgrade(db){
+ for(const table of ['site_owner','site_sessions','site_throttle','site_learning','site_edits']){
+  for(const [a,b] of [['main','prior'],['prior','main']]){
+   if(db.prepare(`SELECT * FROM ${a}.${table} EXCEPT SELECT * FROM ${b}.${table} LIMIT 1`).get())
+    throw Error('Unexpected changes to '+table+' during the publication upgrade')
+  }
+ }
+}
 
 export function migrateSite(db){
  const version=()=>db.prepare('PRAGMA user_version').get().user_version
- if(version()>=migrations.length)return
+ const from=version()
+ if(from>=migrations.length)return
+ const saved=snapshot(db,from)
  db.exec('BEGIN IMMEDIATE')
  try {
   for(let i=version();i<migrations.length;i++){
    migrations[i](db)
+   if(saved&&from===1&&migrations[i]===createPosts)verifyPostsUpgrade(db)
    db.exec('PRAGMA user_version = '+(i+1))
   }
   db.exec('COMMIT')
  }catch(error){
   db.exec('ROLLBACK')
   throw error
+ }finally{
+  if(saved)db.exec('DETACH DATABASE prior')
  }
 }
 

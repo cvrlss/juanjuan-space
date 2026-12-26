@@ -1,7 +1,7 @@
 import {shallowRef} from 'vue'
 import type {Question} from '../stores/content'
-// Left edge of the breadcrumb while the sticky header takes over its actions.
-export const homeDock=shallowRef<number|null>(null)
+// Keep return actions accessible when their breadcrumb leaves the viewport.
+export const homeDock=shallowRef(false)
 const readerLists=['bank','clock','stats','star','journal'] as const
 export const nav = {
  page:'home', idx:0, cat:'后端',filter:0,quiz:[] as Question[],pos:0,

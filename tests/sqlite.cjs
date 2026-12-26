@@ -12,6 +12,8 @@ async function newPage(context){
  p.act=async (act,v)=>p.locator('[data-act="'+act+'"]'+(v==null?'':'[data-v="'+v+'"]')+':visible').first().click()
  p.ready=async()=>{await p.locator('.reader [role=status]').waitFor({state:'detached'});await p.waitForLoadState('networkidle')}
  await p.goto(url,{waitUntil:'networkidle'})
+ await p.act('go','home')
+ await p.waitForSelector('#plan')
  return p
 }
 
@@ -22,9 +24,39 @@ function migrated(openSite,dbpath){
  const old={body:'<aside><ul><li><p>'+ending+'件满足时（类路径存在指定类、用户未自定义相关Bean）才加载自动配置，避免不必要的Bean创建'+tail}
  const insert=db.prepare('INSERT INTO site_edits VALUES(?,?,?,1)')
  const read=()=>db.prepare("SELECT rev,fields FROM site_edits WHERE id='q19-6'").get()
+ // Rehearse the live v1 upgrade, including records still in the WAL.
+ db.exec("PRAGMA journal_mode=WAL; DROP TABLE site_posts; PRAGMA user_version=1")
+ db.prepare('INSERT INTO site_learning VALUES(1,12,?)').run(JSON.stringify({'grades/11-0':3,'stars/11-0':true,title:'已保存的标题'}))
+ db.exec("INSERT INTO site_sessions VALUES('fixture',10); INSERT INTO site_throttle VALUES('example',1,20)")
+ insert.run('q19-6',4,JSON.stringify(old))
+ const prior=()=>fs.readdirSync(path.dirname(dbpath)).filter(x=>x.startsWith(path.basename(dbpath)+'.pre-v2-')&&x.endsWith('.bak'))
+ openSite(dbpath).close()
+ assert.equal(prior().length,1)
+ const file=path.join(path.dirname(dbpath),prior()[0])
+ if(process.platform!=='win32')assert.equal(fs.statSync(file).mode&0o077,0)
+ const snapshot=new DatabaseSync(file,{readOnly:true})
+ try{
+  assert.equal(snapshot.prepare('PRAGMA integrity_check').get().integrity_check,'ok')
+  assert.equal(snapshot.prepare('PRAGMA user_version').get().user_version,1)
+  assert.equal(snapshot.prepare("SELECT name FROM sqlite_master WHERE name='site_posts'").get(),undefined)
+  assert.equal(db.prepare('PRAGMA user_version').get().user_version,2)
+  for(const table of ['site_owner','site_learning','site_edits','site_sessions','site_throttle']){
+   const rows=conn=>conn.prepare('SELECT * FROM '+table).all()
+   assert.equal(rows(snapshot).length,1)
+   assert.deepEqual(rows(snapshot),rows(db))
+  }
+ }finally{snapshot.close()}
+ openSite(dbpath).close()
+ assert.equal(prior().length,1)
+ db.exec('DELETE FROM site_learning; DELETE FROM site_edits; DELETE FROM site_sessions; DELETE FROM site_throttle; PRAGMA user_version=0')
+ console.log('Upgrade passed: private v1 snapshot, WAL, same owner, sessions, edits, records and no duplicate on restart')
+ // Existing ECS databases predate the publication table.
+ db.exec('DROP TABLE site_posts')
  insert.run('q19-6',1,JSON.stringify(old))
  openSite(dbpath).close()
  assert.equal(read().rev,2)
+ assert.equal(db.prepare('SELECT count(*) AS n FROM site_posts').get().n,0)
+ assert.equal(db.prepare('PRAGMA user_version').get().user_version,2)
  assert.equal(JSON.parse(read().fields).body,'<aside><ul><li><p>'+ending+tail)
  db.prepare("UPDATE site_edits SET fields=?,rev=3 WHERE id='q19-6'").run(JSON.stringify(old))
  db.exec('PRAGMA user_version=0') // Simulate an unmigrated database with a manual edit.
@@ -95,6 +127,43 @@ async function run(b,folder){
 
  try{
   await require('./readers.cjs')({open,newPage,url})
+  // Reopen a browser with the previous home page's exact preference keys.
+  for(const owner of [false,true]){
+   const p=await open(1280,850,owner)
+   const study={size:19,dark:true,list:true,recite:true}
+   const space={still:true,lake:false,compact:true,algoView:{source:'top'}}
+   const guest={...space,title:'本机标题',mods:[],plans:[],log:[]}
+   const seed=owner?{'jj.admin.preferences.v1':{study,space}}:
+    {'jj.guest.preferences.v1':study,'zhizhan.space.v1':guest}
+   await p.evaluate(values=>{
+    for(const [k,v] of Object.entries(values))localStorage.setItem(k,JSON.stringify(v))
+   },seed)
+   await p.goto(url)
+   await p.waitForSelector('.appleDoors')
+   await p.waitForLoadState('networkidle')
+   if(!owner)assert.equal(await p.innerText('#houseTitle'),guest.title)
+   assert(await p.evaluate(()=>document.documentElement.classList.contains('dark')&&
+    document.documentElement.style.getPropertyValue('--read')==='19px'))
+   await p.act('go','home')
+   await p.waitForSelector('.homeCourses.compact')
+   await p.waitForSelector('#kitten')
+   await p.act('go','bank')
+   await p.waitForSelector('.topicGrid.list')
+   await p.act('settings')
+   await p.locator('#modal [data-act=scene][data-v=cat]').click()
+   await p.reload()
+   await p.waitForLoadState('networkidle')
+   await p.act('home')
+   await p.waitForSelector('.studyCat')
+   const saved=await p.evaluate(()=>Object.fromEntries(Object.entries(localStorage)
+    .filter(([k])=>['jj.admin.preferences.v1','jj.guest.preferences.v1','zhizhan.space.v1'].includes(k))
+    .map(([k,v])=>[k,JSON.parse(v)])))
+   const prefs=owner?saved['jj.admin.preferences.v1']:{study:saved['jj.guest.preferences.v1'],space:saved['zhizhan.space.v1']}
+   assert.deepEqual(prefs.study,study)
+   for(const [k,v] of Object.entries({...space,plush:false}))assert.deepEqual(prefs.space[k],v)
+   await p.context().close()
+  }
+  console.log('Upgrade passed: guest and owner theme, font, layout, scene, recitation and algorithm settings')
   const a=await open(1366,768,true),d=await open(390,844,true)
   const add=async(p,name)=>{
    await p.fill('#tasktitle',name)
@@ -127,6 +196,7 @@ async function run(b,folder){
   await d.fill('#tasktitle','输入中的计划')
   await wake(d)
   assert.equal(await d.inputValue('#tasktitle'),'输入中的计划')
+  await d.act('go','journal')
   await d.act('visit','d14')
   await d.waitForSelector('#q'+target+'.focused')
   await d.waitForSelector('#q14-0 .grade.on[data-n="3"]')
@@ -159,6 +229,7 @@ async function run(b,folder){
   assert.match(row?.body,/这段输入需要保留/)
   assert(!log.some(r=>r[3]===413))
   console.log('Capacity passed: oversized Chinese backups and Markdown leave current data intact')
+  await require('./posts.cjs')({open,url,inspect})
   assert.deepEqual(errors,[])
   console.log('SQLite passed: one-time migration, isolated guests, conflict rebase, cross-device history and in-progress input')
  }finally{

@@ -1,7 +1,7 @@
 import {readLearning,writeLearning,pack,packStudy,combine,same,applyChanges,capacity,ensureCapacity} from './learningModel'
 import {profile} from '../stores/profile.js'
 import {s,theme} from '../stores/study.js'
-import {hub,newId,replaceSpace} from '../stores/workspace.js'
+import {hub,newId,replaceSpace,keepScene} from '../stores/workspace.js'
 import {accountLine} from '../features/account.js'
 import {topbar} from '../features/space.js'
 import {feature} from '../router/feature'
@@ -19,8 +19,8 @@ let timer,job,refreshLater=false,source='',receipts=[]
 const preferences='jj.admin.preferences.v1'
 function savePreferences(study,space){
  const {size,list,dark,recite}=study
- const {still,lake,compact,algoView}=space
- const data=JSON.stringify({study:{size,list,dark,recite},space:{still,lake,compact,algoView}})
+ const {still,lake,plush,compact,algoView}=space
+ const data=JSON.stringify({study:{size,list,dark,recite},space:{still,lake,plush,compact,algoView}})
  if(localStorage.getItem(preferences)!==data)localStorage.setItem(preferences,data)
 }
 function status(message){
@@ -224,8 +224,9 @@ export function connect(){
  try{
   const prefs=JSON.parse(localStorage.getItem(preferences))
   if(prefs?.study&&prefs?.space){
+   keepScene(prefs.space)
    for(const k of ['size','list','dark','recite'])if(prefs.study[k]!==undefined)s[k]=prefs.study[k]
-   for(const k of ['still','lake','compact','algoView'])if(prefs.space[k]!==undefined)hub[k]=prefs.space[k]
+   for(const k of ['still','lake','plush','compact','algoView'])if(prefs.space[k]!==undefined)hub[k]=prefs.space[k]
    theme();topbar()
   }
  }catch{/* Device preferences are optional. */}

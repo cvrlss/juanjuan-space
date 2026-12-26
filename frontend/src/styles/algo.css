@@ -1,14 +1,17 @@
 /* 算法 · A single entry for Hot 100 and the CodeTop snapshot. */
 
-.algobase,.aTask{--mint:#137d69;--mist:#dff8ee;--unlit:#fbfafe;--codepaper:#f8f8fc;--soft:color-mix(in srgb,var(--line) 80%,transparent)}
-.dark :is(.algobase,.aTask){--mint:#81e4c3;--mist:#203b34;--unlit:#1d1c24;--codepaper:#15151d}
+.algobase,.aTask{--mint:#356b61;--mist:#e1f0e6;--unlit:#fbfaf4;--codepaper:#faf9f1;--soft:color-mix(in srgb,var(--line) 80%,transparent)}
+.dark :is(.algobase,.aTask){--mint:#9cddc3;--mist:#274039;--unlit:#1c2a2b;--codepaper:#182527}
 main:has(.algobase){width:min(94%,1210px);max-width:1210px;padding-top:10px}
 .aBread .row{gap:6px}
 .aBread .quiet{color:var(--sub);font-size:13px}
 .aBread .quiet:first-child{padding-left:3px}
 header.aHeading{position:static;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;height:auto;background:none;padding:21px 0 28px;gap:16px;border:none}
+.aTitle{display:flex;align-items:center;gap:17px}
+.aTitle img{width:clamp(86px,8vw,114px);height:80px;object-fit:cover;object-position:60% 50%;border-radius:16px}
+.dark .aTitle img{filter:brightness(.74)}
 .aTitle small{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--mint);font-weight:600;letter-spacing:1px}
-.aTitle h1{font:740 clamp(30px,3.1vw,42px)/1.32 var(--face);letter-spacing:-1.6px;margin-top:3px}
+.aTitle h1{font:700 clamp(29px,2.7vw,38px)/1.28 var(--display);letter-spacing:-.035em;margin-top:3px}
 .aTitle em{font-style:normal;color:var(--mint)}
 .aSources{display:flex;align-items:center;gap:4px;padding:4px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
 .aSources button{height:37px;padding:0 18px;border-radius:10px;font-size:14px;font-weight:600;color:var(--sub)}
@@ -136,7 +139,7 @@ body.inAlgo main{max-width:1850px;width:calc(100% - 36px);padding:0;height:calc(
 .aProse aside.warning{border-left:3px solid var(--orange)}
 .aProse aside p{margin:0}
 .aProse aside.info code{color:var(--txt);padding:0}
-.aProse pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;background:#21212b;color:#eeeeff}
+.aProse pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;background:#1d2a2b;color:#f4f2e6}
 .aProse img{width:auto;height:auto;max-width:100%;max-height:none;background:white}
 .aPictures{margin:22px 0 8px;border-top:1px solid var(--line)}
 .aPictures summary{color:var(--primary);font-weight:600;padding-left:0}
@@ -157,8 +160,8 @@ body.inAlgo main{max-width:1850px;width:calc(100% - 36px);padding:0;height:calc(
 .aCode header .quiet{font-size:13px;gap:6px;color:var(--sub);padding:0 7px;height:31px}
 .aCode header .icon{width:29px;height:29px}
 @container(max-width:325px){.aCode header button span{display:none}.aCode header{padding-inline:7px}}
-.javaScroll{position:relative;--comment:#647471;--key:#8c31b3;--call:#154b91;--type:#036994;--number:#a05212;--string:#237648}
-.dark .javaScroll{--comment:#8f9f9f;--key:#d6a0ff;--call:#accbff;--type:#88d4ec;--number:#ffc581;--string:#8de6b4}
+.javaScroll{position:relative;--comment:#677262;--key:#9b4634;--call:#275589;--type:#16686a;--number:#9a541c;--string:#377138}
+.dark .javaScroll{--comment:#9cafa5;--key:#ffa68e;--call:#a8ceff;--type:#8edbd3;--number:#ffd091;--string:#bdda92}
 .javaScroll pre{display:block;white-space:pre;font:clamp(13px,1.02vw,16px)/1.75 Consolas,"Cascadia Mono","Microsoft YaHei UI",monospace;tab-size:4;width:max-content;min-width:100%;padding:16px 18px 35px 0;margin:0;overflow:visible;color:var(--txt);letter-spacing:0}
 .javaScroll pre>div:before{content:attr(data-row);position:sticky;display:inline-block;left:0;background:var(--codepaper);font-size:.88em;width:46px;padding-right:12px;box-sizing:border-box;margin-right:15px;text-align:right;border-right:1px solid var(--line);color:var(--muted);user-select:none}
 .javaScroll pre>div:hover{background:color-mix(in srgb,var(--primary) 6%,transparent)}
@@ -177,7 +180,8 @@ body.inAlgo main{max-width:1850px;width:calc(100% - 36px);padding:0;height:calc(
  .aTask .aDir{position:fixed;inset:0 auto 0 0;width:min(83%,315px);z-index:12;border-radius:0}
  .aTask .aShade{position:fixed;display:block;z-index:10;inset:0;background:#06071096;border-radius:0}
  .aTaskBar .aCrumb{display:none}
- .aHeading .aTitle h1{font-size:32px}
+ .aTitle{gap:12px}.aTitle img{width:80px;height:67px;border-radius:14px}
+ .aHeading .aTitle h1{font-size:30px}
  #aLists.withIndex{grid-template-columns:minmax(0,1fr) 175px;gap:15px}
  .algobase .aTags span:nth-child(n+3){display:none}
  .aFilters{gap:7px}
@@ -233,7 +237,8 @@ body.inAlgo main{max-width:1850px;width:calc(100% - 36px);padding:0;height:calc(
  #aGrades{padding:10px 12px}
  .aBread .row{gap:0}
  .aBread .quiet{padding:0 6px;gap:4px;font-size:12px}
- .aHeading .aTitle h1{font-size:29px}
+ .aTitle img{width:74px;height:58px;border-radius:12px}
+ .aHeading .aTitle h1{font-size:clamp(23px,6.9vw,29px)}
  header.aHeading{padding:15px 0 18px;gap:15px}
  .aTitle small{font-size:11px}
  .aInfo{font-size:12px}

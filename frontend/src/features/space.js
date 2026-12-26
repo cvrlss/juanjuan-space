@@ -25,9 +25,13 @@ Object.assign(ico,{
 import {dayKey,findItem,hub} from '../stores/workspace.js'
 import {activity,planTitle} from '../stores/activities'
 import {topicPlace} from '../router/places'
+import {render} from 'vue'
 import Header from '../components/Header.vue'
 import Home from '../views/Home.vue'
-function topbar(){mountView(Header,{page:nav.page,dark:s.dark},$('#top'))}
+function topbar(){
+ if(document.body.classList.contains('inSpace'))return render(null,$('#top'))
+ mountView(Header,{page:nav.page,dark:s.dark},$('#top'))
+}
 function home(){mountView(Home)}
 function historyRow(log){
  const item=activity(log.id)
@@ -54,10 +58,10 @@ function visit(id){
  else if(findItem(id))openItem(id);else resumeBank()
 }
 function settings(){
- popup('学习设置',`${accountLine()}<div class="spread spaced"><span>首页标题</span>${btn('rename',esc(hub.title)+I('pen','sm'),'quiet')}</div><div class="spread spaced">正文字号<div class="row">${btn('size','−','outline','-1')}<b id="size">${s.size}px</b>${btn('size','+','outline','1')}</div></div><div class="spread spaced">外观${btn('theme',I(s.dark?'sun':'moon')+(s.dark?'切换浅色':'切换深色'),'outline')}</div>
- <div class="spread spaced"><span>首页插画</span><div class="switch">${btn('scene','毛绒卷卷',hub.lake?'':'on','cat')}${btn('scene','湖畔书房',hub.lake?'on':'','lake')}</div></div>
+ popup('学习设置',`${accountLine()}<div class="spread spaced"><span>私人笔记</span>${btn('go',I('book','sm')+'我的模块','outline','notes')}</div><div class="spread spaced"><span>首页标题</span>${btn('rename',esc(hub.title)+I('pen','sm'),'quiet')}</div><div class="spread spaced">正文字号<div class="row">${btn('size','−','outline','-1')}<b id="size">${s.size}px</b>${btn('size','+','outline','1')}</div></div><div class="spread spaced">外观${btn('theme',I(s.dark?'sun':'moon')+(s.dark?'切换浅色':'切换深色'),'outline')}</div>
+ <div class="spread spaced"><span>学习页配图</span><div class="switch">${btn('scene','窗边小猫',!hub.lake&&!hub.plush?'on':'','cat')}${btn('scene','毛绒卷卷',hub.plush?'on':'','plush')}${btn('scene','湖畔书房',hub.lake?'on':'','lake')}</div></div>
  <div class="revShare"><div class="spread">${editCountButton()}${btn('edition',I('save','sm')+'导出修订版网页','outline')}</div><p class="fine">修订版包含题目、题解和代码等修改。自建模块、私人笔记、合并了旧版个人记录的题解修改和学习进度不会写入公开网页。</p></div>
- <h3>个人备份</h3><p class="fine spaced">${offline?'内容修改和个人记录保存在此浏览器。':'站长发布后，刷新即可看到最新内容。网站不保留编辑历史。未登录时个人记录仅保存在此浏览器。'}未保存的草稿不会同步，请定期备份。支持导入旧版八股学习进度。</p><div class="row wrap">${btn('backup',I('save')+'导出备份','outline')}${btn('restore',I('upload')+'恢复备份','outline')}</div><p class="fine spaced">Ctrl K 搜索　·　Esc 关闭弹窗　·　抽题时用空格查看答案，方向键切题。</p>`)
+ <h3>个人备份</h3><p class="fine spaced">${offline?'内容修改和个人记录保存在此浏览器。':'站长发布后，刷新即可看到最新内容。网站不保留编辑历史。未登录时个人记录仅保存在此浏览器。'}学习备份不含随笔和项目。题库草稿只保存在本机。支持导入旧版八股学习进度。</p><div class="row wrap">${btn('backup',I('save')+'导出备份','outline')}${btn('restore',I('upload')+'恢复备份','outline')}</div><p class="fine spaced">Ctrl K 搜索　·　Esc 关闭弹窗　·　抽题时用空格查看答案，方向键切题。</p>`)
 }
 function download(name,data,mime){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:mime}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)

@@ -31,6 +31,8 @@ const embedded:FieldMap=offline?JSON.parse(document.getElementById('media')!.tex
 if(offline){
  document.documentElement.classList.add('canEdit')
  art.lake=fileURL(art.lake)
+ art.portraits=art.portraits.map(fileURL)
+ for(const key in art.desk)art.desk[key]=fileURL(art.desk[key])
  art.cat=art.cat.map(fileURL)
  art.cover=art.cover.map(fileURL)
  for(const k in pics)pics[k]=fileURL(pics[k])

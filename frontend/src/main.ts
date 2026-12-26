@@ -5,7 +5,7 @@ import './styles/outline.css'
 import './styles/studio.css'
 import './styles/editor.css'
 import './styles/site.css'
-import './stores/study.js'
+import {theme} from './stores/study.js'
 import {initEditor,loadEdits} from './services/catalog.js'
 import {initHub} from './stores/workspace.js'
 import {go,startNavigation} from './router/actions.js'
@@ -17,7 +17,9 @@ installLibraryView()
 initEditor()
 initHub()
 loadEdits()
-go((window as any).firstView||'home')
+theme()
+// Restore deep links without requesting the cover or loading a course twice.
+if(offline||!location.hash.startsWith('#/'))go((window as any).firstView||(offline?'home':'portal'))
 clearTimeout((window as any).slowBoot)
 document.getElementById('startJJ')?.remove()
 if(!offline){

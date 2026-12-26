@@ -66,7 +66,7 @@ function editModule(m){
   if(commit(h=>{if(m)h.mods[h.mods.findIndex(x=>x.id===cur.id)]=next;else h.mods.push(next)}))openMod(cur.id)
  },m?()=>{
   if(!confirm('删除「'+m.name+'」及其中的 '+m.items.length+' 条内容？此操作无法撤销。'))return;
-  if(commit(h=>{h.mods=h.mods.filter(x=>x.id!==m.id);h.log=h.log.filter(l=>!m.items.some(it=>it.id===l.id))}))go('home')
+  if(commit(h=>{h.mods=h.mods.filter(x=>x.id!==m.id);h.log=h.log.filter(l=>!m.items.some(it=>it.id===l.id))}))go('notes')
  }:null)
 }
 function editItem(item){
@@ -76,7 +76,7 @@ function editItem(item){
 }
 function spaceAction(a,v,el){
  switch(a){
- case 'resume':visit(v||hub.log[0]?.id);break;
+ case 'resume':visit(v);break;
  case 'visit':visit(v);break;
  case 'rename':rename();break;
  case 'newMod':editModule();break;
@@ -93,11 +93,10 @@ function spaceAction(a,v,el){
   turn=0;go('drill');break;
  case 'nextCard':turn++;go('drill');break;
  case 'backCard':turn--;go('drill');break;
- case 'scene':if(commit(h=>h.lake=v==='lake')){modal.close();if(nav.page!=='home')toast('已更新首页插画')}break;
+ case 'scene':if(commit(h=>{h.lake=v==='lake';h.plush=v==='plush'})){modal.close();if(nav.page!=='home')toast('已更新学习页插画')}break;
  case 'motion':toggleMotion();break;
  case 'compact':commit(h=>h.compact=!!+v);break;
  case 'day':popup(v,historyBlock(v));break;
- case 'calendar':$('#calendar').scrollIntoView({block:'center'});$('#calendar .todaybtn').focus({preventScroll:true});break;
  case 'confirm':{
   const keys=new Set([...Object.keys(hub.edits||{}),...Object.keys(pending.hub?.edits||{})])
   if(profile.restore){

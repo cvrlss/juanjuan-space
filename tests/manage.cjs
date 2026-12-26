@@ -2,7 +2,7 @@ const assert=require('node:assert/strict')
 module.exports=async function manage(owner,guest,save,edit){
  const read=async (p,topic=18)=>{
   // Opening the library from scratch is distinct from reloading a linked question.
-  await p.goto(new URL('/',p.url()).href)
+  await p.startStudy()
   await p.act('go','bank')
   await p.act('doc',topic)
   await p.waitForSelector('.reader .q .answer')

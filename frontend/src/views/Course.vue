@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import {cc} from '../stores/content'
+import {art,cc} from '../stores/content'
 import {ccTitle,ccDone,ccState,ccNext,ccPlanBtn,courseLog} from '../stores/course'
 import {hub, two} from '../stores/workspace.js'
-import {printArt} from '../utils/studio'
 import HomeLink from '../components/HomeLink.vue'
 import Icon from '../components/Icon.vue'
 defineProps<{paths:[number,number,string][]}>()
@@ -11,10 +10,16 @@ const units=cc.units.map((u,i)=>({...u,i,state:ccState(i),notes:Object.values(cc
 const count=cc.q.filter((q)=>'star' in q&&q.star).length
 </script>
 <template>
- <div class="ccMain"><div class="ccbar spread"><HomeLink label="学习首页"/>
+ <div class="ccMain"><div class="ccbar spread"><HomeLink/>
  <div class="row"><button class="quiet" data-act="ccNotes" data-v=""><Icon name="pen" size="sm"/>我的笔记</button><button class="quiet" data-act="ccSources" data-v=""><Icon name="link" size="sm"/>原文索引</button></div></div>
- <section class="ccHero hero"><span style="display:contents" v-html="printArt('course',true)"/>
- <h1>{{ccTitle}}</h1><p>{{units.length-1}} 篇长文<span>·</span>{{units.reduce((n,u)=>n+u.sections.length,0)}} 个小节<span>·</span>1 篇面试总结</p>
+ <section class="ccHero hero">
+  <img class="deskPhoto" :src="art.desk.project" alt="" width="624" height="416" draggable="false"/>
+  <h1>{{ccTitle}}</h1>
+  <p class="courseFacts">
+   <span>{{units.length-1}} 篇长文</span>
+   <span>{{units.reduce((n,u)=>n+u.sections.length,0)}} 个小节</span>
+   <span>1 篇面试总结</span>
+  </p>
  <div class="row"><button class="primary" data-act="ccRead" :data-v="next">{{done===units.length?'重新阅读':last?'继续阅读':'开始阅读'}}<Icon name="arr"/></button><button class="outline" data-act="ccReview" data-v="all"><Icon name="list" size="sm"/>复习 {{cc.q.length}} 问</button></div></section>
  <div class="ccOverview"><div class="ccPath"><h2>学习路线</h2>
  <section v-for="[start,end,t] in paths" :key="t" class="ccGroup"><h3>{{t}}</h3><div class="episodes">

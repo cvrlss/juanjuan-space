@@ -14,12 +14,12 @@
 #startJJ.dark p{color:#c2bccf}
 #startJJ.dark button,#startJJ.dark a{background:#292832;border-color:#42404d}
 </style></head><body>
-<div id="startJJ"><div><i></i><strong>卷卷空间</strong><p role="status">正在打开学习首页…</p>
+<div id="startJJ"><div><i></i><strong>卷卷空间</strong><p role="status">正在打开卷卷空间…</p>
 <nav><button value="bank">八股题库</button><button value="course">Claude Code</button><button value="algo">算法</button></nav>
 <p><a href="" hidden>重新加载</a></p>
 <noscript>请在浏览器中启用 JavaScript。</noscript></div></div>
 <script>
-var firstView='home',bootPanel=document.getElementById('startJJ');
+var firstView='',bootPanel=document.getElementById('startJJ');
 try{
  if(JSON.parse(localStorage.getItem('jj.guest.preferences.v1')||localStorage.getItem('zhizhan.study.v2')||localStorage.getItem('zhizhan.v1.28'))?.dark===true)bootPanel.classList.add('dark')
 }catch{/* Keep the light loading screen if storage is unavailable. */}

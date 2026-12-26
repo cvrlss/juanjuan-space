@@ -41,6 +41,8 @@ python server/pack.py
 
 将 `build/juanjuan-release.tar.gz` 解压到全新的 releases 子目录，执行 `sha256sum --check --quiet SHA256SUMS`。发布包不包含站长、数据库、私钥和系统服务配置。切换 current 软链接后重启 juanjuan.service。若需要回退应用，可将链接切回原目录再重启。涉及表结构变化时，先用 SQLite 的备份接口创建一致性备份并核对兼容性。
 
+SQLite 有待执行的表结构升级时，服务会先用 `VACUUM INTO` 在数据库旁生成一份仅服务账号可读写的快照，文件名形如 `site.sqlite.pre-v2-<随机编号>.bak`。服务校验完整性后才开始迁移。由版本 1 升到版本 2 时，提交前还会逐行核对账号、会话、限流、学习记录和公开修改。正常重启不会重复备份。快照含隐私数据，保留在服务器私有目录，勿上传或放到网站目录。恢复时要先停服，另存当前数据库及其 WAL 和 SHM 文件，检查快照完整性后再以服务账号恢复，避免混用旧的旁路文件。
+
 修改运行器时单独部署 `server/java`，在服务器上执行 `bash /var/www/juanjuan-space/runner/make-image.sh`。它使用 Ubuntu 的软件源及 Docker 构建本地镜像，下一次任务生效。修改 systemd 文件后执行 daemon-reload，修改 Nginx 配置后先校验配置再重载。
 
 ```sh

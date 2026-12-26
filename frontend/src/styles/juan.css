@@ -123,7 +123,6 @@ dialog::backdrop{background:#11251f4f}
 .hero h1{font:700 38px/1.26 var(--face);letter-spacing:.02em}
 .hero p{color:color-mix(in srgb,var(--ink) 67%,var(--txt));font-size:14px;font-weight:450;margin:13px 0 25px}
 .hero p b{font-size:15px}
-.ccHero p span,.hero.ccHero p span:last-child{display:inline;margin:0 12px;opacity:.7}
 .hero .outline{background:transparent;border:1px solid color-mix(in srgb,var(--ink) 30%,transparent);color:var(--heading)}
 .hero .outline:hover{background:color-mix(in srgb,var(--panel) 60%,transparent)}
 .ccHero .primary{background:#863f24}.ccHero .primary:hover{background:#6a301a}
@@ -172,18 +171,13 @@ dialog::backdrop{background:#11251f4f}
 .stats .card{background:var(--panel)}
 /* 长文、题库与笔记 */
 .ccArticle{max-width:878px}
-.ccSticky{top:var(--bar);padding-top:10px;margin-top:-21px}
 .ccSticky .icon,.ccSticky .quiet{color:var(--sub)}
-#ccProgress{height:2px}
-#ccProgress i{background:var(--cc)}
 .ccLabel{font-size:13px;letter-spacing:.6px;color:var(--cc)}
 .ccPaper{padding:50px clamp(28px,5vw,70px);margin-top:20px}
 .ccPaper h1,.reader .dochead h1{font:700 36px/1.38 var(--face);margin:14px 0 15px}
 .ccPaper h1 span{font:italic 34px Georgia;color:var(--cc);margin-right:17px}
 .ccMeta{padding-bottom:24px}
 .ccProse section{scroll-margin-top:153px}
-.ccProse h2{margin:38px 0 20px;font-size:1.29em;font-weight:650}
-.ccProse h2:before{display:none}
 .ccProse section+section{padding-top:4px;margin-top:43px;border-top:1px solid var(--line)}
 .ccProse figure{margin:32px 0}
 .ccProse figcaption{color:var(--muted)}
@@ -246,12 +240,12 @@ dialog::backdrop{background:#11251f4f}
  .ccbar .quiet,.bankbar .quiet{font-size:12px;gap:4px;padding:0 4px}.ccbar .row{gap:4px}
  .ccSticky .quiet{font-size:12px;padding:0 5px;gap:3px}.ccSticky .icon{width:28px}.ccSticky .row{gap:2px}.ccSticky .i{width:16px}
  .ccPaper{padding:24px 17px}.ccPaper h1,.ccPaper h1 span{font-size:25px}.ccPaper h1 span{margin-right:10px}.ccMeta{font-size:12px;gap:4px;padding-bottom:16px}
- .ccMeta button{font-size:12px;padding:0 7px}.ccLabel{font-size:12px}.ccProse{font-size:var(--read);line-height:1.94}.ccProse h2{font-size:1.18em;margin-top:27px}
+ .ccMeta button{font-size:12px;padding:0 7px}.ccLabel{font-size:12px}.ccProse{font-size:var(--read);line-height:1.94}
  .ccProse section+section{margin-top:27px}.ccProse figure{margin:22px 0}.ccProse figcaption{font-size:12px}.ccDemo{padding:13px}.ccDemo>.spread b{font-size:14px}.ccDemo small,.ccDemo .quiet{font-size:12px}.ccSteps button{font-size:13px}
  .ccAnswer{font-size:14px}.ccEnd .row{gap:6px}.ccEnd button{font-size:13px;padding:0 9px}.ccProse td:first-child{min-width:65px}.reader .dochead h1{font-size:23px}
  .hero{padding:24px 20px;border-radius:14px}.hero h1{font-size:25px}.hero .row{gap:8px}.hero button{padding:0 12px;gap:6px}
  .hero p{width:auto;margin:11px 0 21px;font-size:12px}.woodcut.wide{width:51%;right:-13%;height:auto;top:33%;opacity:.68}
- .ccHero p span,.hero.ccHero p span:last-child{margin:0 6px}.hero:not(.ccHero) p span:last-child{display:inline}.hero p .divider{display:none}.hero p b{font-size:13px}
+ .hero:not(.ccHero) p span:last-child{display:inline}.hero p .divider{display:none}.hero p b{font-size:13px}
 }
 @media(max-width:480px){
  .toprow .brand{margin-right:2px}.toprow{gap:4px}.primarynav{gap:3px}
@@ -266,7 +260,6 @@ dialog::backdrop{background:#11251f4f}
  #taskform{gap:6px;padding:0 10px;height:42px}
  .ccHero h1{font-size:22px}.woodcut.wide{width:49%;right:-15%;opacity:.44;top:30%}
  .hero p{max-width:80%}.hero.ccHero p{max-width:100%}.hero:not(.ccHero) p span:last-child{display:block}
- .ccProse h2{margin-bottom:16px}
 }
 @media(max-width:360px){
  .toprow .brand b{display:none}.primarynav{gap:8px}

@@ -9,6 +9,8 @@ import { collection, journal, dismiss, drillView, entryId, entryView, moduleView
 import { cc, docs } from "../stores/content";
 import {topicsIn} from '../stores/topicOrder'
 import { locateOutline, mountOutline, outline, refreshOutline, revealOutline, syncOutline } from "../composables/outline.js";
+import {mountView} from './mount'
+import Portal from '../views/Portal.vue'
 import {backup, home, settings, topbar, resumeBank} from '../features/space.js'
 import {findItem, record} from '../stores/workspace.js'
 import { waitForPart } from "../services/loader";
@@ -33,11 +35,14 @@ function remember(){
 }
 // The same routing table drives initial entry, back navigation and restored activity.
 const routeGroups={
+ essays:'posts',projects:'posts',notes:'personal',
  bank:'bank',doc:'bank',quiz:'bank',stats:'bank',clock:'bank',
  course:'course',chapter:'course',algo:'algo',algoTask:'algo',
  star:'personal',journal:'personal',module:'personal',entry:'personal',drill:'personal'
 }
-function go(name,i=nav.idx,id='',offset=0){
+function go(name,i,id='',offset=0){
+ const writing=name==='essays'||name==='projects'
+ i??=writing?0:nav.idx
  const route=routeGroups[name]
  const resume=()=>go(name,i,id,offset)
  if(route&&waitForFeature(route,resume))return
@@ -55,6 +60,8 @@ function go(name,i=nav.idx,id='',offset=0){
  }
  rememberList()
  if(name==='doc')rememberReaderList(docs[i].cat)
+ document.body.classList.toggle('inSpace',name==='portal'||writing)
+ document.body.classList.toggle('inStudy',name==='home')
  document.body.classList.toggle('inAlgo',name==='algoTask');
  if(modal.open)modal.close();
  if(nav.page==='doc'||nav.page==='chapter')remember();
@@ -62,7 +69,9 @@ function go(name,i=nav.idx,id='',offset=0){
  if(name==='home'){nav.cat=bankCategories[0]}
  if(name==='doc')nav.cat=docs[nav.idx].cat;
  theme();topbar();
+ const posts=()=>mountView(feature.posts.default,{kind:name==='essays'?'essay':'project',postId:+i})
  const views={
+  portal:()=>mountView(Portal),essays:posts,projects:posts,notes:()=>mountView(feature.personal.Notebooks),
   home,star:collection,journal,module:moduleView,entry:entryView,drill:drillView,
   bank:feature.bank?.bank,doc:feature.bank?.doc,clock:feature.bank?.review,
   stats:feature.bank?.stats,quiz:feature.bank?.practice,
@@ -80,7 +89,7 @@ function go(name,i=nav.idx,id='',offset=0){
   const target=$('#q'+id);if(target&&outline)locateOutline(target,restoreOffset(target,offset))
  }
  if(nav.page==='chapter')feature.course.ccJump();
- mountedRoute(name,name==='doc'?nav.idx:name==='algoTask'?feature.algo.algoCurrent:name==='chapter'?nav.ccIndex:undefined,id)
+ mountedRoute(name,writing?(+i||undefined):name==='doc'?nav.idx:name==='algoTask'?feature.algo.algoCurrent:name==='chapter'?nav.ccIndex:undefined,id)
  nav.ready=true;remember()
 }
 export function startNavigation(){
@@ -96,6 +105,10 @@ document.addEventListener('click',e=>{
  const el=e.target.closest('[data-act],[data-pic]');
  if(e.target===modal&&!modal.querySelector('form')){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()}
  if(!el)return;
+ if(el.matches('a[href][data-act]')){
+  if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button!==0)return
+  e.preventDefault()
+ }
  if(el.hasAttribute('data-pic')){
   if(modal.open&&modal.classList.contains('revDock'))return
   modal.className='zoom';modal.innerHTML=`<div class="spread"><small>${esc(el.alt)}　·　点击图片切换原始大小</small>${icon('close','close','关闭')}</div><img data-act="zoom" alt="原图">`;modal.querySelector('img').src=el.src;modal.showModal();return
@@ -122,7 +135,7 @@ document.addEventListener('click',e=>{
  case 'restore':$('#load').click();break;
  case 'close':dismiss();break;
  case 'zoom':el.classList.toggle('full');break;
- case 'home':go('home');break;
+ case 'home':nav.filter=0;go('home');break;
  case 'docBack':{
   const {page,cat,y}=nav.docOrigin
   nav.cat=cat
@@ -130,6 +143,7 @@ document.addEventListener('click',e=>{
   scrollTo(0,y)
   break
  }
+ case 'post':{const [list,n]=v.split('/');go(list,+n);break}
  case 'go':nav.filter=0;go(v);break;
  case 'doc':go('doc',v);break;
  case 'intro':if(waitForFeature('bank',()=>el.click())||waitForPart('bank-'+v,docs[v].name,()=>el.click()))return;go('doc',v);if($('.intro'))$('.intro').open=true;break;
@@ -153,6 +167,7 @@ document.addEventListener('click',e=>{
  }
 });
 document.addEventListener('keydown',e=>{
+ if(e.target.closest?.('.postForm'))return
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(!modal.open)search();return}
  if(modal.open){
  if(e.isComposing)return;

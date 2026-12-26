@@ -9,7 +9,7 @@ export interface AlgorithmProgress {grade?:number;star?:boolean;note?:string;pri
 export interface Workspace {
  algo?:Record<string,AlgorithmProgress>
  cc?:Record<string,CourseProgress>
- title:string; compact:boolean; lake?:boolean; still?:boolean
+ title:string; compact:boolean; lake?:boolean; plush?:boolean; still?:boolean
  mods:StudyModule[]
  log:Array<{id:string;time:number}>
  plans:StudyTask[]
@@ -20,7 +20,7 @@ export type Question = {parts?:Question[]; primary?:boolean; groupTitle?:string;
 export type Topic = {title:string; name:string; i:number; cat:string; intro:string; qs:Question[]}
 export type Algorithm = {id:number;title:string;topic:string;onlyTop?:boolean;difficulty:string;official?:string;images:string[];diagrams:string[];tags:string[];slug:string;statement:string;code:string;explain:string}
 export interface Shell {
-  docs:Topic[];pics:FieldMap; originals:FieldMap;art:{cover:string[];cat:string[];lake:string}
+  docs:Topic[];pics:FieldMap; originals:FieldMap;art:{cover:string[];cat:string[];lake:string;portraits:string[];desk:FieldMap}
   cc:{units:Array<{title:string;sections:Section[]}>; q:Array<{id:number; title:string; keys?:string;answer:string[];topic:number;explanation:string}>}
   alg:{rows:Algorithm[]}
   paths:FieldMap;integrity:FieldMap

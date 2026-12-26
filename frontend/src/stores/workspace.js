@@ -19,6 +19,10 @@ const workspace=shallowRef(hub)
 const findItem=id=>hub.mods.flatMap(m=>m.items).find(x=>x.id===id);
 const parentOf=id=>hub.mods.find(m=>m.items.some(x=>x.id===id));
 const isId=v=>typeof v==='string'&&/^[a-f0-9-]{36}$/.test(v);
+// Before the window scene, only an explicit choice stored lake=false.
+export function keepScene(data){
+ if(data.lake===false&&data.plush===undefined)data.plush=true
+}
 function checkSpace(data,ingest=false){
  const ids=new Set();
  function check(test){if(!test)throw Error('invalid')}
@@ -27,7 +31,9 @@ function checkSpace(data,ingest=false){
  text(data.title,18);verifyEdits(data.edits,ingest);
  if(data.cc)checkCourse(data.cc,check);
  validateAlgo(data,check,ingest);
+ if(data.plush!=null)check(typeof data.plush==='boolean');
  if(data.lake!=null)check(typeof data.lake==='boolean');
+ keepScene(data)
  if(['我的学习空间','知栈','知栈 · 个人学习空间'].includes(data.title)&&!data.brandVersion)data.title='卷卷空间';
  data.brandVersion=2;
  for(const m of data.mods){

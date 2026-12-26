@@ -138,7 +138,7 @@ const done=d=>count(d.qs,3);
 const ratio=(n,l)=>!l?0:n===l?100:Math.floor(n*100/l);
 const favs=()=>questions.filter(starred);
 const revisit=()=>questions.filter(q=>[1,2].includes(gradeOf(q)));
-const pages={algo:'算法',algoTask:'算法练习',course:'Claude Code 源码解析',chapter:'Claude Code 源码解析',home:'学习首页',bank:'八股题库',journal:'学习足迹',module:'学习模块',entry:'学习内容',drill:'卡片练习',star:'我的收藏',clock:'待复习',stats:'学习进度',quiz:'随机抽题'};
+const pages={portal:'个人空间',essays:'随笔',projects:'我的项目',notes:'私人笔记',algo:'算法',algoTask:'算法练习',course:'Claude Code 源码解析',chapter:'Claude Code 源码解析',home:'学习首页',bank:'八股题库',journal:'学习足迹',module:'学习模块',entry:'学习内容',drill:'卡片练习',star:'我的收藏',clock:'待复习',stats:'学习进度',quiz:'随机抽题'};
 const bankCategories=['后端','Agent'];
 function theme(){root.classList.toggle('dark',s.dark);root.style.setProperty('--read',s.size+'px')}
 

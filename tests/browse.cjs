@@ -9,6 +9,11 @@ async function open(browser,url,mobile=false,colorScheme){
  const p=await context.newPage()
  p.setDefaultTimeout(local?12000:40000)
  p.act=(a,v)=>p.locator(select(a,v)).first().click()
+ // A hash-only visit does not reload the public revision index.
+ p.startStudy=async()=>{
+  await p.goto(new URL('/',p.url()).href)
+  await p.act('go','home')
+ }
  p.data=[];p.api=[];p.errors=[];p.workers=[]
  p.on('pageerror',e=>{p.errors.push(e.message);console.error(e.message.slice(0,200))})
  p.on('worker',w=>p.workers.push(w.url()))
@@ -19,6 +24,13 @@ async function open(browser,url,mobile=false,colorScheme){
  })
  p.on('dialog',d=>d.accept())
  await p.goto(url,{waitUntil:'domcontentloaded',timeout:75000})
+ if(!url.startsWith('file:')&&!new URL(url).hash){
+  await p.waitForSelector('.appleDoors')
+  assert.deepEqual(await p.locator('.appleDoors strong').allTextContents(),['学习空间','随笔','我的项目'])
+  assert(!p.api.some(path=>/^(posts|author)\b/.test(path)))
+  await p.act('go','home')
+  assert.equal(new URL(p.url()).hash,'#/study')
+ }
  await p.waitForSelector(select('go','bank'))
  return p
 }

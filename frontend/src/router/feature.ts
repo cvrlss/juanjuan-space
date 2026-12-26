@@ -1,5 +1,6 @@
 import {fetchPart,waitUntil} from '../services/loader'
 const loaders={
+ posts:()=>import('../views/Posts.vue'),
  bank:()=>import('../features/bank.js'),
  personal:()=>import('../features/personal'),
  algo:async()=>{
@@ -25,7 +26,7 @@ function load(key:Key){
  return request
 }
 export function waitForFeature(key:Key,resume:()=>void){
- return !feature[key] && waitUntil(()=>load(key),{algo:'算法',bank:'八股题库',course:'Claude Code',personal:'个人学习记录'}[key],resume)
+ return !feature[key] && waitUntil(()=>load(key),{posts:'个人空间',algo:'算法',bank:'八股题库',course:'Claude Code',personal:'个人学习记录'}[key],resume)
 }
 export function prefetchFeature(key:Key) {
  const connection=(navigator as Navigator & {connection?:{saveData:boolean;effectiveType:string}}).connection
