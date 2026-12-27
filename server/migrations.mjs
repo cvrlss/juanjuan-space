@@ -2,7 +2,7 @@ import {readFileSync,writeFileSync,unlinkSync} from 'node:fs'
 import {randomUUID} from 'node:crypto'
 
 // Append-only. SQLite's user_version tracks the migrations applied on ECS.
-const migrations=[repairSpringEnding,createPosts]
+const migrations=[repairSpringEnding,createPosts,restoreOrderedConsumption]
 
 function createPosts(db){
  const sql=typeof JJ_POSTS_SQL==='string'?JJ_POSTS_SQL:
@@ -73,4 +73,23 @@ function repairSpringEnding(db){
        rev=rev+1,updated=unixepoch()
    WHERE id='q19-6' AND rev=1 AND instr(json_extract(fields,'$.body'),?)>0`)
    .run(duplicate,ending,duplicate+'</p></li></ul></aside>')
+}
+
+// The repeat-delivery card was removed, then its replacement was saved over
+// the neighboring ordering question. Repair only this exact pair of revisions.
+function restoreOrderedConsumption(db){
+ const get=db.prepare('SELECT rev,fields FROM site_edits WHERE id=?')
+ const layout=get.get('b20'),repeat=get.get('q20-4'),ordered=get.get('q20-5')
+ if(layout?.rev!==1||repeat?.rev!==2||ordered?.rev!==2)return
+ const topic=JSON.parse(layout.fields)
+ const replacement=JSON.parse(ordered.fields)
+ if(JSON.stringify(topic.plan)!=='[["drop","20-4"]]'||
+    replacement.title!=='什么是消息重复消费？如何保证消息的幂等性？'||!replacement.body?.trim())return
+
+ // Empty differences select the built-in title and answer. Advance all three
+ // revisions so open tabs invalidate both cached answers and their old layout.
+ const update=db.prepare('UPDATE site_edits SET fields=?,rev=rev+1,updated=unixepoch() WHERE id=? AND rev=?')
+ update.run(ordered.fields,'q20-4',repeat.rev)
+ update.run('{}','q20-5',ordered.rev)
+ update.run(JSON.stringify({...topic,plan:[]}),'b20',layout.rev)
 }

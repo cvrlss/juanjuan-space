@@ -29,7 +29,7 @@ function migrated(openSite,dbpath){
  db.prepare('INSERT INTO site_learning VALUES(1,12,?)').run(JSON.stringify({'grades/11-0':3,'stars/11-0':true,title:'已保存的标题'}))
  db.exec("INSERT INTO site_sessions VALUES('fixture',10); INSERT INTO site_throttle VALUES('example',1,20)")
  insert.run('q19-6',4,JSON.stringify(old))
- const prior=()=>fs.readdirSync(path.dirname(dbpath)).filter(x=>x.startsWith(path.basename(dbpath)+'.pre-v2-')&&x.endsWith('.bak'))
+ const prior=()=>fs.readdirSync(path.dirname(dbpath)).filter(x=>x.startsWith(path.basename(dbpath)+'.pre-v3-')&&x.endsWith('.bak'))
  openSite(dbpath).close()
  assert.equal(prior().length,1)
  const file=path.join(path.dirname(dbpath),prior()[0])
@@ -39,7 +39,7 @@ function migrated(openSite,dbpath){
   assert.equal(snapshot.prepare('PRAGMA integrity_check').get().integrity_check,'ok')
   assert.equal(snapshot.prepare('PRAGMA user_version').get().user_version,1)
   assert.equal(snapshot.prepare("SELECT name FROM sqlite_master WHERE name='site_posts'").get(),undefined)
-  assert.equal(db.prepare('PRAGMA user_version').get().user_version,2)
+  assert.equal(db.prepare('PRAGMA user_version').get().user_version,3)
   for(const table of ['site_owner','site_learning','site_edits','site_sessions','site_throttle']){
    const rows=conn=>conn.prepare('SELECT * FROM '+table).all()
    assert.equal(rows(snapshot).length,1)
@@ -48,6 +48,32 @@ function migrated(openSite,dbpath){
  }finally{snapshot.close()}
  openSite(dbpath).close()
  assert.equal(prior().length,1)
+ // Rehearse v2 with the repeat-delivery answer saved over the ordering card.
+ const layout={plan:[['drop','20-4']],titles:{},bodies:{}}
+ const replacement={title:'什么是消息重复消费？如何保证消息的幂等性？',body:'<aside><p>保留我的新版答案</p></aside>'}
+ const mq=()=>db.prepare("SELECT id,rev,fields FROM site_edits WHERE id IN ('b20','q20-4','q20-5') ORDER BY id")
+  .all().map(row=>[row.id,row.rev,JSON.parse(row.fields)])
+ insert.run('b20',1,JSON.stringify(layout))
+ insert.run('q20-4',2,JSON.stringify({body:'<p>原重复消费答案</p>'}))
+ insert.run('q20-5',2,JSON.stringify(replacement))
+ const original=mq()
+ for(const key of ['b20','q20-4','q20-5']){
+  db.prepare('UPDATE site_edits SET rev=rev+1 WHERE id=?').run(key)
+  db.exec('PRAGMA user_version=2')
+  const newer=mq()
+  openSite(dbpath).close()
+  assert.deepEqual(mq(),newer,'Respect intervening edits to '+key)
+  db.prepare('UPDATE site_edits SET rev=rev-1 WHERE id=?').run(key)
+ }
+ assert.deepEqual(mq(),original)
+ db.exec('PRAGMA user_version=2')
+ openSite(dbpath).close()
+ const repaired=[['b20',2,{...layout,plan:[]}],['q20-4',3,replacement],['q20-5',3,{}]]
+ assert.deepEqual(mq(),repaired)
+ assert.equal(read().rev,4)
+ openSite(dbpath).close()
+ assert.deepEqual(mq(),repaired)
+ console.log('Upgrade passed: restore MQ ordering card, keep replacement verbatim, skip newer edits')
  db.exec('DELETE FROM site_learning; DELETE FROM site_edits; DELETE FROM site_sessions; DELETE FROM site_throttle; PRAGMA user_version=0')
  console.log('Upgrade passed: private v1 snapshot, WAL, same owner, sessions, edits, records and no duplicate on restart')
  // Existing ECS databases predate the publication table.
@@ -56,7 +82,7 @@ function migrated(openSite,dbpath){
  openSite(dbpath).close()
  assert.equal(read().rev,2)
  assert.equal(db.prepare('SELECT count(*) AS n FROM site_posts').get().n,0)
- assert.equal(db.prepare('PRAGMA user_version').get().user_version,2)
+ assert.equal(db.prepare('PRAGMA user_version').get().user_version,3)
  assert.equal(JSON.parse(read().fields).body,'<aside><ul><li><p>'+ending+tail)
  db.prepare("UPDATE site_edits SET fields=?,rev=3 WHERE id='q19-6'").run(JSON.stringify(old))
  db.exec('PRAGMA user_version=0') // Simulate an unmigrated database with a manual edit.
