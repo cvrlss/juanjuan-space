@@ -51,6 +51,14 @@ async function verify(p,selector,width){
  assert.equal(await table.locator('th').first().getAttribute('colwidth'),String(width))
  assert(Math.abs((await table.locator('td').first().boundingBox()).width-width)<2)
  assert.deepEqual(await table.locator('td').allTextContents(),['主键','唯一标识'])
+ assert(await table.evaluate(t=>{
+  const cell=t.rows[1].cells[0],box=cell.getBoundingClientRect()
+  const range=document.createRange()
+  range.selectNodeContents(cell.querySelector('p')||cell)
+  const lines=[...range.getClientRects()].filter(r=>r.width>0)
+  return [...t.querySelectorAll('th,td')].every(c=>getComputedStyle(c).textAlign==='center')&&
+   lines.length===1&&Math.abs(lines[0].left+lines[0].right-box.left-box.right)<3
+ }),'The resized column must keep its label centered on one line')
 }
 async function readWideTable(p){
  // An author resize creates a colgroup with one or more unassigned columns.
@@ -64,13 +72,15 @@ async function readWideTable(p){
  await table.waitFor()
  assert(await table.evaluate(t=>t.classList.contains('byRow')&&
   t.rows[1].cells[1].dataset.heading===t.rows[0].cells[1].textContent&&
+  getComputedStyle(t.rows[1].cells[1],'::before').textAlign==='center'&&
+  getComputedStyle(t.rows[1].cells[1]).textAlign==='center'&&
   [...t.rows[1].cells].every(c=>c.offsetWidth>t.offsetWidth*.75)))
  await toggle.click()
  assert(await table.evaluate(t=>{
   const key=t.rows[1].cells[0]
   const x=key.getBoundingClientRect().left
   t.scrollLeft=t.scrollWidth
-  return t.scrollLeft>0&&Math.abs(key.getBoundingClientRect().left-x)<2&&
+  return getComputedStyle(key).textAlign==='center'&&t.scrollLeft>0&&Math.abs(key.getBoundingClientRect().left-x)<2&&
    t.rows[1].cells[1].offsetWidth>120&&document.documentElement.scrollWidth<=innerWidth+1
  }))
  await toggle.click()
