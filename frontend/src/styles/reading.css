@@ -100,6 +100,11 @@
   :is(.md-reading,.personal,.postText) .readPair :is(td,th){padding-inline:.4em}
   :is(.md-reading,.personal,.postText) .readPair tr>:first-child:not(:last-child){width:40%}
  }
+ /* Leave room for JUC pool names and parameter names in unsized two-column tables. */
+ :is(#q14-1,#q14-2) .readPair td{text-wrap:balance}
+ #q14-1 .readPair tr>:first-child{width:10.6em;padding-inline:.36em}
+ #q14-1 .readPair td:first-child strong{font-size:.9em}
+ #q14-2 .readPair tr>:first-child{width:9.3em}
  /* Keep sideways panning local to the original grid. The row key stays visible. */
  :is(.md-reading,.personal,.postText) :is(.tableWrapper>table,table).readTable{
   display:block;width:100%!important;min-width:0!important;max-width:100%;table-layout:auto;

@@ -15,33 +15,47 @@ JUC是java.util.concurrent的简称，是Java提供的用于并发编程的工�
 
 :::
 
-## <span style="color:#2058a8">2.</span> <span style="color:#1c304b">线程池有哪些类型？了解哪些线程池？</span> <!-- q:14-1 -->
+## <span style="color:#2058a8">2.</span> <span style="color:#1c304b">线程池有哪些类型？</span> <!-- q:14-1 -->
 
 :::info
 
-Java通过Executors工厂类提供了几种预定义的线程池：
-
-1. <span style="color:#2058a8">FixedThreadPool</span>：固定大小线程池，核心线程数 = 最大线程数，使用无界队列LinkedBlockingQueue。
-2. <span style="color:#2058a8">CachedThreadPool</span>：缓存线程池，核心线程数为0，最大线程数很大，使用SynchronousQueue，线程空闲60秒后回收。
-3. <span style="color:#2058a8">SingleThreadExecutor：</span>单线程线程池，使用无界队列，保证任务顺序执行。
-4. <span style="color:#2058a8">ScheduledThreadPool：</span>进程调度线程池，支持定时及周期性任务执行的线程池，使用DelayedWorkQueue。
-5. <span style="color:#2058a8">WorkStealingPool</span>：工作窃取线程池，基于ForkJoinPool。
-
-:::
-
-## <span style="color:#2058a8">3.</span> <span style="color:#1c304b">线程池的底层实现</span> <!-- q:14-2 -->
-
-:::info
-
-线程池的底层实现<span style="color:#2058a8"><strong>基于</strong></span><span style="color:#2058a8"><strong>ThreadPoolExecutor</strong></span><span style="color:#2058a8"><strong>类</strong></span>，其核心参数包括：<span style="color:#2058a8">核心线程数、最大线程数、空闲线程存活时间、工作队列、拒绝策略、线程工厂等。</span>工作原理：
-
-1. 提交任务时，如果当前线程数小于核心线程数，则创建新线程执行任务。
-2. 如果达到核心线程数，任务加入工作队列等待。
-3. 如果队列已满且线程数小于最大线程数，则创建新线程执行任务（非核心线程）。
-4. 如果队列已满且线程数达到最大线程数，则根据拒绝策略处理任务。
-5. 空闲线程超过存活时间后会被回收（如果当前线程数大于核心线程数）。
+| 线程池 | 核心特点 |
+| --- | --- |
+| **FixedThreadPool（固定线程池）** | 线程数量固定，使用无界队列 |
+| **CachedThreadPool（缓存线程池）** | 按需创建和复用线程，空闲 60 秒后回收 |
+| **SingleThreadExecutor（单线程池）** | 单个线程按顺序执行任务 |
+| **ScheduledThreadPool（定时线程池）** | 支持延迟任务和周期性任务 |
+| **WorkStealingPool（工作窃取线程池）** | 空闲线程可以从其他线程的队列中获取任务 |
 
 :::
+
+## <span style="color:#2058a8">3.</span> <span style="color:#1c304b">线程池原理、核心参数与任务执行流程</span> <!-- q:14-2 -->
+
+<aside class="warning" data-pick="3">
+
+线程池通过**复用工作线程**，减少频繁创建和销毁线程的开销，以 `ThreadPoolExecutor` 为例。
+
+**七个核心参数**
+
+| 参数 | 作用 |
+| --- | --- |
+| corePoolSize | 核心线程数 |
+| maximumPoolSize | 最大线程数 |
+| keepAliveTime | 非核心线程空闲存活时间 |
+| unit | 存活时间单位 |
+| workQueue | 存放等待执行的任务 |
+| threadFactory | 创建线程 |
+| handler | 拒绝策略 |
+
+**任务执行流程**
+
+1. 线程数小于核心线程数，创建核心线程。
+2. 达到核心线程数，任务进入工作队列。
+3. 队列已满，未达到最大线程数，创建非核心线程。
+4. 队列已满且达到最大线程数，执行拒绝策略。
+5. 非核心线程空闲超过规定时间后被回收。
+
+</aside>
 
 ## <span style="color:#2058a8">4.</span> <span style="color:#1c304b">线程池的核心参数有哪些？任务的执行流程是怎样的？</span> <!-- q:14-3 -->
 
@@ -64,21 +78,29 @@ Java通过Executors工厂类提供了几种预定义的线程池：
 
 :::
 
-## <span style="color:#2058a8">5.</span> <span style="color:#1c304b">乐观锁一般怎么实现的？CAS是什么以及CAS的实现原理？</span> <!-- q:14-4 -->
+## <span style="color:#2058a8">5.</span> <span style="color:#1c304b">乐观锁怎么实现？CAS 的原理是什么？</span> <!-- q:14-4 -->
 
 :::color2
 
-- 乐观锁通常通过CAS（Compare and Swap，比较并交换）实现。CAS是一种原子操作，包含三个操作数：内存位置V、预期原值A和新值B。执行时，<span style="color:#096956">只有当V的值等于A时，才将V更新为B，否则不更新。整个过程是原子的。</span>
-- CAS的实现依赖于硬件指令，由CPU保证原子性。在Java中，Unsafe类提供了CAS操作，许多并发工具（举个栗子，AtomicInteger）基于它实现。
+乐观锁通常通过 **CAS 或版本号机制**实现。
+
+CAS 即比较并交换，包含三个操作数，分别为内存位置 V、预期值 A 和新值 B。
+
+如果 V 中的当前值等于 A，就将其更新为 B，否则更新失败。
+
+CAS 底层依赖 **CPU 原子指令**保证比较和更新的原子性，例如 `AtomicInteger` 就使用了 CAS。
 
 :::
 
-## <span style="color:#2058a8">6.</span> <span style="color:#1c304b">乐观锁和悲观锁有什么区别？各自的适用场景是什么</span> <!-- q:14-5 -->
+## <span style="color:#2058a8">6.</span> <span style="color:#1c304b">乐观锁和悲观锁有什么区别？</span> <!-- q:14-5 -->
 
 :::info
 
-- <strong>悲观锁</strong>：假设并发冲突（线程安全问题）严重，每次操作数据前都加锁，阻塞其他线程。例如synchronized、ReentrantLock。适用场景：<span style="color:#2058a8">写多读少</span>、<span style="color:#2058a8">并发冲突高的场景</span>，如数据库行锁。
-- 乐观锁：假设并发冲突较少，不加锁，但在更新时检查版本是否被修改（CAS、版本号机制）。适用场景：<span style="color:#2058a8">读多写少</span>、<span style="color:#2058a8">冲突概率低的场景</span>，如计数器、库存扣减。
+| 对比 | 悲观锁 | 乐观锁 |
+| --- | --- | --- |
+| 核心思想 | 先加锁，再操作 | 更新时检查数据是否被修改 |
+| 实现方式 | synchronized、ReentrantLock | CAS、版本号 |
+| 适用场景 | 写多读少，冲突频繁 | 读多写少，冲突较少 |
 
 :::
 
@@ -97,53 +119,57 @@ ThreadLocal使用不当可能导致内存泄漏，主要注意事项：
 
 :::
 
-## <span style="color:#2058a8">8.</span> <span style="color:#1c304b">Java不是有垃圾回收机制吗，为什么ThreadLocal这里没有回收掉？</span> <!-- q:14-7 -->
+## <span style="color:#2058a8">8.</span> <span style="color:#1c304b">ThreadLocal 为什么可能内存泄漏？如何避免？</span> <!-- q:14-7 -->
 
-记个key弱引用，value强引用就行了
+<aside class="extra" data-pick="4">
 
-:::info
+每个线程内部都有一个 `ThreadLocalMap`，其中 **Key 是弱引用，Value 是强引用**。
 
-- 因为ThreadLocal的内存泄漏主要发生在ThreadLocalMap中的Entry对value的强引用。每个Thread内部维护一个ThreadLocalMap，其中Entry的key是ThreadLocal实例（弱引用），value是用户设置的值（强引用）。
-- 当ThreadLocal实例被回收后（线程池中的线程长期存活），其对应的Entry的key变为null，但value仍然被Entry强引用，而Entry又被当前线程强引用，导致value无法被回收，除非线程结束或手动remove。
-- 垃圾回收器无法回收这些value，因为它们仍有强引用链可达（线程 -&gt; ThreadLocalMap -&gt; Entry -&gt; value）。
+当 ThreadLocal 被回收后，Key 变为 null，但 Value 仍然被强引用。尤其在线程池中，线程长期存活，Value 可能一直占用内存，造成内存泄漏。
 
-:::
+**解决方法**
 
-## <span style="color:#2058a8">9.</span> <span style="color:#1c304b">volatile关键字有什么用？</span> <!-- q:14-8 -->
+- 使用完后在 `finally` 中调用 `remove()`。
+- 避免存储大对象。
+- Web 项目可以在请求结束时统一清理。
 
-:::info
+</aside>
 
-volatile是Java提供的轻量级同步机制，具有两个主要特性：
-
-- <strong>保证可见性</strong>：当一个线程修改了volatile变量的值，新值会立即被写回主内存，其他线程读取该变量时能看到最新值（通过缓存一致性协议）。
-- 禁止指令重排序：volatile变量的读写操作前后会插入内存屏障，防止编译器或处理器对指令进行重排序，从而保证有序性。<br>但volatile不保证原子性，例如i++操作仍需同步。
-
-:::
-
-## <span style="color:#2058a8">10.</span> <span style="color:#1c304b">什么是 AQS？它的核心原理是什么？</span> <!-- q:14-9 -->
+## <span style="color:#2058a8">9.</span> <span style="color:#1c304b">volatile 关键字有什么用？</span> <!-- q:14-8 -->
 
 :::info
 
-**AQS（AbstractQueuedSynchronizer）是构建锁和同步器的基础框架。用 state 表示同步状态，用队列管理没拿到资源的线程。**
+`volatile` 是 Java 提供的轻量级同步机制，主要有两个作用。
 
-- **状态**用 `volatile int state` 表示。子类通过 `getState`、`setState` 和 `compareAndSetState` 读写或原子更新它。
-- **等待队列**是基于 CLH 思想的 FIFO 双向队列。获取失败的线程入队，必要时阻塞。资源释放后，后继线程被唤醒，再次尝试获取。
-- **独占与共享**由子类定义获取、释放规则。ReentrantLock 通过 `tryAcquire`、`tryRelease` 实现独占，Semaphore 通过共享模式分配许可。
-- **条件队列**用于等待特定条件。每个 Condition 有自己的等待队列，收到通知后，线程转到同步队列重新竞争锁。
+- **保证可见性**，一个线程修改变量后，其他线程随后读取时能够看到修改。
+- **保证有序性**，通过内存屏障限制相关指令重排序。
+
+但 volatile **不能保证复合操作的原子性**，例如 `i++`。
 
 :::
 
-## <span style="color:#2058a8">11.</span> <span style="color:#1c304b">ReentrantLock 的实现原理是什么？它如何实现可重入？</span> <!-- q:14-10 -->
+## <span style="color:#2058a8">10.</span> <span style="color:#1c304b">什么是 AQS？核心原理是什么？</span> <!-- q:14-9 -->
+
+:::info
+
+AQS 是构建锁和同步器的基础框架，核心是 **state 状态变量和等待队列**。
+
+- **状态变量**，使用 `volatile int state` 表示同步状态，通过 CAS 实现原子更新。
+- **同步队列**，获取资源失败的线程进入双向队列等待，资源释放后唤醒后继线程重新竞争。
+- **独占与共享**，支持独占和共享两种模式，例如 ReentrantLock 和 Semaphore。
+- **条件队列**，线程等待特定条件，收到通知后进入同步队列重新竞争锁。
+
+:::
+
+## <span style="color:#2058a8">11.</span> <span style="color:#1c304b">ReentrantLock 的实现原理是什么？如何实现可重入？</span> <!-- q:14-10 -->
 
 :::color2
 
-**ReentrantLock 基于 AQS 实现，用持有线程判断谁拿着锁，用 state 记录这把锁被持有了几次。**
+ReentrantLock 基于 **AQS** 实现，记录锁的持有线程，通过 `state` 记录加锁次数。
 
-内部的 `Sync` 继承 AQS，有 `FairSync` 和 `NonfairSync` 两种实现。
-
-1. **加锁**时，`lock()` 委托给 Sync。锁空闲且符合获取条件时，通过 CAS 把 state 从 0 改成 1，并记录当前线程。其他线程竞争失败后进入 AQS 的等待流程。
-2. **重入**时，发现持有者就是当前线程，直接把 state 加一。
-3. **解锁**时，每次 `unlock()` 把 state 减一。减到 0 才清除持有者、释放锁，通知等待线程重新竞争。
+- **加锁**，通过 CAS 将 state 从 0 改为 1，并记录当前线程。
+- **重入**，如果持有者是当前线程，直接将 state 加一。
+- **解锁**，每次调用 `unlock()` 将 state 减一，减到 0 才真正释放锁。
 
 :::
 
@@ -151,56 +177,46 @@ volatile是Java提供的轻量级同步机制，具有两个主要特性：
 
 :::color2
 
-**关键看锁空闲时，新来的线程能不能插队。** 以 ReentrantLock 的 `lock()` 为例，公平锁和非公平锁在 `tryAcquire` 时对排队线程的处理不同。
+核心区别在于**新来的线程能否插队**。
 
-| 对比 | 公平锁 | 非公平锁（默认） |
+| 对比 | 公平锁 | 非公平锁 |
 | --- | --- | --- |
-| 获取顺序 | 优先让排在前面的线程获取 | 新线程也有机会先拿到锁 |
-| 底层实现 | 先检查队列里有没有等待更久的前驱，没有才尝试 CAS | 可以直接尝试 CAS，不必先检查前驱 |
-| 性能取舍 | 等待时间更均衡，吞吐量可能较低 | 可能省去线程切换的开销，吞吐量通常更高，但有线程饥饿的风险 |
+| 获取顺序 | 优先让排队线程获取 | 允许插队 |
+| 底层实现 | 先检查等待队列，再尝试 CAS | 可以直接尝试 CAS |
+| 性能 | 等待较均衡，吞吐量较低 | 吞吐量通常更高，可能出现线程饥饿 |
 
-注意，**不带超时参数的 `tryLock()`** 即使用在公平锁上，也允许插队。
+ReentrantLock 默认使用非公平锁。即使是公平锁，无参 `tryLock()` 也允许插队。
 
 :::
 
-## <span style="color:#2058a8">13.</span> <span style="color:#1c304b">两种锁怎么获取、等待和释放？</span> <!-- q:14-12 -->
+## <span style="color:#2058a8">13.</span> <span style="color:#1c304b">两者都是可重入的互斥锁。</span> <!-- q:14-12 -->
 
 :::info
 
-**两者都是可重入的互斥锁。** synchronized 是内置锁，ReentrantLock 是显式锁。
-
-| 对比 | 内置锁 | 显式锁 |
+| 对比 | synchronized | ReentrantLock |
 | --- | --- | --- |
-| 实现 | Java 关键字，JVM 通过对象监视器实现 | JDK API，基于 AQS、CAS 和 LockSupport |
-| 释放 | 离开同步区域时自动释放，抛异常也会释放 | 加锁成功后，在 `finally` 中调用 `unlock()` |
-| 公平性 | 不保证公平 | 默认非公平，可选择公平 |
-| 获取 | 不支持设置超时或中断获取过程 | 支持立即尝试、超时等待和可中断获取 |
-| 等待 | 用 `wait()`、`notify()`，一个监视器对应一个等待集 | 一把锁可以创建多个 Condition，分别通知不同的等待者 |
-
-ReentrantLock 用 `tryLock()` 立即尝试获取，带时间参数可以限时等待，用 `lockInterruptibly()` 可以在等待锁时响应中断。
+| 底层实现 | JVM 实现，基于 Monitor | JDK 实现，基于 AQS |
+| 释放方式 | 自动释放 | 手动调用 unlock() |
+| 公平性 | 不保证公平 | 可设置公平或非公平 |
+| 获取方式 | 不支持超时和中断获取 | 支持超时、尝试获取和中断 |
+| 等待与通知 | wait、notify | 支持多个 Condition |
 
 :::
 
-## <span style="color:#2058a8">14.</span> <span style="color:#1c304b">项目里怎么选？</span> <!-- q:14-13 -->
+## <span style="color:#2058a8">14.</span> <span style="color:#1c304b">项目中如何选择？</span> <!-- q:14-13 -->
 
 :::info
 
-**只需要互斥时，优先用 synchronized**，写法简单，退出同步区域就会释放锁。
-
-需要超时放弃、等待时响应中断、公平排队或多个等待条件时，用 **ReentrantLock**。比如有界队列可以把等“队列非空”的消费者和等“队列未满”的生产者分开通知。
+简单的互斥场景优先使用 synchronized，需要超时、中断、公平锁或多个等待条件时使用 ReentrantLock。
 
 :::
 
-## <span style="color:#2058a8">15.</span> <span style="color:#1c304b">ConcurrentHashMap 怎么保证并发读写安全？</span> <!-- q:14-14 -->
+## <span style="color:#2058a8">15.</span> <span style="color:#1c304b">ConcurrentHashMap 如何保证线程安全？</span> <!-- q:14-14 -->
 
 :::info
 
-**ConcurrentHashMap 是线程安全的哈希表。**
-
-- JDK 7 用 Segment 分段加锁，不同段可以并发写。
-- JDK 8 读操作通常不加锁。写入空桶用 CAS，写入已有节点的桶时用 synchronized 保护更新，不同桶之间可以并发写。
-
-它的迭代器是弱一致的，遍历时可能看到部分并发更新。
+- **JDK 7** 使用 Segment 分段锁，不同段可以并发写入。
+- **JDK 8** 采用 CAS + synchronized，读取通常不加锁，写入空桶使用 CAS，更新已有节点的桶时通常使用 synchronized 加锁，不同桶可以并发写入。
 
 :::
 
@@ -208,35 +224,39 @@ ReentrantLock 用 `tryLock()` 立即尝试获取，带时间参数可以限时�
 
 :::info
 
-1. <span style="color:#2058a8">继承Thread类：</span>重写run()方法，创建子类对象并调用start()。
-2. <span style="color:#2058a8">实现Runnable接口：</span>实现run()方法，创建Thread对象时传入Runnable实例。
-3. <span style="color:#2058a8">实现Callable接口：</span>实现call()方法，通过FutureTask包装后提交给Thread或线程池。
-4. <span style="color:#2058a8">使用线程池：</span>通过ExecutorService.submit()提交任务，由线程池创建线程。
-5. <span style="color:#2058a8">使用匿名内部类或Lambda，</span>本质是Runnable或Callable。
+- **继承 Thread 类**，重写 `run()` 方法，调用 `start()` 启动线程。
+- **实现 Runnable 接口**，将任务传给 Thread，无返回值。
+- **实现 Callable 接口**，通过 FutureTask 包装后执行，可以获取返回值。
+- **使用线程池**，通过 `submit()` 或 `execute()` 提交任务，由线程池创建或复用线程。
+
+匿名内部类和 Lambda 本质上是编写任务的不同方式。
 
 :::
 
-## <span style="color:#2058a8">17.</span> <span style="color:#1c304b">CopyOnWriteArrayList 如何保证线程安全？适合什么场景？</span> <!-- q:14-16 -->
+## <span style="color:#2058a8">17.</span> <span style="color:#1c304b">CopyOnWriteArrayList 如何保证线程安全？</span> <!-- q:14-16 -->
 
 :::color2
 
-**写时复制，读多写少。**
+采用**写时复制**机制。
 
-- **写**时加锁，把数组复制一份，在副本上修改，完成后再把数组引用指向新数组。以 JDK 8 为例，写操作通过 ReentrantLock 串行执行。
-- **读**时直接访问当前数组，无需加锁。已经拿到旧数组的读者仍能读到原来的快照。
+- **写操作**，加锁并复制原数组，在副本上修改，完成后替换原数组引用。
+- **读操作**，直接读取数组，无需加锁，已有读者仍可读取旧数组。
 
-适合监听器列表、更新很少的缓存。频繁写入时，复制数组的时间和内存开销较大。
+适合**读多写少**的场景，例如监听器列表。频繁写入会增加内存和复制开销。
 
 :::
 
-## <span style="color:#2058a8">18.</span> <span style="color:#1c304b">为什么不建议使用Executors创建线程池？生产中如何正确创建？</span> <!-- q:14-17 -->
+## <span style="color:#2058a8">18.</span> <span style="color:#1c304b">为什么不建议使用 Executors 创建线程池？生产中如何创建？</span> <!-- q:14-17 -->
 
 :::info
 
-Executors提供的工厂方法存在以下问题：
+主要是默认参数可能导致资源耗尽，甚至出现 OOM。
 
-- FixedThreadPool和SingleThreadPool：允许的任务队列长度为Integer.MAX_VALUE，可能导致堆积大量请求，最终内存溢出。
-- CachedThreadPool和ScheduledThreadPool：允许的线程数最大为Integer.MAX_VALUE，可能创建大量线程，导致资源耗尽或OOM。<br>生产中应<span style="color:#2058a8">通过</span><span style="color:#2058a8">ThreadPoolExecutor</span><span style="color:#2058a8">直接创建，明确指定核心线程数、最大线程数、队列容量和拒绝策略</span>。
+- **FixedThreadPool、SingleThreadExecutor** 使用近乎无界的队列，容易堆积大量任务。
+- **CachedThreadPool** 最大线程数为 `Integer.MAX_VALUE`，可能创建大量线程。
+- **ScheduledThreadPool** 使用无界延迟队列，可能堆积大量定时任务。[JDK 官方文档](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ScheduledThreadPoolExecutor.html)
+
+生产中处理普通异步任务时，通常直接使用 **ThreadPoolExecutor**，明确指定核心线程数、最大线程数、队列容量和拒绝策略。
 
 :::
 
@@ -244,25 +264,27 @@ Executors提供的工厂方法存在以下问题：
 
 :::info
 
-**synchronized 通过对象的监视器（Monitor）实现互斥。同一时刻，只有一个线程能持有同一把锁。**
+synchronized 通过对象的<strong>监视器（Monitor）</strong>实现互斥，同一时刻只有一个线程能持有同一把锁。
 
 **锁的是什么？**
 
-- **实例方法**锁当前实例 `this`。
-- **静态方法**锁当前类的 `Class` 对象。
-- **同步代码块**锁括号指定的对象，粒度更灵活。
+- 实例方法锁当前实例 `this`。
+- 静态方法锁当前类的 `Class` 对象。
+- 同步代码块锁指定的对象。
 
-**为什么可重入？**
+**如何实现可重入？**
 
-监视器记录持有线程和进入次数。同一线程嵌套进入同一把锁，计数加一。每退出一层，计数减一，减到 0 才真正释放。这样递归调用同步方法时就不会被自己阻塞。
+监视器记录持有线程和进入次数。同一线程再次获取锁，计数加一，每次释放计数减一，减到 0 才真正释放锁。
 
-**为什么要锁升级？**
+**锁升级机制**
 
-为了降低锁竞争较少时的开销。以启用偏向锁的 JDK 8 HotSpot 为例，常见过程是 **无锁 → 偏向锁 → 轻量级锁 → 重量级锁**。
+以启用偏向锁的 JDK 8 为例，常见升级过程为：
 
-1. **偏向锁**适合同一线程反复进入。对象头记录线程标识，后续优先检查是否仍是这个线程。
-2. **轻量级锁**适合竞争较少的情况，先用 CAS 等方式尝试获取锁，尽量避免阻塞。
-3. **重量级锁**下，竞争激烈时没抢到锁的线程可能阻塞，等待唤醒。
+**无锁 → 偏向锁 → 轻量级锁 → 重量级锁**
+
+- **偏向锁**，同一个线程反复获取锁。
+- **轻量级锁**，竞争较少时通过 CAS 尝试获取锁。
+- **重量级锁**，竞争激烈时，获取失败的线程可能阻塞等待。
 
 :::
 

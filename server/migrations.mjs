@@ -1,8 +1,8 @@
 import {readFileSync,writeFileSync,unlinkSync} from 'node:fs'
-import {randomUUID} from 'node:crypto'
+import {createHash,randomUUID} from 'node:crypto'
 
 // Append-only. SQLite's user_version tracks the migrations applied on ECS.
-const migrations=[repairSpringEnding,createPosts,restoreOrderedConsumption]
+const migrations=[repairSpringEnding,createPosts,restoreOrderedConsumption,publishJucRevision]
 
 function createPosts(db){
  const sql=typeof JJ_POSTS_SQL==='string'?JJ_POSTS_SQL:
@@ -92,4 +92,23 @@ function restoreOrderedConsumption(db){
  update.run(ordered.fields,'q20-4',repeat.rev)
  update.run('{}','q20-5',ordered.rev)
  update.run(JSON.stringify({...topic,plan:[]}),'b20',layout.rev)
+}
+
+// These four published bodies shadow the revised JUC Markdown. Match the
+// exact reviewed text and revision, keeping titles and any later edits.
+function publishJucRevision(db){
+ const prior=[
+  ['q14-1', 1,'43116d9024d5aa26f6b03b80434b885dc50d3b4d7c09f6a0775a26ec0be82877'],
+  ['q14-2', 2,'9e6d8dab0796c4cfd991a22dc1c75ca0022e828c8cafe56172e4ceb16802e459'],
+  ['q14-17',1,'d0ea2e20524bfd00cd62a3ef2c6d5cac25274c9a250ccac5f29e5576401aa330'],
+  ['q14-7', 1,'2c60e3017933080f42647103b1f8fe2564983fb96c001180c84b0aee9cd86c4e']
+ ]
+ const read=db.prepare("SELECT json_extract(fields,'$.body') AS body FROM site_edits WHERE id=? AND rev=?")
+ const publish=db.prepare(`UPDATE site_edits SET fields=json_remove(fields,'$.body'),
+   rev=rev+1,updated=unixepoch() WHERE id=? AND rev=?`)
+ for(const [id,rev,digest] of prior){
+  const body=read.get(id,rev)?.body
+  if(typeof body==='string'&&createHash('sha256').update(body).digest('hex')===digest)
+   publish.run(id,rev)
+ }
 }
