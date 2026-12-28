@@ -119,8 +119,8 @@ module.exports=async function readers({open,newPage,url}){
  await p.waitForSelector('#q16-9 .byRow')
  assert.deepEqual(await cells(),before)
  await p.setViewportSize({width:390,height:844})
- await p.goto(url+'#/bank/26')
- const prompt=p.locator('.qhead.longPrompt').first()
+ await p.goto(url+'#/bank/18/18-11')
+ const prompt=p.locator('#q18-11 .qhead.longPrompt')
  await prompt.waitFor()
  assert(await prompt.evaluate(head=>{
   const buttons=head.querySelector('.qActions').getBoundingClientRect()

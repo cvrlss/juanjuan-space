@@ -1,6 +1,11 @@
 import {shallowReactive} from 'vue'
 import type {FieldMap, Shell} from '../types/content'
+import retired from '../../../content/interview/retired.json'
 export type * from '../types/content'
+
+// Historical IDs are valid in backups but are no longer editable questions.
+export const mergedIds:Record<string,string[]>=retired.merged
+export const retiredIds=new Set([...retired.removed,...Object.values(mergedIds).flat()])
 
 const sheet:Shell=JSON.parse(document.getElementById('catalog')!.textContent!)
 export const {docs,pics,cc,alg,art,originals,paths:pathsJSON,integrity}=sheet

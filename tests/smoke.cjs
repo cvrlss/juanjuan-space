@@ -26,9 +26,9 @@ async function login(browser,mobile=false){
 }
 async function checkData(browser){
  const p=await open(browser,BASE,true)
- const data={grades:{'0-0':3},stars:{'0-0':true},seen:{'0-0':true},last:'0-0'}
- const hub={title:'我的学习空间',mods:[],plans:[],log:[],cc:{0:{marks:{0:{note:'private-note'}}}},
-            algo:{103:{grade:3,star:true}},edits:{'q0-0':{body:'<p>旧版八股内容</p>'}}}
+ const data={grades:{'0-0':3,'26-3':3,'26-14':1},stars:{'0-0':true,'26-4':true},seen:{'0-0':true},last:'26-14'}
+ const hub={title:'我的学习空间',mods:[],plans:[],log:[{id:'q15-1',time:1}],cc:{0:{marks:{0:{note:'private-note'}}}},
+            algo:{103:{grade:3,star:true}},edits:{'q0-0':{body:'<p>旧版八股内容</p>'},'q26-4':{body:'<p>旧版超时案例</p>'}}}
  for(const app of ['zhizhan.study.v2','zhizhan.v1.28']){
   await p.act('settings')
   await p.setInputFiles('#load',{name:'backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({app,data,...(app==='zhizhan.study.v2'?{hub}:{})}))})
@@ -37,6 +37,8 @@ async function checkData(browser){
   const [progress,space]=await p.evaluate(()=>['zhizhan.study.v2','zhizhan.space.v1'].map(k=>JSON.parse(localStorage.getItem(k))))
   assert.equal(progress.grades['0-0'],3)
   assert.equal(progress.stars['0-0'],true)
+  assert.equal(progress.last,'26-3')
+  assert.match(space.edits['q26-4'].body,/旧版超时案例/)
   assert.equal(space.algo[103].grade,3)
   assert.equal(space.cc[0].marks[0].note,'private-note')
  }
@@ -65,6 +67,19 @@ async function checkData(browser){
  await p.click('#partLoad button.primary')
  await p.getByText('旧版八股内容').first().waitFor()
  assert.deepEqual(p.data,['bank-1','bank-0','bank-0'])
+ await p.act('go','bank')
+ await p.act('cat','后端')
+ await p.act('doc',26)
+ await p.waitForSelector('#q26-3 .answer')
+ assert.equal(await p.locator('.reader .q').count(),6)
+ assert.equal(await p.locator('#q26-3 .fav').count(),1)
+ assert.equal(await p.locator('#q26-3 .grade.on[data-n="1"]').count(),1)
+ assert.doesNotMatch(await p.locator('.reader').textContent(),/旧版超时案例/)
+ await p.act('fav','26-3')
+ await p.click('#q26-3 .grade[data-n="3"]')
+ const updated=await p.evaluate(()=>JSON.parse(localStorage.getItem('zhizhan.study.v2')))
+ assert.deepEqual(updated.stars,{'0-0':true})
+ assert.deepEqual(updated.grades,{'0-0':3,'26-3':3})
  assert.deepEqual(p.errors,[])
  assert(!p.api.includes('edit'))
  console.log('Passed: legacy imports, local-only records, cancellation, deduplication, retry')
@@ -181,10 +196,11 @@ async function checkMySQL(owner,guest){
  await owner.act('go','bank')
  await owner.act('doc',15)
  await owner.waitForSelector('#q16-22 .answer')
- assert.equal(await owner.locator('.reader .q').count(),10)
- assert.match(await owner.locator('#q16-22 h2').textContent(),/^6\..*第二名/)
- assert.equal(await owner.locator('#q16-22 img').count(),1)
- assert.match(await owner.locator('#q16-22 pre').textContent(),/ROW_NUMBER/)
+ assert.equal(await owner.locator('.reader .q').count(),6)
+ assert.match(await owner.locator('#q16-22 h2').textContent(),/^5\..*第二名/)
+ assert.equal(await owner.locator('#q16-22 img').count(),0)
+ assert.match(await owner.locator('#q16-22 pre').textContent(),/DENSE_RANK\(\)/)
+ assert.match(await owner.locator('#q15-6 pre').textContent(),/FOR UPDATE/)
  await edit(owner,'q16-22','手撕 SQL 独立更新')
  await owner.act('home')
  await read(owner)

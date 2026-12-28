@@ -34,11 +34,23 @@ class Compatibility(unittest.TestCase):
 
     def test_old_keys_and_field_limits(self):
         new=read(root/'build/catalog.json')
+        retired=read(root/'content/interview/retired.json')
+        merged=retired['merged']
+        retired_keys=['q'+key for key in retired['removed']+sum(merged.values(),[])]
+        self.assertEqual(len(set(retired_keys)),len(retired_keys))
+        self.assertTrue(set(retired_keys).isdisjoint(new))
+        for target in merged:
+            self.assertIn('q'+target,new)
+        history=set()
         for row in read(root/'tests/legacy.json'):
             for key in row['ids']:
+                history.add(key)
+                if key in retired_keys:
+                    continue
                 with self.subTest(key=key):
                     for field,limit in row['fields'].items():
                         self.assertGreaterEqual(new[key][field],limit)
+        self.assertEqual(history-set(new),set(retired_keys))
 
     def test_insert_and_reorder(self):
         with TemporaryDirectory() as tmp:
@@ -59,9 +71,9 @@ class Compatibility(unittest.TestCase):
         sheet=read(root/'build/shell.json')
         groups=read(root/'build/groups.json')
         docs=sheet['docs']
-        indices=[i for i in range(len(docs)) if i not in (15,16,18)]
-        self.assertEqual(len(indices),25)
-        self.assertEqual(sum(len(docs[i]['qs']) for i in indices),240)
+        indices=[i for i in range(len(docs)) if i not in (16,18)]
+        self.assertEqual(len(indices),26)
+        self.assertEqual(sum(len(docs[i]['qs']) for i in indices),220)
         self.assertEqual(groups['q12-7'],'bank-11')
         sources=[]
         for i in indices:
@@ -78,14 +90,23 @@ class Compatibility(unittest.TestCase):
                     key='q'+part['id']
                     self.assertEqual(groups[key],f'bank-{i}')
                     sources.append(key)
-        self.assertEqual(len(sources),272)
+        self.assertEqual(len(sources),244)
         self.assertCountEqual(sources,[key for key in groups if key.startswith('q')
-                                      and int(key[1:].split('-')[0]) in indices])
+                                      and int(groups[key].split('-')[1]) in indices])
 
     def test_interview_review_order(self):
         docs=read(root/'build/shell.json')['docs']
-        self.assertEqual([q['id'] for q in docs[15]['qs']],
-                         ['15-2','15-8','15-3','15-4','15-0','16-22','15-1','15-6','15-5','15-7'])
+        expected={
+            15:'15-2 15-8 15-3 15-4 16-22 15-6', 24:'24-0 24-5 24-2 24-6 24-12 24-8 24-10 24-11 24-14',
+            22:'22-2 22-3 22-5 22-6 22-11 22-7 22-9 22-10 22-1', 23:'23-0 23-3 23-5 23-2 23-8 23-11',
+            17:'17-1 17-0', 21:'21-0 21-9 21-4 21-5 21-7', 26:'26-1 26-3 26-16 26-7 26-8 26-5',
+            25:'25-0 25-1 25-4 25-3 25-2', 27:'27-1 27-2 27-3 27-4 27-5 27-6 27-7 27-0 27-9 27-11 27-8 27-10',
+        }
+        for i,order in expected.items():
+            self.assertEqual([q['id'] for q in docs[i]['qs']],order.split())
+            for j,q in enumerate(docs[i]['qs'],1):
+                self.assertNotIn('parts',q)
+                self.assertTrue(q['t'].startswith(f'{j}. '))
         for i,pos,ids in [(8,3,['8-7','8-8']), (12,7,['12-9','12-3']),
                           (14,14,['14-12','14-13']), (14,15,['14-14','14-16']),
                           (16,12,['16-11','16-9'])]:
@@ -113,6 +134,7 @@ class Compatibility(unittest.TestCase):
         def load(name):
             return read(base/sheet['paths'][name])
         search=load('search')
+        self.assertEqual(set(search),{key for key in catalog if not key.startswith('u')})
         for name in set(groups.values()):
             rows=load(name)
             for key,row in rows.items():

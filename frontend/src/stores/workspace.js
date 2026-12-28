@@ -2,7 +2,7 @@ import {profile} from './profile.js'
 import {shallowRef} from 'vue'
 import {sourceById,customId} from './study.js'
 import {$, colors, toast, isURL} from '../utils/dom.js'
-import {docs} from './content'
+import {docs,retiredIds} from './content'
 import {validateAlgo,algoLog} from './algorithm.js'
 import {checkCourse,courseLog} from './course.js'
 import {cleanRich} from '../services/richText.js'
@@ -45,7 +45,7 @@ function checkSpace(data,ingest=false){
   }
  }
  for(const p of data.plans){unique(p.id);text(p.title,100);check(typeof p.done==='boolean'&&/^\d{4}-\d\d-\d\d$/.test(p.day))}
- for(const l of data.log)check(typeof l.id==='string'&&(courseLog(l.id)||algoLog(l.id)||isId(l.id)||/^d\d+$/.test(l.id)&&docs[+l.id.slice(1)]||/^q\d+-\d+$/.test(l.id)&&(sourceById[l.id.slice(1)]||customId(l.id.slice(1))))&&Number.isFinite(l.time));
+ for(const l of data.log)check(typeof l.id==='string'&&(courseLog(l.id)||algoLog(l.id)||isId(l.id)||/^d\d+$/.test(l.id)&&docs[+l.id.slice(1)]||/^q\d+-\d+$/.test(l.id)&&(sourceById[l.id.slice(1)]||retiredIds.has(l.id.slice(1))||customId(l.id.slice(1))))&&Number.isFinite(l.time));
  check([data.mods,data.plans,data.log].every(Array.isArray));return data
 }
 let storeReady=true,rawHub='';

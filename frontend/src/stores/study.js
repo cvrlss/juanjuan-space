@@ -3,11 +3,14 @@ import {guestProgress} from './guestProgress'
 import {validPlace} from '../../../backend/services/learningSchema.js'
 import {arrange} from '../../../backend/services/structure.js'
 import {reactive,shallowReactive} from 'vue'
-import {docs} from './content'
+import {docs,mergedIds,retiredIds} from './content'
 import {root,txt,toast} from '../utils/dom.js'
 // Reading and progress use cards. Publishing and legacy backups use the
 // permanent source IDs, including follow-up questions in the same card.
 const byId=Object.create(null),sourceById=Object.create(null)
+function indexMerged(card){
+ for(const id of mergedIds[card.id]||[])byId[id]=card
+}
 // The card keeps its bookmark ID. The remaining source owns both editable fields.
 function promote({id,i,j,section,parts},title){
  const prefix=(j+1)+'. '
@@ -24,6 +27,7 @@ const questions=shallowReactive(docs.flatMap((d,i)=>{
    byId[part.id]=q
    sourceById[part.id]=part
   }
+  indexMerged(q)
   return q
  })
 }))
@@ -71,6 +75,7 @@ export function installPlan(i,rev,plan){
   if(promoted)card=promote(card,root.groupTitle||root.t)
   byId[id]=card
   for(const p of followups)byId[p.id]=card
+  indexMerged(card)
   return card
  })
  questions.splice(0,questions.length,...docs.flatMap(d=>d.qs))
@@ -88,7 +93,7 @@ let ok=true;
 function valid(x){
  if(!x||typeof x!=='object'||!x.grades||!x.stars||!x.seen)throw Error();
  const a=structuredClone(initial);
- const ids=new Set([...Object.keys(sourceById),...['grades','stars','seen'].flatMap(k=>Object.keys(x[k]).filter(customId))])
+ const ids=new Set([...Object.keys(sourceById),...retiredIds,...['grades','stars','seen'].flatMap(k=>Object.keys(x[k]).filter(customId))])
  for(const id of ids){if([1,2,3].includes(x.grades[id]))a.grades[id]=x.grades[id];for(const key of ['stars','seen'])if(x[key][id]===true)a[key][id]=true}
  if(typeof x.last==='string'&&Object.hasOwn(byId,x.last))a.last=byId[x.last].id;
  else if(typeof x.last==='string'&&customId(x.last)&&!plans.has(Number(x.last.split('-')[0])))a.last=x.last
@@ -121,16 +126,17 @@ function save(replace=false){try{
 }catch{ok=false;toast('无法保存到浏览器，请在设置中导出进度')}}
 // Read every old mark without rewriting the stored records. An explicit
 // action on a merged card supersedes the individual marks on its parts.
-const starred=q=>!!s.stars[q.id]||!!q.parts?.some(p=>s.stars[p.id])
-const seen=q=>!!s.seen[q.id]||!!q.parts?.some(p=>s.seen[p.id])
+const otherIds=q=>[...(mergedIds[q.id]||[]),...(q.parts?.map(p=>p.id)||[])]
+const starred=q=>!!s.stars[q.id]||otherIds(q).some(id=>s.stars[id])
+const seen=q=>!!s.seen[q.id]||otherIds(q).some(id=>s.seen[id])
 function gradeOf(q){
- if(!q.parts)return s.grades[q.id]||0
- const marked=[s.grades[q.id],...q.parts.map(p=>s.grades[p.id])].filter(Boolean)
+ if(!q.parts&&!mergedIds[q.id])return s.grades[q.id]||0
+ const marked=[s.grades[q.id],...otherIds(q).map(id=>s.grades[id])].filter(Boolean)
  return marked.length?Math.min(...marked):0
 }
 function setMark(q,field,value){
  delete s[field][q.id]
- for(const part of q.parts||[q])delete s[field][part.id]
+ for(const id of otherIds(q))delete s[field][id]
  if(value)s[field][q.id]=value
 }
 const count=(qs,n)=>qs.filter(q=>gradeOf(q)===n).length;

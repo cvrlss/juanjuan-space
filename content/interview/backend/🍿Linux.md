@@ -1,77 +1,59 @@
-# 🍿Linux（这个章节面试考的很少，我尽量给大家精简题目，减轻大家背八股的负担）
+# 🍿Linux
 
-以下5题足够了，事实上我面试这么多次，只被问过第一第二题。。这个章节确实没啥好考的，除了问你点命令还能问你啥？
+## <span style="color:#2058a8">1.</span> <span style="color:#1c304b">Linux 常用命令有哪些？</span> <!-- q:25-0 -->
 
-## <span style="color:#2058a8">1.</span> <span style="color:#1c304b">linux常用命令</span> <!-- q:25-0 -->
+| 用途 | 常用命令 |
+| --- | --- |
+| 定位目录 | `pwd` 看当前路径，`ls -la` 看详细列表和隐藏文件，`cd` 切换目录 |
+| 管理文件 | `touch` 创建文件或更新时间，`mkdir` 建目录，`cp` 复制，`mv` 移动或改名，`rm` 删除 |
+| 查看内容 | `cat` 打印全文，`less` 或 `more` 分页，`head` 看开头，`tail` 看末尾 |
+| 定位日志 | `tail -f app.log` 持续查看新增日志，`grep 'ERROR' app.log` 筛选错误行 |
+| 编辑文件 | `vim`、`nano` |
+| 管理权限 | `chmod` 改权限，`chown` 改所有者，`chgrp` 改所属组 |
 
-:::color2
+## <span style="color:#2058a8">2.</span> <span style="color:#1c304b">如何创建、删除、重命名文件和目录？</span> <!-- q:25-1 -->
 
-- <strong>文件与目录操作</strong>：ls（列出目录内容）、cd（切换目录）、pwd（显示当前路径）、mkdir（创建目录）、rmdir（删除空目录）、rm（删除文件或目录）、cp（复制）、mv（移动或重命名）、touch（创建空文件或更新时间戳）。
-- 文件查看与编辑：cat（连接文件并打印）、more/less（分页查看）、head/tail（查看文件头/尾）、vim/nano（文本编辑）。
-- 权限管理：chmod（修改权限）、chown（修改所有者）、chgrp（修改所属组）。<br>总结：背上面这些足够了，其实还有很多命令
+| 操作 | 文件 | 目录 |
+| --- | --- | --- |
+| 创建 | `touch a.txt` | `mkdir -p logs/app`，自动补齐父目录 |
+| 重命名 | `mv a.txt b.txt` | `mv logs archive`，目标名尚不存在 |
+| 移动 | `mv a.txt logs/` | `mv logs backup/`，目标目录已存在 |
+| 删除 | `rm -i a.txt`，删除前确认 | `rmdir logs` 只删空目录，`rm -ri logs` 递归删除并逐项确认 |
 
-:::
+`touch` 遇到已有文件会更新它的时间戳，保留原内容。`mv` 在同一目录下换名字就是重命名。
 
-## <span style="color:#2058a8">2.</span> <span style="color:#1c304b">如何创建、删除、重命名文件和目录？请写出对应命令</span> <!-- q:25-1 -->
+## <span style="color:#2058a8">3.</span> <span style="color:#1c304b">软链接和硬链接有什么区别？</span> <!-- q:25-4 -->
 
-:::color2
+**硬链接给同一个文件再起一个名字，软链接保存一条指向目标的路径。**
 
-- <strong>创建文件</strong>：<br>touch filename（创建空文件或更新时间戳）<br>使用重定向：&gt; filename（创建空文件，如果已存在则清空）<br>编辑器：vim filename（保存后创建）
-- 创建目录：<br>mkdir dirname（创建单个目录）<br>mkdir -p path/to/dir（递归创建多级目录）
-- 删除文件：<br>rm filename（删除文件，需确认）<br>rm -f filename（强制删除，不提示）
-- 删除目录：<br>rmdir dirname（只能删除空目录）<br>rm -r dirname（递归删除目录及其内容）<br>rm -rf dirname（强制递归删除，谨慎使用）
-- 重命名文件或目录：<br>mv oldname newname（移动或重命名，在同一目录下即为重命名）<br>mv file1 file2 dir/（将文件移动到目录）
+| 对比 | 硬链接 | 软链接 |
+| --- | --- | --- |
+| 命令 | `ln a.txt hard` | `ln -s a.txt soft` |
+| 底层 | 与原文件共享同一个 inode | 有自己的 inode，保存目标路径 |
+| 跨文件系统 | 不支持 | 支持 |
+| 链接目录 | 通常不允许 | 允许 |
+| 删除原文件名 | 仍能通过硬链接访问 | 目标路径不存在时成为失效链接 |
 
-:::
+普通文件的最后一个硬链接被删除后，如果还有进程打开它，存储空间一般要等最后一个引用释放后才能回收。
 
-## <span style="color:#2058a8">3.</span> <span style="color:#1c304b">如何查找并杀死一个进程</span> <!-- q:25-2 -->
+## <span style="color:#2058a8">4.</span> <span style="color:#1c304b">如何查看 CPU、内存和磁盘的使用情况？</span> <!-- q:25-3 -->
 
-查找进程常用 ps、pgrep、pidof 或 top，杀死进程用 kill 命令。
+| 想查什么 | 使用命令 | 重点看什么 |
+| --- | --- | --- |
+| CPU 占用 | `top`、`htop`、`mpstat -P ALL 1` | 忙进程、各核负载、用户态和内核态占用 |
+| 内存 | `free -h`、`vmstat 1` | 可用内存 `available`，是否在频繁换入换出 |
+| 磁盘空间 | `df -h`、`du -sh logs/` | 前者看文件系统容量，后者看具体目录占用 |
+| 磁盘设备 | `lsblk` | 磁盘、分区和挂载点 |
+| 磁盘读写 | `iostat -xz 1` | 读写吞吐量和请求等待时间 |
 
-:::color2
+`mpstat` 和 `iostat` 通常由 `sysstat` 软件包提供。
 
-- 查找进程：
-  - ps aux | grep 进程名：列出所有进程并过滤。
-  - pgrep 进程名：直接输出匹配进程的 PID。
-  - pidof 进程名：输出进程的 PID（用于单个程序）。
-- 杀死进程：
-  - kill PID：默认发送 TERM 信号（15），请求正常终止。
-  - kill -9 PID：强制杀死，无法被捕获。
-  - pkill 进程名：直接根据进程名杀死。
-  - killall 进程名：杀死所有同名进程。
+## <span style="color:#2058a8">5.</span> <span style="color:#1c304b">如何查找并终止一个进程？</span> <!-- q:25-2 -->
 
-:::
+**先确认进程身份，再按 PID 发送终止信号。**
 
-## <span style="color:#2058a8">4.</span> <span style="color:#1c304b">如何查看系统的CPU、内存和磁盘使用情况</span> <!-- q:25-3 -->
+1. 用 `pgrep -af java` 查看匹配的 PID 和完整命令行，也可以用 `ps`、`pidof` 或 `top`。
+2. 用 `ps -p <PID> -o pid,user,args` 核对目标，执行 `kill -TERM <PID>` 请求正常退出，给程序清理资源的机会。
+3. 再次检查进程。若仍未退出且确认需要强制结束，使用 `kill -KILL <PID>`，等价于 `kill -9 <PID>`。这个信号无法捕获，程序没有机会做退出清理。
 
-:::color2
-
-- CPU 和内存：
-  - top / htop：动态显示 CPU 和内存使用率，以及每个进程的资源占用。
-  - free -h：查看内存总量、已用、可用（-h 人性化显示）。
-  - vmstat：报告虚拟内存、CPU 活动等。
-  - mpstat（需安装 sysstat）：显示每个 CPU 的使用情况。
-- 磁盘使用：
-  - df -h：查看文件系统的磁盘空间占用情况（总大小、已用、可用、挂载点）。
-  - du -sh 目录：查看指定目录的总大小（-s 汇总，-h 人性化）。
-  - lsblk：列出块设备（磁盘分区）信息。
-  - iostat（需安装 sysstat）：查看磁盘 I/O 统计。
-
-:::
-
-## <span style="color:#2058a8">5.</span> <span style="color:#1c304b">什么是软链接和硬链接？它们有什么区别？</span> <!-- q:25-4 -->
-
-:::color2
-
-- 硬链接（Hard Link）：
-  - 通过索引节点（inode）进行连接。多个文件名指向同一个 inode（同一个数据块）。
-  - 硬链接不能跨文件系统，也不能链接目录（避免循环引用）。
-  - 删除其中一个硬链接，不影响其他链接访问数据，只有当所有硬链接都被删除，数据才会被释放。
-  - 命令：ln 源文件 硬链接名
-- 软链接（Symbolic Link / Soft Link）：
-  - 类似于 Windows 的快捷方式，是一个特殊的文件，内容指向另一个文件或目录的路径。
-  - 可以跨文件系统，也可以链接目录。
-  - 如果源文件被删除，软链接成为“死链接”（指向不存在的文件）。
-  - 命令：ln -s 源文件 软链接名
-
-:::
+`pkill` 和 `killall` 可以按名称匹配多个进程，同名实例较多时要先确认范围。

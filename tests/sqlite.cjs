@@ -29,7 +29,7 @@ function migrated(openSite,dbpath){
  db.prepare('INSERT INTO site_learning VALUES(1,12,?)').run(JSON.stringify({'grades/11-0':3,'stars/11-0':true,title:'已保存的标题'}))
  db.exec("INSERT INTO site_sessions VALUES('fixture',10); INSERT INTO site_throttle VALUES('example',1,20)")
  insert.run('q19-6',4,JSON.stringify(old))
- const prior=()=>fs.readdirSync(path.dirname(dbpath)).filter(x=>x.startsWith(path.basename(dbpath)+'.pre-v4-')&&x.endsWith('.bak'))
+ const prior=()=>fs.readdirSync(path.dirname(dbpath)).filter(x=>x.startsWith(path.basename(dbpath)+'.pre-v5-')&&x.endsWith('.bak'))
  openSite(dbpath).close()
  assert.equal(prior().length,1)
  const file=path.join(path.dirname(dbpath),prior()[0])
@@ -39,7 +39,7 @@ function migrated(openSite,dbpath){
   assert.equal(snapshot.prepare('PRAGMA integrity_check').get().integrity_check,'ok')
   assert.equal(snapshot.prepare('PRAGMA user_version').get().user_version,1)
   assert.equal(snapshot.prepare("SELECT name FROM sqlite_master WHERE name='site_posts'").get(),undefined)
-  assert.equal(db.prepare('PRAGMA user_version').get().user_version,4)
+  assert.equal(db.prepare('PRAGMA user_version').get().user_version,5)
   for(const table of ['site_owner','site_learning','site_edits','site_sessions','site_throttle']){
    const rows=conn=>conn.prepare('SELECT * FROM '+table).all()
    assert.equal(rows(snapshot).length,1)
@@ -83,7 +83,16 @@ function migrated(openSite,dbpath){
  openSite(dbpath).close()
  assert.deepEqual(juc(),custom)
  assert.deepEqual(mq(),repaired)
- assert.equal(db.prepare('PRAGMA user_version').get().user_version,4)
+ assert.equal(db.prepare('PRAGMA user_version').get().user_version,5)
+ for(const key of ['q15-1','q15-3','q15-4','q15-7','q16-22','q17-1']){
+  insert.run(key,key==='q16-22'?2:1,JSON.stringify(edited))
+ }
+ const edits=()=>db.prepare('SELECT * FROM site_edits ORDER BY id').all()
+ const before=edits()
+ db.exec('PRAGMA user_version=4')
+ openSite(dbpath).close()
+ assert.deepEqual(edits(),before,'Keep independent edits even when the revision number matches')
+ assert.equal(db.prepare('PRAGMA user_version').get().user_version,5)
  db.exec('DELETE FROM site_learning; DELETE FROM site_edits; DELETE FROM site_sessions; DELETE FROM site_throttle; PRAGMA user_version=0')
  console.log('Upgrade passed: private v1 snapshot, WAL, same owner, sessions, edits, records and no duplicate on restart')
  // Existing ECS databases predate the publication table.
@@ -92,7 +101,7 @@ function migrated(openSite,dbpath){
  openSite(dbpath).close()
  assert.equal(read().rev,2)
  assert.equal(db.prepare('SELECT count(*) AS n FROM site_posts').get().n,0)
- assert.equal(db.prepare('PRAGMA user_version').get().user_version,4)
+ assert.equal(db.prepare('PRAGMA user_version').get().user_version,5)
  assert.equal(JSON.parse(read().fields).body,'<aside><ul><li><p>'+ending+tail)
  db.prepare("UPDATE site_edits SET fields=?,rev=3 WHERE id='q19-6'").run(JSON.stringify(old))
  db.exec('PRAGMA user_version=0') // Simulate an unmigrated database with a manual edit.

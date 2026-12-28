@@ -1,14 +1,16 @@
-import {offline} from '../stores/content'
+import {offline,retiredIds} from '../stores/content'
 import {published,versions} from '../stores/revisions'
 import {cleanRich,reviewHTML,reviewPrefix} from './richText.js'
 
 const bookFields=new Map()
+// Retain old local answers in personal backups without applying them to a merged card.
+const retiredQuestion={fields:{title:{limit:500},body:{rich:true}}}
 function verifyEdits(edits,ingest=false){
  if(edits===undefined)return;
  const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
  if(!obj(edits))throw Error('edits');
  for(const [key,entry] of Object.entries(edits)){
-  const item=bookFields.get(key);
+  const item=bookFields.get(key)||(key.startsWith('q')&&retiredIds.has(key.slice(1))&&retiredQuestion);
   if(!item||!obj(entry))throw Error('entry');
   for(const [part,value] of Object.entries(entry)){
    const f=item.fields[part];
@@ -34,7 +36,7 @@ function revisionValues(key,edits){
  return values
 }
 function applyEdits(edits,keys=Object.keys(edits||{})){
- for(const key of keys)bookFields.get(key).write(revisionValues(key,edits||{}))
+ for(const key of keys)bookFields.get(key)?.write(revisionValues(key,edits||{}))
 }
 /** @type {import('../stores/content').Edits} */
 const edition={};

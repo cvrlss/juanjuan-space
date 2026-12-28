@@ -25,6 +25,7 @@ function visibleEdits(forExport=false){
  const data={};
  const published=offline?edition:site.published
  for(const key of new Set([...Object.keys(published),...Object.keys(hub.edits||{})])){
+  if(!bookFields.has(key))continue
   if(forExport&&key[0]==='z'&&algoRecord(key.slice(1)).privateSolution){
    if(published[key])data[key]=published[key];
    continue
@@ -107,7 +108,7 @@ function refreshRevision(key){
 }
 
 function localEditKeys(){
- return Object.keys(hub.edits||{}).filter(key=>!hasPublicRevision(key))
+ return Object.keys(hub.edits||{}).filter(key=>bookFields.has(key)&&!hasPublicRevision(key))
 }
 function editCountButton(){
  const n=localEditKeys().length;

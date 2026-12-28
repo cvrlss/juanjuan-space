@@ -2,7 +2,7 @@ import {readFileSync,writeFileSync,unlinkSync} from 'node:fs'
 import {createHash,randomUUID} from 'node:crypto'
 
 // Append-only. SQLite's user_version tracks the migrations applied on ECS.
-const migrations=[repairSpringEnding,createPosts,restoreOrderedConsumption,publishJucRevision]
+const migrations=[repairSpringEnding,createPosts,restoreOrderedConsumption,publishJucRevision,publishInterviewRevision]
 
 function createPosts(db){
  const sql=typeof JJ_POSTS_SQL==='string'?JJ_POSTS_SQL:
@@ -97,12 +97,28 @@ function restoreOrderedConsumption(db){
 // These four published bodies shadow the revised JUC Markdown. Match the
 // exact reviewed text and revision, keeping titles and any later edits.
 function publishJucRevision(db){
- const prior=[
+ useRevisedAnswers(db,[
   ['q14-1', 1,'43116d9024d5aa26f6b03b80434b885dc50d3b4d7c09f6a0775a26ec0be82877'],
   ['q14-2', 2,'9e6d8dab0796c4cfd991a22dc1c75ca0022e828c8cafe56172e4ceb16802e459'],
   ['q14-17',1,'d0ea2e20524bfd00cd62a3ef2c6d5cac25274c9a250ccac5f29e5576401aa330'],
   ['q14-7', 1,'2c60e3017933080f42647103b1f8fe2564983fb96c001180c84b0aee9cd86c4e']
- ]
+ ])
+}
+
+// The revised interview bank replaces four answers and retires the login
+// streak and transfer exercises. Invalidate all six old cached bodies.
+function publishInterviewRevision(db){
+ useRevisedAnswers(db,[
+  ['q15-1', 1,'98d580168192d6a8ee50922141a43f3e52d71f8f0fcf987624cffeb5a891831a'],
+  ['q15-3', 1,'3b311e2ad707e1d9b8a4eba62660ca8cd4b9019be36116ebad03df06c2029bcd'],
+  ['q15-4', 1,'074a5169e8243e228d0f42162f877b62e7f78339bbe8b64a9d6f7a87063329ad'],
+  ['q15-7', 1,'4b940ae477d4e6ea8769d1515ef21b2e791169265efdb000e41fabc2551b36d2'],
+  ['q16-22',2,'019da32ca6e44a2c2148def1738e15b62dd4e8b41ca6286797daf2fb711e120d'],
+  ['q17-1', 1,'69a485d96b080d7ceee6439e18efbd2afb15217fccd79140df6b188218946e7b']
+ ])
+}
+
+function useRevisedAnswers(db,prior){
  const read=db.prepare("SELECT json_extract(fields,'$.body') AS body FROM site_edits WHERE id=? AND rev=?")
  const publish=db.prepare(`UPDATE site_edits SET fields=json_remove(fields,'$.body'),
    rev=rev+1,updated=unixepoch() WHERE id=? AND rev=?`)
