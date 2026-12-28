@@ -119,8 +119,17 @@ module.exports=async function readers({open,newPage,url}){
  await p.waitForSelector('#q16-9 .byRow')
  assert.deepEqual(await cells(),before)
  await p.setViewportSize({width:390,height:844})
- await p.goto(url+'#/bank/18/18-11')
- const prompt=p.locator('#q18-11 .qhead.longPrompt')
+ // Use a long local title in this disposable guest profile. The last line of
+ // a real question may be too short to reach under the buttons on CI fonts.
+ await p.evaluate(()=>{
+  const key='zhizhan.space.v1',space=JSON.parse(localStorage.getItem(key))
+  space.edits??={}
+  space.edits['q26-3']={title:'某个接口的请求量突然增加到原来的十倍，订单服务响应开始变慢，部分调用超时。请说明怎么定位瓶颈，哪些请求可以先限流，怎样给慢接口设置独立的线程池，以及如何判断优化后服务是否恢复正常。如果下游服务持续超时，还能采取哪些措施保护其他业务？'}
+  localStorage.setItem(key,JSON.stringify(space))
+ })
+ await p.reload()
+ await p.goto(url+'#/bank/26/26-3')
+ const prompt=p.locator('#q26-3 .qhead.longPrompt')
  await prompt.waitFor()
  assert(await prompt.evaluate(head=>{
   const buttons=head.querySelector('.qActions').getBoundingClientRect()
