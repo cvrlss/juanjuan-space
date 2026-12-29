@@ -456,7 +456,13 @@ async function portable(browser){
  await phone.act('revise','j1')
  await phone.focus('#edit-code')
  await phone.keyboard.press('Control+Home')
- await phone.keyboard.insertText('// mobile-java\n')
+ await phone.keyboard.insertText('// mobile-java\nclass Sample { Sample(int value) {} void run() {} }\n')
+ const tokens=await phone.locator('#edit-code').evaluate(code=>
+  [...code.querySelectorAll('.cm-line span')].map(el=>[el.textContent,getComputedStyle(el).color]))
+ const color=text=>tokens.find(([name])=>name===text)?.[1]
+ const roles=['class','Sample','value','run','// mobile-java'].map(color)
+ assert(roles.every(Boolean)&&new Set(roles).size===roles.length,'Java declarations, variables and comments must be distinct')
+ assert.deepEqual(tokens.filter(([name])=>name==='Sample').map(t=>t[1]),[color('Sample'),color('run')])
  await phone.act('ahTab','desc')
  await phone.waitForSelector('#aBody h1')
  await phone.act('ahTab','solve')
