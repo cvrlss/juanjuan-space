@@ -162,14 +162,25 @@ body.inAlgo main{max-width:1850px;width:calc(100% - 36px);padding:0;height:calc(
 @container(max-width:325px){.aCode header button span{display:none}.aCode header{padding-inline:7px}}
 .javaScroll{position:relative;--comment:#677262;--key:#9b4634;--call:#275589;--type:#16686a;--number:#9a541c;--string:#377138}
 .dark .javaScroll{--comment:#9cafa5;--key:#ffa68e;--call:#a8ceff;--type:#8edbd3;--number:#ffd091;--string:#bdda92}
-.javaScroll pre{display:block;white-space:pre;font:clamp(13px,1.02vw,16px)/1.75 Consolas,"Cascadia Mono","Microsoft YaHei UI",monospace;tab-size:4;width:max-content;min-width:100%;padding:16px 18px 35px 0;margin:0;overflow:visible;color:var(--txt);letter-spacing:0}
-.javaScroll pre>div:before{content:attr(data-row);position:sticky;display:inline-block;left:0;background:var(--codepaper);font-size:.88em;width:46px;padding-right:12px;box-sizing:border-box;margin-right:15px;text-align:right;border-right:1px solid var(--line);color:var(--muted);user-select:none}
+/* CodeMirror sets its own font and line height on the scroller. */
+.javaScroll pre,.revMount .cm-editor .cm-scroller{
+ font:clamp(13px,1.02vw,16px)/1.75 Consolas,"Cascadia Mono","Microsoft YaHei UI",monospace;
+ letter-spacing:0;tab-size:4;--java-gap:15px
+}
+.javaScroll pre{display:block;white-space:pre;width:max-content;min-width:100%;padding:16px 18px 35px 0;margin:0;overflow:visible;color:var(--txt)}
+.javaScroll pre>div:before,.revMount .cm-editor .cm-lineNumbers .cm-gutterElement{
+ box-sizing:border-box;min-width:46px;padding:0 12px 0 0;border-right:1px solid var(--line);
+ font-size:.88em;font-variant-numeric:tabular-nums;text-align:right
+}
+.javaScroll pre>div:before{content:attr(data-row);position:sticky;display:inline-block;left:0;background:var(--codepaper);margin-right:var(--java-gap);color:var(--muted);user-select:none}
+.revMount .cm-editor .cm-lineNumbers .cm-gutterElement{border-color:#383838;line-height:1lh}
+.revMount .cm-editor .cm-line{padding-left:var(--java-gap)}
 .javaScroll pre>div:hover{background:color-mix(in srgb,var(--primary) 6%,transparent)}
 .javaScroll pre .j-comment{color:var(--comment)}
 .j-key{color:var(--key)}.j-call{color:var(--call)}.j-type{color:var(--type)}.j-number{color:var(--number)}.j-string{color:var(--string)}
 .aTask.maxCode :is(.aReading,.aResize){display:none}
 .aTask.maxCode .aCode{display:flex}
-.aTask.maxCode pre{font-size:16px}
+.aTask.maxCode pre,.aTask.maxCode .revMount .cm-editor .cm-scroller{font-size:16px}
 .aTaskTitle .bookEdit:not(.compactEdit){background:var(--lite);color:var(--primary);margin-top:2px}
 .aTaskTitle .bookEdit:not(.compactEdit):hover{border-color:var(--primary)}
 .aTaskTitle .bookEdit:not(.compactEdit) span{display:inline}
@@ -422,7 +433,6 @@ body.inAlgo main{max-width:1850px;width:calc(100% - 36px);padding:0;height:calc(
 .aTask .aCode>header small{border-radius:7px;background:var(--mist);color:var(--mint);font-weight:600}
 .aTask .javaScroll{--comment:#526956;--codepaper:#fafaf5}
 .dark .aTask .javaScroll{--comment:#a9bdb3;--codepaper:#182325}
-.aTask .javaScroll pre>div:before{opacity:1;color:var(--muted);font-variant-numeric:tabular-nums}
 .aTask .javaScroll pre>div:hover{background:color-mix(in srgb,var(--mint) 6%,transparent)}
 @media(min-width:761px){
  .aTask .aTaskBar .quiet,.aTask .aTaskBar .icon{min-width:36px;min-height:37px}
@@ -430,7 +440,7 @@ body.inAlgo main{max-width:1850px;width:calc(100% - 36px);padding:0;height:calc(
  .aTask .aTabs,.aTask .aCode>header{height:54px}
  .aTask .aCode>header{padding-inline:17px 12px}
  .aTask .aTab{padding:0 15px}
- .aTask .javaScroll pre{line-height:1.72}
+ .aTask .javaScroll pre,.revMount .cm-editor .cm-scroller{line-height:1.72}
 }
 @media(max-width:760px){
  .aTask .aTabs{height:49px;gap:5px;padding:5px 7px;justify-content:space-evenly}
@@ -438,7 +448,8 @@ body.inAlgo main{max-width:1850px;width:calc(100% - 36px);padding:0;height:calc(
  .aTask #aGrades{padding:8px 10px;gap:5px}
  .aTask #aGrades .row{gap:5px}
  .aTask #aGrades .gradeBtn{padding-inline:9px;font-size:13px;gap:5px}
- .aTask .javaScroll pre>div:before{width:31px;padding-right:7px;margin-right:9px}
+ .javaScroll pre,.revMount .cm-editor .cm-scroller{--java-gap:9px}
+ .javaScroll pre>div:before,.revMount .cm-editor .cm-lineNumbers .cm-gutterElement{min-width:31px;padding-right:7px}
  .aTask .javaScroll pre{padding-top:12px}
  .aTask .aCode>header{padding-inline:12px 8px;height:46px}
  .aTask .aReading #aBody{padding:15px 17px}

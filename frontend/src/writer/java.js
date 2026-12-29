@@ -31,7 +31,6 @@ const selectionBlue='#264f78'
 const editorTheme=EditorView.theme({
  '&':{backgroundColor:'#1e1e1e',color:'#d4d4d4',colorScheme:'dark'},
  '.cm-gutters':{backgroundColor:'#1e1e1e',color:'#939393',border:'none'},
- '@media (min-width: 761px)':{'.cm-lineNumbers .cm-gutterElement':{padding:'0 12px 0 10px'}},
  '.cm-activeLine,.cm-activeLineGutter':{backgroundColor:'#ffffff0e'},
  '.cm-activeLineGutter':{color:'#fff',boxShadow:'inset 2px 0 #3794ff'},
  '.cm-content':{caretColor:'#fff'},

@@ -14,6 +14,16 @@ const edit=async(p,key,value)=>{
  await p.fill('#edit-body',value)
  await save(p)
 }
+async function checkJavaTypography(p){
+ const metrics=await p.evaluate(()=>{
+  const read=selector=>{
+   const style=getComputedStyle(document.querySelector(selector))
+   return [style.fontFamily,style.fontSize,style.fontWeight,style.lineHeight,style.letterSpacing,style.tabSize]
+  }
+  return [read('.aCode .javaScroll [data-row]'),read('#edit-code .cm-line')]
+ })
+ assert.deepEqual(metrics[1],metrics[0],'Java reader and editor must use the same typography')
+}
 async function login(browser,mobile=false){
  const p=await open(browser,BASE,mobile)
  await p.act('settings')
@@ -325,6 +335,7 @@ async function checkSite(browser){
  await owner.locator('.aCode .javaScroll').evaluate(el=>el.scrollTop=235)
  await owner.act('revise','j103')
  await owner.waitForSelector('.aCode #edit-code')
+ await checkJavaTypography(owner)
  const left=owner.locator('.aReading'),editor=owner.locator('.aCode #revForm')
  const leftBox=await left.boundingBox(),rightBox=await editor.boundingBox()
  assert(leftBox.x+leftBox.width<=rightBox.x)
@@ -455,6 +466,7 @@ async function portable(browser){
  await phone.act('ahTab','code')
  await phone.act('revise','j1')
  await phone.focus('#edit-code')
+ await checkJavaTypography(phone)
  await phone.keyboard.press('Control+Home')
  await phone.keyboard.insertText('// mobile-java\nclass Sample { Sample(int value) {} void run() {} }\n')
  const tokens=await phone.locator('#edit-code').evaluate(code=>

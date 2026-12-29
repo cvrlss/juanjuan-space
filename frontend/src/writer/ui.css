@@ -68,8 +68,8 @@ dialog#modal.revision{width:min(95vw,1030px);height:min(calc(var(--screen)*.92),
 .noteType button{padding:0 11px}
 #revForm #pick{display:inline-flex;gap:5px;align-items:center;margin-left:auto;color:var(--primary);font-size:13px;cursor:pointer}
 .keptDemo{background:var(--lite);padding:12px;border-radius:8px}
-.revMount .cm-editor{font-size:15px;line-height:1.7;border-radius:11px;overflow:hidden;min-height:45dvh}
-.cm-editor .cm-scroller{font-family:Consolas,monospace;overflow:auto}
+.revMount .cm-editor{border-radius:11px;overflow:hidden;min-height:45dvh}
+.cm-editor .cm-scroller{overflow:auto}
 .revField[data-part=code]{max-width:none}
 @media(max-width:700px){
  dialog#modal.revision{width:100vw;height:var(--screen);position:fixed;inset:var(--top) 0 auto;margin:0;border:0;border-radius:0}
