@@ -463,6 +463,20 @@ async function portable(browser){
  const roles=['class','Sample','value','run','// mobile-java'].map(color)
  assert(roles.every(Boolean)&&new Set(roles).size===roles.length,'Java declarations, variables and comments must be distinct')
  assert.deepEqual(tokens.filter(([name])=>name==='Sample').map(t=>t[1]),[color('Sample'),color('run')])
+ // The site's light selection foreground must not leak into the dark editor.
+ await phone.keyboard.press('Control+Home')
+ await phone.keyboard.press('Shift+ArrowDown')
+ await phone.keyboard.press('Shift+End')
+ await phone.waitForSelector('.cm-selectionBackground')
+ const selection=await phone.locator('#edit-code').evaluate(code=>{
+  const range=window.getSelection()
+  const selected=[...code.querySelectorAll('.cm-line,.cm-line span')].filter(el=>range.containsNode(el,true))
+  return {text:range.toString(),colors:[...new Set(selected.map(el=>getComputedStyle(el,'::selection').color))]}
+ })
+ assert.match(selection.text,/mobile-java[\s\S]*class Sample/)
+ assert.deepEqual(selection.colors,['rgb(255, 255, 255)'])
+ await phone.keyboard.press('ArrowLeft')
+ await phone.waitForSelector('.cm-selectionBackground',{state:'detached'})
  await phone.act('ahTab','desc')
  await phone.waitForSelector('#aBody h1')
  await phone.act('ahTab','solve')

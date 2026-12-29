@@ -27,6 +27,7 @@ const colors=HighlightStyle.define([
  {tag:tags.brace,color:'#ffd700'},
  {tag:tags.squareBracket,color:'#da8aff'}
 ])
+const selectionBlue='#264f78'
 const editorTheme=EditorView.theme({
  '&':{backgroundColor:'#1e1e1e',color:'#d4d4d4',colorScheme:'dark'},
  '.cm-gutters':{backgroundColor:'#1e1e1e',color:'#939393',border:'none'},
@@ -36,7 +37,10 @@ const editorTheme=EditorView.theme({
  '.cm-content':{caretColor:'#fff'},
  '.cm-cursor,.cm-dropCursor':{borderLeftColor:'#fff',borderLeftWidth:'2px'},
  '.cm-selectionBackground':{backgroundColor:'#3a3d41'},
- '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground':{backgroundColor:'#264f78'},
+ '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground':{backgroundColor:selectionBlue},
+ // CodeMirror draws the background separately except on iOS. Override the
+ // page's selection text color on both plain lines and nested syntax spans.
+ '.cm-content::selection,.cm-content ::selection':{color:'#fff',backgroundColor:selectionBlue},
  '&.cm-focused .cm-matchingBracket':{backgroundColor:'#31506b',outline:'1px solid #83bdf2'},
  '&.cm-focused .cm-nonmatchingBracket':{backgroundColor:'#622b30',outline:'1px solid #ff7676'}
 },{dark:true})
