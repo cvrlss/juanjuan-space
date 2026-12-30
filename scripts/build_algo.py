@@ -18,7 +18,26 @@ def problem(source):
         ex=re.sub(r'[，,]\s*(?=输出：|解释：)','\n',ex)
         result+=f'<h3>示例 {i}</h3><aside class="info">'+''.join('<p>'+md.renderInline(line)+'</p>' for line in ex.splitlines() if line.strip())+'</aside>'
     return result
+def worked_solution(q):
+    # Keep the walkthrough and the program's exact stdout separate, including
+    # indentation in tree examples. The reader already supplies the main heading.
+    method,*steps,cost=q['solution']
+    assert steps and q['supplement'] and q['output'].strip(),q['id']
+    parts=['<p><strong>'+html.escape(method)+'</strong></p>','<ol>']
+    for step in steps:
+        parts.append('<li>'+html.escape(step)+'</li>')
+    parts.append('</ol><p><strong>'+html.escape(cost)+'</strong></p>')
+    if q.get('change'):
+        parts.append('<aside class="info"><p><strong>写法说明</strong>　'+html.escape(q['change'])+'</p></aside>')
+    parts.append('<h3>示例推演</h3>')
+    for trace in q['supplement']:
+        parts.append('<pre><code>'+html.escape(trace)+'</code></pre>')
+    parts.append('<h3>示例输出</h3><pre><code>'+html.escape(q['output'])+'</code></pre>')
+    return ''.join(parts)
+
 def solution(q):
+    if 'output' in q:
+        return worked_solution(q)
     paras=[]
     for s in q['solution']:
         if not s.strip():continue
@@ -54,7 +73,8 @@ def build_algo(root,media):
         assert q['solution'] and q['code'] and re.fullmatch('[a-z0-9-]+',q['slug'])
         q['statement']=problem(q.pop('description'))
         q['explain']=solution(q)
-        del q['solution'],q['supplement']
+        for field in ('solution','supplement','output','change'):
+            q.pop(field,None)
         for src in q['images']+q['diagrams']:
             assert re.fullmatch(r'\d+-[id]\d+\.png',src)
             path=folder/'img'/src
