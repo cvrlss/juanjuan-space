@@ -18,7 +18,7 @@ async function newPage(context){
 }
 
 function migrated(openSite,dbpath){
- const latest=7
+ const latest=8
  const db=new DatabaseSync(dbpath)
  const ending='避免创建不需要的 Bean。'
  const tail='</p></li></ul></aside>'
@@ -139,6 +139,12 @@ class Solution {
  const customJava=edits()
  openSite(dbpath).close()
  assert.deepEqual(edits(),customJava,'Keep independent Java saves even when their revisions match')
+ db.exec('PRAGMA user_version=7')
+ insert.run('j25',4,JSON.stringify({code:'// independent group reversal'}))
+ insert.run('j206',8,JSON.stringify({code:'// independent list reversal'}))
+ const customLists=edits()
+ openSite(dbpath).close()
+ assert.deepEqual(edits(),customLists,'Only extract buildList from the reviewed Java examples')
  assert.equal(db.prepare('PRAGMA user_version').get().user_version,latest)
  console.log('Upgrade passed: annotate reviewed Java once, preserve newer saves and custom explanations')
  db.exec('DELETE FROM site_learning; DELETE FROM site_edits; DELETE FROM site_sessions; DELETE FROM site_throttle; PRAGMA user_version=0')

@@ -2,7 +2,7 @@ import {readFileSync,writeFileSync,unlinkSync} from 'node:fs'
 import {createHash,randomUUID} from 'node:crypto'
 
 // Append-only. SQLite's user_version tracks the migrations applied on ECS.
-const migrations=[repairSpringEnding,createPosts,restoreOrderedConsumption,publishJucRevision,publishInterviewRevision,annotateJava,restoreJavaSolutions]
+const migrations=[repairSpringEnding,createPosts,restoreOrderedConsumption,publishJucRevision,publishInterviewRevision,annotateJava,restoreJavaSolutions,extractListBuilders]
 
 function createPosts(db){
  const sql=typeof JJ_POSTS_SQL==='string'?JJ_POSTS_SQL:
@@ -188,5 +188,29 @@ function restoreJavaSolutions(db){
   const code=read.get(id,rev)?.code
   if(typeof code==='string'&&createHash('sha256').update(code).digest('hex')===digest)
    restore.run(id,rev)
+ }
+}
+
+// LC25 and LC206 have custom solutions. Move just the sample list setup
+// out of main, keeping the saved algorithms, comments and all other fields.
+function extractListBuilders(db){
+ const read=db.prepare("SELECT json_extract(fields,'$.code') AS code FROM site_edits WHERE id=? AND rev=?")
+ const update=db.prepare(`UPDATE site_edits SET fields=json_set(fields,'$.code',?),
+   rev=rev+1,updated=unixepoch() WHERE id=? AND rev=?`)
+ for(const [id,rev,digest] of [
+  ['j25',4,'19b22751b877baa57bd3a1ee46d053bbbfbead24b1b80488ad5b74d110da8464'],
+  ['j206',8,'c91cf41ba37817b8961a661297e9d0ba0d48e9d80ac0a8a704a06fa13f2e80d7']
+ ]){
+  const code=read.get(id,rev)?.code
+  if(typeof code!=='string'||createHash('sha256').update(code).digest('hex')!==digest)continue
+  const start=code.indexOf('        Node dummy = new Node(0);',code.indexOf('    public static void main('))
+  const end=code.indexOf('        Node head = dummy.next;',start)
+  const loop=code.slice(start,end)
+  const helper='    static Node buildList(int... values) {\n'+loop.replace(' : vals)',' : values)')+
+   '        return dummy.next;\n    }\n'
+  const revised=code.replace('        int[] vals = {1, 2, 3, 4, 5};\n','')
+   .replace(loop+'        Node head = dummy.next;', '        Node head = buildList(1, 2, 3, 4, 5);')
+   .replace('    static void printList(',helper+'    static void printList(')
+  update.run(revised,id,rev)
  }
 }
