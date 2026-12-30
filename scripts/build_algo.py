@@ -18,21 +18,25 @@ def problem(source):
         ex=re.sub(r'[，,]\s*(?=输出：|解释：)','\n',ex)
         result+=f'<h3>示例 {i}</h3><aside class="info">'+''.join('<p>'+md.renderInline(line)+'</p>' for line in ex.splitlines() if line.strip())+'</aside>'
     return result
+def step_html(text):
+    # Only code spans are markup. Comparisons and Java fragments stay literal.
+    return re.sub(r'`([^`]+)`',r'<code>\1</code>',html.escape(text))
+
 def worked_solution(q):
     # Keep the walkthrough and the program's exact stdout separate, including
     # indentation in tree examples. The reader already supplies the main heading.
     method,*steps,cost=q['solution']
     assert steps and q['supplement'] and q['output'].strip(),q['id']
-    parts=['<p><strong>'+html.escape(method)+'</strong></p>','<ol>']
+    parts=['<p><strong>'+html.escape(method.removeprefix('解题思路 · '))+'</strong></p>','<ol>']
     for step in steps:
-        parts.append('<li>'+html.escape(step)+'</li>')
-    parts.append('</ol><p><strong>'+html.escape(cost)+'</strong></p>')
-    if q.get('change'):
-        parts.append('<aside class="info"><p><strong>写法说明</strong>　'+html.escape(q['change'])+'</p></aside>')
-    parts.append('<h3>示例推演</h3>')
+        parts.append('<li>'+step_html(step)+'</li>')
+    parts.append('</ol><h3>示例推演</h3>')
     for trace in q['supplement']:
         parts.append('<pre><code>'+html.escape(trace)+'</code></pre>')
     parts.append('<h3>示例输出</h3><pre><code>'+html.escape(q['output'])+'</code></pre>')
+    if q.get('change'):
+        parts.append('<aside class="info"><p><strong>关键点</strong>　'+step_html(q['change'])+'</p></aside>')
+    parts.append('<p><strong>'+html.escape(cost)+'</strong></p>')
     return ''.join(parts)
 
 def solution(q):

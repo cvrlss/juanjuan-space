@@ -2,7 +2,7 @@ import {readFileSync,writeFileSync,unlinkSync} from 'node:fs'
 import {createHash,randomUUID} from 'node:crypto'
 
 // Append-only. SQLite's user_version tracks the migrations applied on ECS.
-const migrations=[repairSpringEnding,createPosts,restoreOrderedConsumption,publishJucRevision,publishInterviewRevision,annotateJava,restoreJavaSolutions,extractListBuilders]
+const migrations=[repairSpringEnding,createPosts,restoreOrderedConsumption,publishJucRevision,publishInterviewRevision,annotateJava,restoreJavaSolutions,extractListBuilders,publishWalkthroughs]
 
 function createPosts(db){
  const sql=typeof JJ_POSTS_SQL==='string'?JJ_POSTS_SQL:
@@ -213,4 +213,17 @@ function extractListBuilders(db){
    .replace('    static void printList(',helper+'    static void printList(')
   update.run(revised,id,rev)
  }
+}
+
+// Match only the six saved explanations that shadow the new walkthroughs.
+// The separate Java records and any newer explanation edits stay intact.
+function publishWalkthroughs(db){
+ useRevisedAnswers(db,[
+  ['z3',5,'62bad8ee1f1fa352c6c727c80f76906c3bc91f1c06b8d511c57b54852d712a4b'],
+  ['z15',3,'f0d7ad605ed40ea15d06df7dda024cfe87a38a187be1e1595f201f37d2ddcdf7'],
+  ['z25',1,'ecd9d1d44fc1d0c67dd74d506a0d93b85a357d03de08df41b07fe5ad254d3dd9'],
+  ['z146',1,'7228641ce8ff5e92e2c6a8ccb5562b92908f4b8fc1feb7ee530c145ebde7f969'],
+  ['z206',1,'fdd247cda6428c208cca2cee682366342163b77ecac42238df1d3f198fe0a5f5'],
+  ['z215',1,'453537003dee5498633d632d3d835339984cbfa9a5476e3fd48b918e2b0cb0d0']
+ ])
 }

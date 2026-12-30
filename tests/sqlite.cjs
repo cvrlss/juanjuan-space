@@ -18,7 +18,7 @@ async function newPage(context){
 }
 
 function migrated(openSite,dbpath){
- const latest=8
+ const latest=9
  const db=new DatabaseSync(dbpath)
  const ending='避免创建不需要的 Bean。'
  const tail='</p></li></ul></aside>'
@@ -145,6 +145,12 @@ class Solution {
  const customLists=edits()
  openSite(dbpath).close()
  assert.deepEqual(edits(),customLists,'Only extract buildList from the reviewed Java examples')
+ db.exec('PRAGMA user_version=8')
+ insert.run('z3',5,JSON.stringify({body:'<p>独立保存的滑动窗口题解</p>'}))
+ insert.run('z25',2,JSON.stringify({body:'<p>后来修改的分组反转题解</p>'}))
+ const savedSolutions=edits()
+ openSite(dbpath).close()
+ assert.deepEqual(edits(),savedSolutions,'Preserve Java and unrecognized or newer walkthroughs')
  assert.equal(db.prepare('PRAGMA user_version').get().user_version,latest)
  console.log('Upgrade passed: annotate reviewed Java once, preserve newer saves and custom explanations')
  db.exec('DELETE FROM site_learning; DELETE FROM site_edits; DELETE FROM site_sessions; DELETE FROM site_throttle; PRAGMA user_version=0')
