@@ -18,7 +18,7 @@ async function newPage(context){
 }
 
 function migrated(openSite,dbpath){
- const latest=9
+ const latest=10
  const db=new DatabaseSync(dbpath)
  const ending='避免创建不需要的 Bean。'
  const tail='</p></li></ul></aside>'
@@ -127,11 +127,11 @@ class Solution {
  const after=edits()
  assert.deepEqual(after.filter(r=>r.id!=='j215'),saved.filter(r=>r.id!=='j215'))
  const updated=after.find(r=>r.id==='j215')
- assert.equal(updated.rev,6)
+ assert.equal(updated.rev,7)
  const annotated=JSON.parse(updated.fields).code
  assert.match(annotated,/超过 k 个就淘汰最小值/)
  assert.match(annotated,/return queue\.peek\(\); \/\/ 这 k 个数里最小的就是第 k 大/)
- assert.equal(annotated.replace(/^ *\/\/.*\n/gm,'').replace(/ \/\/ (?:小顶堆|这 k 个).*$/gm,''),java)
+ assert.equal(annotated.replace(/^ *\/\/.*\n/gm,'').replace(/ \/\/ (?:小顶堆|这 k 个).*$/gm,''),java.replace('queue.offer(num);','queue.add(num);'))
  openSite(dbpath).close()
  assert.deepEqual(edits(),after,'Do not append comments twice')
  db.exec("UPDATE site_edits SET rev=2 WHERE id='j5'; PRAGMA user_version=6")
@@ -152,6 +152,26 @@ class Solution {
  openSite(dbpath).close()
  assert.deepEqual(edits(),savedSolutions,'Preserve Java and unrecognized or newer walkthroughs')
  assert.equal(db.prepare('PRAGMA user_version').get().user_version,latest)
+ // v9 has an annotated queue example. A newer revision of the same text
+ // and a different binary search at the reviewed revision must both win.
+ const queue={code:annotated.replace('queue.add(num);','queue.offer(num);'),note:'keep'}
+ const restoreQueue=db.prepare("UPDATE site_edits SET rev=?,fields=? WHERE id='j215'")
+ restoreQueue.run(7,JSON.stringify(queue))
+ insert.run('j33',1,JSON.stringify({code:'int mid = left + (right - left) / 2; // independent'}))
+ db.exec('PRAGMA user_version=9')
+ const independent=edits()
+ openSite(dbpath).close()
+ assert.deepEqual(edits(),independent)
+ restoreQueue.run(6,JSON.stringify(queue))
+ db.exec('PRAGMA user_version=9')
+ openSite(dbpath).close()
+ const reviewed=edits()
+ const applied=reviewed.find(r=>r.id==='j215')
+ assert.equal(applied.rev,7)
+ assert.deepEqual(JSON.parse(applied.fields),{...queue,code:annotated})
+ assert.deepEqual(reviewed.filter(r=>r.id!=='j215'),independent.filter(r=>r.id!=='j215'))
+ openSite(dbpath).close()
+ assert.deepEqual(edits(),reviewed)
  console.log('Upgrade passed: annotate reviewed Java once, preserve newer saves and custom explanations')
  db.exec('DELETE FROM site_learning; DELETE FROM site_edits; DELETE FROM site_sessions; DELETE FROM site_throttle; PRAGMA user_version=0')
  console.log('Upgrade passed: private v1 snapshot, WAL, same owner, sessions, edits, records and no duplicate on restart')
