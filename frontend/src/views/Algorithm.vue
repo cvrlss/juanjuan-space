@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import HomeLink from '../components/HomeLink.vue'
+import Hot100Tag from '../components/Hot100Tag.vue'
 import {art} from '../stores/content'
 import Icon from '../components/Icon.vue'
 import {computed,onMounted,onUnmounted} from 'vue'
@@ -66,7 +67,10 @@ if(!props.top)options.push(['mode','排列方式',[['topic','专题顺序'],['di
         <Icon v-if="grade(p.id)===3" name="check" size="sm"/>
        </span>
        <span class="aPTitle">{{algoLabel(p.id)}}<span v-if="revisedSolution(p.id)" title="已改题解"><Icon name="pen" size="sm"/></span></span>
-       <span v-if="!filters.hideTags" class="aTags"><span v-for="tag in p.tags.slice(0,3)" :key="tag">{{tag}}</span></span>
+       <span class="aTags">
+        <Hot100Tag :only-top="p.onlyTop"/>
+        <template v-if="!filters.hideTags"><span v-for="tag in p.tags.slice(0,3)" :key="tag">{{tag}}</span></template>
+       </span>
        <span v-if="top" class="aFreq" title="面试频度"><Icon name="bars" size="sm"/> {{result.company.frequency[p.id]}}</span>
        <span class="aDiff" :class="p.difficulty">{{difficulty[p.difficulty]}}</span>
       </button>

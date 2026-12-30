@@ -31,6 +31,16 @@ function filtersFrom(v={}){
 function resetAlgoState(){
  algoFilters=filtersFrom(hub.algoView);algoQueue=[];algoListTop=0;algoClosed.clear()
 }
+// Account preferences can arrive after the initial list or question has mounted.
+export function restoreAlgoView(){
+ if(!algoFilters||JSON.stringify(algoFilters)===JSON.stringify(filtersFrom(hub.algoView)))return;
+ resetAlgoState();
+ if(nav.page==='algo')algoHome();
+ else if(nav.page==='algoTask'){
+  prepareQueue(algoCurrent,'resume');
+  renderTask()
+ }
+}
 function filteredAlgos(){
  const {source,query,diff,tag,state,company}=algoFilters,top=source==='top',freq=alg.companies[company].frequency;
  let q=query.trim().toLowerCase().replace(/^#/,'');
@@ -74,8 +84,8 @@ function listSummary(){
   todo:algoPool(algoFilters).filter(p=>[1,2].includes(algoRecord(p.id).grade)).length
  }
 }
-function captureQueue(){
- algoQueue=algoGroups(filteredAlgos()).flatMap(([,items])=>items.map(p=>p.id));algoListTop=scrollY
+function captureQueue(y=scrollY){
+ algoQueue=algoGroups(filteredAlgos()).flatMap(([,items])=>items.map(p=>p.id));algoListTop=y
 }
 function algoIndexTrack(){
  if(nav.page!=='algo'||!$('.aIndex'))return;
@@ -92,17 +102,22 @@ function algoIndexTrack(){
  else if(item.offsetTop+item.offsetHeight>index.scrollTop+index.clientHeight)index.scrollTop=item.offsetTop+item.offsetHeight-index.clientHeight
 }
 
-function openAlgo(id,tab='desc',origin='list'){
- if(algoBy[id]&&waitForPart('algo-'+id,algoLabel(id),()=>openAlgo(id,tab,origin)))return;
-
- if(!algoBy[id])return;
+function prepareQueue(id,origin){
  if(!algoFilters)resetAlgoState();
  if(origin==='list')captureQueue();
+ if(origin==='resume')captureQueue(0);
  if(origin==='external'||!algoQueue.includes(id)){
-  algoFilters=filtersFrom({source:algoBy[id].onlyTop?'top':'hot'});
-  algoClosed.clear();captureQueue();algoListTop=0
+  const source=algoBy[id].onlyTop?'top':algoFilters.source;
+  const company=alg.companies[algoFilters.company].frequency[id]?algoFilters.company:'0';
+  algoFilters=filtersFrom({source,company});
+  algoClosed.clear();captureQueue(0)
  }
- algoCurrent=id;algoTab=tab;algoPos=algoQueue.indexOf(id);
+ algoPos=algoQueue.indexOf(id)
+}
+function openAlgo(id,tab='desc',origin='list'){
+ if(!algoBy[id]||waitForPart('algo-'+id,algoLabel(id),()=>openAlgo(id,tab,origin)))return;
+ prepareQueue(id,origin);
+ algoCurrent=id;algoTab=tab;
  go('algoTask')
 }
 function algoDirectory(q='',expanded=null){
@@ -161,7 +176,7 @@ export function syncTask(){
  taskState.grade=r.grade||0
  updateAlgoDirectory()
 }
-function algoTask(){
+function renderTask(){
  const problem=algoBy[algoCurrent],top=algoFilters.source==='top'
  const company=alg.companies[algoFilters.company],record=algoRecord(algoCurrent)
  taskState=shallowReactive({
@@ -173,7 +188,10 @@ function algoTask(){
   difficulty:algoDiff[problem.difficulty],initialTab:algoTab,directory:algoDirectory,
   highlight:javaView,pictures:algoPictures,loadPictures:fillAlgoPictures
  })
- const last=hub.log[0],id='alg:'+problem.id;
+}
+function algoTask(){
+ renderTask()
+ const last=hub.log[0],id='alg:'+algoCurrent;
  if(last?.id!==id||Date.now()-last.time>=30000||JSON.stringify(hub.algoView)!==JSON.stringify(algoFilters)){
   commit(h=>{h.algoView=structuredClone(algoFilters);h.log=h.log.filter(l=>l.id!==id||dayKey(new Date(l.time))!==dayKey());h.log.unshift({id,time:Date.now()})})
  }
@@ -181,7 +199,10 @@ function algoTask(){
 function algoAction(a,v,el){
  const n=+v,id=algoCurrent;
  switch(a){
- case 'ahSource':algoFilters=filtersFrom({...algoFilters,source:v});algoClosed.clear();algoHome();break;
+ case 'ahSource':
+  algoFilters=filtersFrom({...algoFilters,source:v});
+  if(hub.algoView?.source!==algoFilters.source)commit(h=>{h.algoView=structuredClone(algoFilters)});
+  algoClosed.clear();algoHome();break;
  case 'ahReset':algoFilters=filtersFrom({source:algoFilters.source});algoClosed.clear();algoHome();break;
  case 'ahQuick':algoFilters.state=algoFilters.state===v?'':v;algoClosed.clear();algoHome();break;
  case 'ahTags':algoFilters.hideTags=!algoFilters.hideTags;algoHome();break;

@@ -9,6 +9,7 @@ import {algoLabel,algoSolution} from '../stores/algorithm'
 import {usePanels} from '../composables/usePanels'
 import type {Algorithm} from '../types/content'
 import Icon from '../components/Icon.vue'
+import Hot100Tag from '../components/Hot100Tag.vue'
 import JavaRun from '../components/JavaRun.vue'
 import {site} from '../services/publish'
 const props=defineProps<{
@@ -74,7 +75,7 @@ onUpdated(images)
         <span style="display:contents" v-html="isDesc?editButton('a'+p.id,'编辑',true):editButton('z'+p.id,'编辑题解')"/>
        </div>
        <div class="row aChips">
-        <span class="aDiff" :class="p.difficulty">{{difficulty}}</span><span>{{p.topic}}</span>
+        <span class="aDiff" :class="p.difficulty">{{difficulty}}</span><Hot100Tag :only-top="p.onlyTop"/><span>{{p.topic}}</span>
         <span v-if="top">{{company}} · 频度 {{frequency}}</span>
        </div>
        <div class="prose aProse md-reading">

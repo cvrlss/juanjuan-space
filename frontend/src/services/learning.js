@@ -221,6 +221,7 @@ function stop(){
 export function connect(){
  if(profile.save)return
  guest=pack(s,hub)
+ const guestView=hub.algoView
  try{
   const prefs=JSON.parse(localStorage.getItem(preferences))
   if(prefs?.study&&prefs?.space){
@@ -249,6 +250,7 @@ export function connect(){
   return !localStorage.getItem(queue)||await sync()
  }
  display({})
+ if(hub.algoView!==guestView)feature.algo?.restoreAlgoView()
  if(['entry','module','drill'].includes(nav.page)&&!modal.open)go('home')
  status('正在同步…')
  sync()

@@ -55,6 +55,8 @@ header.aHeading{position:static;display:flex;align-items:center;justify-content:
 .aRowMain:hover .aPTitle,.aIndex button.active{color:var(--primary)}
 .aTags{gap:6px}
 .aTags span,.aChips span{background:var(--inset);color:var(--sub);border-radius:6px;padding:3px 8px;font-size:12px;white-space:nowrap}
+.aHot100{font-weight:600}
+.aHot100.included{background:var(--mist);color:var(--mint)}
 .aDiff,.aChips .aDiff{display:inline-flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--gradeColor) 12%,transparent);color:var(--gradeColor);font-size:12px;line-height:1.5;border-radius:7px;padding:4px 9px;white-space:nowrap}
 .easy,.g3{--gradeColor:var(--green)}.medium,.g2{--gradeColor:var(--orange)}.hard,.g1{--gradeColor:var(--red)}
 .aDot{display:inline-flex;width:13px;height:13px;border:1.5px solid var(--muted);opacity:.6;border-radius:50%;flex:none;align-items:center;justify-content:center}
@@ -194,7 +196,7 @@ body.inAlgo main{max-width:1850px;width:calc(100% - 36px);padding:0;height:calc(
  .aTitle{gap:12px}.aTitle img{width:80px;height:67px;border-radius:14px}
  .aHeading .aTitle h1{font-size:30px}
  #aLists.withIndex{grid-template-columns:minmax(0,1fr) 175px;gap:15px}
- .algobase .aTags span:nth-child(n+3){display:none}
+ .algobase .aTags span:nth-child(n+4){display:none}
  .aFilters{gap:7px}
  .aFilters select{max-width:130px;padding:0 6px}
  .aSources button{padding-inline:12px}

@@ -248,6 +248,16 @@ async function run(b,folder){
    const prefs=owner?saved['jj.admin.preferences.v1']:{study:saved['jj.guest.preferences.v1'],space:saved['zhizhan.space.v1']}
    assert.deepEqual(prefs.study,study)
    for(const [k,v] of Object.entries({...space,plush:false}))assert.deepEqual(prefs.space[k],v)
+   // The algorithm list can mount before the account preferences arrive.
+   await p.act('go','algo')
+   await p.waitForSelector('.aTitle em')
+   if(owner)await p.context().route('**/api/library?view=index',async route=>{
+    await p.waitForSelector('.aTitle em')
+    await route.fallback()
+   })
+   await p.reload({waitUntil:'networkidle'})
+   assert.equal(await p.innerText('.aTitle em'),'CodeTop')
+   assert.equal(await p.locator('.aRow').count(),121)
    await p.context().close()
   }
   console.log('Upgrade passed: guest and owner theme, font, layout, scene, recitation and algorithm settings')
