@@ -18,6 +18,7 @@ async function newPage(context){
 }
 
 function migrated(openSite,dbpath){
+ const latest=6
  const db=new DatabaseSync(dbpath)
  const ending='避免创建不需要的 Bean。'
  const tail='</p></li></ul></aside>'
@@ -29,7 +30,7 @@ function migrated(openSite,dbpath){
  db.prepare('INSERT INTO site_learning VALUES(1,12,?)').run(JSON.stringify({'grades/11-0':3,'stars/11-0':true,title:'已保存的标题'}))
  db.exec("INSERT INTO site_sessions VALUES('fixture',10); INSERT INTO site_throttle VALUES('example',1,20)")
  insert.run('q19-6',4,JSON.stringify(old))
- const prior=()=>fs.readdirSync(path.dirname(dbpath)).filter(x=>x.startsWith(path.basename(dbpath)+'.pre-v5-')&&x.endsWith('.bak'))
+ const prior=()=>fs.readdirSync(path.dirname(dbpath)).filter(x=>x.startsWith(path.basename(dbpath)+'.pre-v'+latest+'-')&&x.endsWith('.bak'))
  openSite(dbpath).close()
  assert.equal(prior().length,1)
  const file=path.join(path.dirname(dbpath),prior()[0])
@@ -39,7 +40,7 @@ function migrated(openSite,dbpath){
   assert.equal(snapshot.prepare('PRAGMA integrity_check').get().integrity_check,'ok')
   assert.equal(snapshot.prepare('PRAGMA user_version').get().user_version,1)
   assert.equal(snapshot.prepare("SELECT name FROM sqlite_master WHERE name='site_posts'").get(),undefined)
-  assert.equal(db.prepare('PRAGMA user_version').get().user_version,5)
+  assert.equal(db.prepare('PRAGMA user_version').get().user_version,latest)
   for(const table of ['site_owner','site_learning','site_edits','site_sessions','site_throttle']){
    const rows=conn=>conn.prepare('SELECT * FROM '+table).all()
    assert.equal(rows(snapshot).length,1)
@@ -83,7 +84,7 @@ function migrated(openSite,dbpath){
  openSite(dbpath).close()
  assert.deepEqual(juc(),custom)
  assert.deepEqual(mq(),repaired)
- assert.equal(db.prepare('PRAGMA user_version').get().user_version,5)
+ assert.equal(db.prepare('PRAGMA user_version').get().user_version,latest)
  for(const key of ['q15-1','q15-3','q15-4','q15-7','q16-22','q17-1']){
   insert.run(key,key==='q16-22'?2:1,JSON.stringify(edited))
  }
@@ -92,7 +93,48 @@ function migrated(openSite,dbpath){
  db.exec('PRAGMA user_version=4')
  openSite(dbpath).close()
  assert.deepEqual(edits(),before,'Keep independent edits even when the revision number matches')
- assert.equal(db.prepare('PRAGMA user_version').get().user_version,5)
+ assert.equal(db.prepare('PRAGMA user_version').get().user_version,latest)
+ // Exercise a real v5 Java revision, a changed body and a newer save.
+ const java=`import java.util.*;
+class Solution {
+    public int findKthLargest(int[] nums, int k) {
+    PriorityQueue<Integer> queue = new PriorityQueue<>();
+    for (int num : nums) {
+        queue.offer(num);
+        if (queue.size() > k) {
+            queue.poll();
+        }
+    }
+    return queue.peek();
+}
+    public static void main(String[] args) {
+        Solution s = new Solution();
+        int[] nums = {3, 2, 1, 5, 6, 4};
+        int k = 2;
+        int result = s.findKthLargest(nums, k);
+        System.out.println(result); // 5
+    }
+}`
+ insert.run('z215',1,JSON.stringify({body:'<p>自定义题解</p>'}))
+ insert.run('j5',1,JSON.stringify({code:'// independent edit'}))
+ insert.run('j215',6,JSON.stringify({code:java}))
+ const saved=edits()
+ db.exec('PRAGMA user_version=5')
+ openSite(dbpath).close()
+ assert.deepEqual(edits(),saved,'Never annotate different text or a newer save')
+ db.exec("UPDATE site_edits SET rev=5 WHERE id='j215'; PRAGMA user_version=5")
+ openSite(dbpath).close()
+ const after=edits()
+ assert.deepEqual(after.filter(r=>r.id!=='j215'),saved.filter(r=>r.id!=='j215'))
+ const updated=after.find(r=>r.id==='j215')
+ assert.equal(updated.rev,6)
+ const annotated=JSON.parse(updated.fields).code
+ assert.match(annotated,/超过 k 个就淘汰最小值/)
+ assert.match(annotated,/return queue\.peek\(\); \/\/ 这 k 个数里最小的就是第 k 大/)
+ assert.equal(annotated.replace(/^ *\/\/.*\n/gm,'').replace(/ \/\/ (?:小顶堆|这 k 个).*$/gm,''),java)
+ openSite(dbpath).close()
+ assert.deepEqual(edits(),after,'Do not append comments twice')
+ console.log('Upgrade passed: annotate reviewed Java once, preserve newer saves and custom explanations')
  db.exec('DELETE FROM site_learning; DELETE FROM site_edits; DELETE FROM site_sessions; DELETE FROM site_throttle; PRAGMA user_version=0')
  console.log('Upgrade passed: private v1 snapshot, WAL, same owner, sessions, edits, records and no duplicate on restart')
  // Existing ECS databases predate the publication table.
@@ -101,7 +143,7 @@ function migrated(openSite,dbpath){
  openSite(dbpath).close()
  assert.equal(read().rev,2)
  assert.equal(db.prepare('SELECT count(*) AS n FROM site_posts').get().n,0)
- assert.equal(db.prepare('PRAGMA user_version').get().user_version,5)
+ assert.equal(db.prepare('PRAGMA user_version').get().user_version,latest)
  assert.equal(JSON.parse(read().fields).body,'<aside><ul><li><p>'+ending+tail)
  db.prepare("UPDATE site_edits SET fields=?,rev=3 WHERE id='q19-6'").run(JSON.stringify(old))
  db.exec('PRAGMA user_version=0') // Simulate an unmigrated database with a manual edit.

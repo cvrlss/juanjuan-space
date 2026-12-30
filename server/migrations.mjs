@@ -2,7 +2,7 @@ import {readFileSync,writeFileSync,unlinkSync} from 'node:fs'
 import {createHash,randomUUID} from 'node:crypto'
 
 // Append-only. SQLite's user_version tracks the migrations applied on ECS.
-const migrations=[repairSpringEnding,createPosts,restoreOrderedConsumption,publishJucRevision,publishInterviewRevision]
+const migrations=[repairSpringEnding,createPosts,restoreOrderedConsumption,publishJucRevision,publishInterviewRevision,annotateJava]
 
 function createPosts(db){
  const sql=typeof JJ_POSTS_SQL==='string'?JJ_POSTS_SQL:
@@ -127,4 +127,50 @@ function useRevisedAnswers(db,prior){
   if(typeof body==='string'&&createHash('sha256').update(body).digest('hex')===digest)
    publish.run(id,rev)
  }
+}
+
+// Published Java overrides shadow the static answers. Only append comments to
+// the reviewed versions. Line numbers refer to the original, SHA-pinned text.
+function annotateJava(db){
+ const read=db.prepare("SELECT json_extract(fields,'$.code') AS code FROM site_edits WHERE id=? AND rev=?")
+ const update=db.prepare(`UPDATE site_edits SET fields=json_set(fields,'$.code',?),
+   rev=rev+1,updated=unixepoch() WHERE id=? AND rev=?`)
+ function add(id,rev,digest,comments){
+  const code=read.get(id,rev)?.code
+  if(typeof code!=='string'||createHash('sha256').update(code).digest('hex')!==digest)return
+  const lines=code.split('\n')
+  for(const [line,suffix] of comments)lines[line-1]+=suffix
+  update.run(lines.join('\n'),id,rev)
+ }
+ add('j3',4,'3176474caae8e18827ce192700fd4ce4c97ae7c8a3d03d57e37e0c4bb40cc9fc',[
+  [5,' // 保存当前窗口内的字符'],
+  [8,'\n            // 重复字符可能在窗口中间，左端要一直移过它上一次出现的位置'],
+  [14,' // 两个端点都算在窗口内']
+ ])
+ add('j146',6,'3aeac38820d33d41914cbc38160d7162cd52d651a9bc73e2b5970445eaba49d3',[
+  [25,'\n            // 此时 head.next 仍是原来的首节点，要先改它的前驱'],
+  [42,' // 保存链表节点本身，找到后可直接摘下并移到头部']
+ ])
+ add('j206',7,'20cdbd11b60709873340c9651b62bd23e5709974ce70d18ff1c4f55d202ef9e3',[
+  [11,' // 已反转部分的头，第一轮让原头节点指向 null'],
+  [14,' // 改变指向前，先保存未处理部分的入口'],
+  [19,' // cur 到达 null 时，pre 就是新的头节点']
+ ])
+ add('j215',5,'2bc820c7e59d8d73f19bdc4279a1635bc908d0f5d5061a9bda72f7110aec7618',[
+  [4,' // 小顶堆，堆顶是保留元素中最小的'],
+  [6,'\n        // 超过 k 个就淘汰最小值，保留目前最大的 k 个数'],
+  [11,' // 这 k 个数里最小的就是第 k 大']
+ ])
+ add('j25',3,'579658188c82979bda748efc2b95b253696d127ec5759bbebe66930cd6a94f6d',[
+  [21,'\n        // 先确认有完整的 k 个节点再反转，避免改动末尾不足一组的节点'],
+  [31,' // 先保存后继，避免反转时丢失剩余节点']
+ ])
+ add('j15',4,'f581c9a992c996e918a54183bd0d52403ca51fabcfa612ff3c859252b10ffd46',[
+  [7,'\n            // 数组已排序，若 nums[i] 已经大于 0，从 i 开始任取三个数的和都大于 0'],
+  [18,'\n                // 和偏小就右移 j，和偏大就左移 k']
+ ])
+ // The owner already annotated the centers and expansion bounds in LC5.
+ add('j5',1,'a7ba15b572a4e088281a9b8aef4c5339fb326b9a98c0b5d631dde35f3e6c43b1',[
+  [11,'\n                // 奇数时 i 是中心，偶数时 i 是左中心，向左退 (size - 1) / 2 格得到起点']
+ ])
 }
