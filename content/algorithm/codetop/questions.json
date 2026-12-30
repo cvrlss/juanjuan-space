@@ -361,19 +361,18 @@
     "images": [],
     "diagrams": [],
     "solution": [
-      "解法 · 顺序扫描 + 溢出判断",
-      "跳过开头的空格，最多读取一个正负号。随后只处理连续的数字字符，遇到其他字符就停止。",
-      "用 long 累积数值，每读一位就检查是否需要截断到有符号整数边界。未读到数字时结果保持 0。",
+      "解法 · 有限状态机",
+      "把字符分成空格、正负号、数字、其他四类。每读一个字符，就按当前状态和字符类型查 next 表，决定接下来做什么。",
+      "进入符号状态时记录正负号，进入数字状态时将数字追加到 value。每次都按正负号限制数值范围，进入结束状态就停止。",
       "时间复杂度 O(n)，辅助空间 O(n)，包括字符数组。"
     ],
     "supplement": [
-      "“   -042” → 跳过空格 → 负号 → 0 → 4 → 42 → -42"
+      "“   -042” → 跳过开头空格 → 读到负号\n依次读入 0、4、2 → value 为 42 → 返回 -42"
     ],
     "official": "https://leetcode.cn/problems/string-to-integer-atoi/solutions/183164/zi-fu-chuan-zhuan-huan-zheng-shu-atoi-by-leetcode-/",
     "description": "实现 `myAtoi(s)`。跳过开头的空格，读取至多一个正负号，再连续读取十进制数字，遇到其他字符就停止。没有读到数字时返回 0。超出 32 位有符号整数范围时，返回最接近的边界值。\n\n### 示例\n\n- 输入：`s = \"   -042\"`，输出：`-42`\n- 输入：`s = \"1337c0d3\"`，输出：`1337`，解释：在 c 处停止，后面的数字不再处理。\n- 输入：`s = \"words and 987\"`，输出：`0`\n- 输入：`s = \"-91283472332\"`，输出：`-2147483648`\n\n### 提示\n\n- `0 <= s.length <= 200`\n- 输入包含英文字母、数字、空格、正负号或小数点。\n- 有效结果范围为 `[-2³¹, 2³¹ - 1]`。",
-    "code": "import java.util.*;\nclass Solution {\n    public int myAtoi(String s) {\n        char[] chars = s.toCharArray();\n        int i = 0, sign = 1;\n        // 只跳过开头的空格，数字中间的空格会结束读取\n        while (i < chars.length && chars[i] == ' ') {\n            i++;\n        }\n        // 正负号最多读一次，第二个符号会让数字扫描停止\n        if (i < chars.length && (chars[i] == '+' || chars[i] == '-')) {\n            sign = chars[i] == '-' ? -1 : 1;\n            i++;\n        }\n        long value = 0;\n        while (i < chars.length && chars[i] >= '0' && chars[i] <= '9') {\n            value = value * 10 + chars[i] - '0'; // 将字符转为数字，拼到已有数字的末尾\n            // 及时截断，超长的数字串也不会让 long 溢出\n            if (value > Integer.MAX_VALUE) {\n                return sign == 1 ? Integer.MAX_VALUE : Integer.MIN_VALUE;\n            }\n            i++;\n        }\n        return (int) value * sign;\n    }\n    public static void main(String[] args) {\n        System.out.println(new Solution().myAtoi(\"   -042\")); // -42\n    }\n}",
-    "output": "-42",
-    "change": "按空格、符号、数字的顺序扫描，省去状态转移表。"
+    "code": "import java.util.*;\nclass Solution {\n    public int myAtoi(String s) {\n        final int START = 0, SIGN = 1, NUMBER = 2, END = 3;\n        // 行依次是初始、已读符号、正在读数字，列依次是空格、符号、数字、其他\n        int[][] next = {\n            {START, SIGN, NUMBER, END},\n            {END,   END,  NUMBER, END},\n            {END,   END,  NUMBER, END}\n        };\n        int state = START, sign = 1;\n        long value = 0;\n        char[] chars = s.toCharArray();\n        for (int i = 0; i < chars.length; i++) {\n            char c = chars[i];\n            int col;\n            if (c == ' ') {\n                col = 0;\n            }\n            else if (c == '+' || c == '-') {\n                col = 1;\n            }\n            else if (c >= '0' && c <= '9') {\n                col = 2;\n            }\n            else {\n                col = 3;\n            }\n            state = next[state][col]; // 根据当前状态和字符类型决定下一步\n            if (state == END) {\n                break;\n            }\n            if (state == SIGN) {\n                sign = c == '-' ? -1 : 1;\n            }\n            if (state == NUMBER) {\n                // 负数能多表示一个绝对值，先转为 long 再取反\n                long limit = sign > 0 ? Integer.MAX_VALUE : -(long) Integer.MIN_VALUE;\n                value = Math.min(limit, value * 10 + (c - '0')); // 每读一位就限制范围，防止长数字串溢出\n            }\n        }\n        return (int) (sign * value);\n    }\n    public static void main(String[] args) {\n        System.out.println(new Solution().myAtoi(\"   -042\")); // -42\n    }\n}",
+    "output": "-42"
   },
   {
     "id": 611,

@@ -182,17 +182,16 @@
       "42-d1.png"
     ],
     "solution": [
-      "解法 · 前后缀最大值",
-      "正向求每个位置左侧的最高柱，反向求右侧的最高柱。两个数组都包含当前位置。",
-      "每个位置的水位由较低的那一侧决定，用两侧最大值的较小者减去当前高度再累加。由于包含自身，差值不会为负。",
+      "解法 · 先判断两侧挡板再计算积水",
+      "从左、右各扫描一次，得到前缀和后缀最大高度。对位置 i，用 leftMax[i - 1] 和 rightMax[i + 1] 查看左右两侧最高的挡板。",
+      "只要有一侧不高于当前柱子，就不能积水。否则取较低挡板的高度减去当前高度，加到 ans 上。",
       "时间复杂度 O(n)，辅助空间 O(n)。"
     ],
     "supplement": [
       "柱高  0 1 0 2 1 0 1 3 2 1 2 1\n积水  0 0 1 0 1 2 1 0 0 1 0 0    合计 6"
     ],
-    "code": "import java.util.*;\nclass Solution {\n    public int trap(int[] height) {\n        int n = height.length;\n        int[] leftMax = new int[n]; // leftMax[i] 是区间 [0, i] 内的最高柱\n        leftMax[0] = height[0];\n        for (int i = 1; i < n; i++) {\n            leftMax[i] = Math.max(leftMax[i - 1], height[i]);\n        }\n        int[] rightMax = new int[n]; // rightMax[i] 是区间 [i, n - 1] 内的最高柱\n        rightMax[n - 1] = height[n - 1];\n        for (int i = n - 2; i >= 0; i--) {\n            rightMax[i] = Math.max(rightMax[i + 1], height[i]);\n        }\n        int ans = 0;\n        for (int i = 1; i < n - 1; i++) {\n            // 水位取两侧较低的最高柱。两侧都包含自身，积水量不会为负\n            ans += Math.min(leftMax[i], rightMax[i]) - height[i];\n        }\n        return ans;\n    }\n    public static void main(String[] args) {\n        Solution s = new Solution();\n        int[] height = {0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1};\n        System.out.println(s.trap(height)); // 6\n    }\n}",
-    "output": "6",
-    "change": "前后缀最大值都包含当前柱子，省去额外的高度判断。"
+    "code": "import java.util.*;\nclass Solution {\n    public int trap(int[] height) {\n        int n = height.length;\n        int[] leftMax = new int[n]; // leftMax[i] 是区间 [0, i] 内的最高柱\n        leftMax[0] = height[0];\n        for (int i = 1; i < n; i++) {\n            leftMax[i] = Math.max(leftMax[i - 1], height[i]);\n        }\n        int[] rightMax = new int[n]; // rightMax[i] 是区间 [i, n - 1] 内的最高柱\n        rightMax[n - 1] = height[n - 1];\n        for (int i = n - 2; i >= 0; i--) {\n            rightMax[i] = Math.max(rightMax[i + 1], height[i]);\n        }\n        int ans = 0;\n        for (int i = 1; i < n - 1; i++) {\n            // 两侧都要有比当前柱子高的挡板，才能积水\n            if (height[i] >= leftMax[i - 1] || height[i] >= rightMax[i + 1]) {\n                continue;\n            }\n            // 水位由左右两侧较低的挡板决定\n            ans += Math.min(leftMax[i - 1], rightMax[i + 1]) - height[i];\n        }\n        return ans;\n    }\n    public static void main(String[] args) {\n        Solution s = new Solution();\n        int[] height = {0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1};\n        System.out.println(s.trap(height)); // 6\n    }\n}",
+    "output": "6"
   },
   {
     "id": 3,
@@ -320,17 +319,16 @@
     ],
     "diagrams": [],
     "solution": [
-      "解法 · 滑动窗口 + 缺口计数",
-      "need 记录各字符还缺几次，missing 记录总共还缺几个字符。右端加入一个仍有缺口的字符时，missing 减一，多余的字符只使对应计数变为负数。",
-      "当 missing 为 0，记录当前长度并尝试缩小左端。移出的字符使计数重新变为正数时，窗口失效，再继续向右扩展。",
-      "时间复杂度 O(m + n)，辅助空间 O(m + n)，包括字符数组。"
+      "解法 · 双哈希表滑动窗口",
+      "targetMap 记录目标字符需要的次数，windowMap 记录窗口里的次数。右端加入字符后，用 isFullStr 逐个检查目标字符是否足够。",
+      "窗口满足要求时，比较 curLen 和 minLen，记录更短窗口的起点和长度，再移出左端字符。窗口不满足时继续右移右端。",
+      "时间复杂度 O(m × d + n)，m、n 分别为源串和目标串长度，d 为目标串中不同字符数，辅助空间 O(m + n)，包括字符数组和两张表。"
     ],
     "supplement": [
       "ADOBECODEBANC 中覆盖 ABC\nADOBEC，长度 6 → EBANC，长度 5 → BANC，长度 4"
     ],
-    "code": "import java.util.*;\nclass Solution {\n    public String minWindow(String s, String t) {\n        if (t.isEmpty() || s.length() < t.length()) {\n            return \"\";\n        }\n        char[] chars = s.toCharArray();\n        int[] need = new int[128]; // need[c] 为正表示还缺多少个 c，为负表示窗口内有多余的 c\n        for (char c : t.toCharArray()) {\n            need[c]++;\n        }\n        int missing = t.length(); // 缺少的字符总次数，重复字符也要逐个计算\n        int left = 0, start = 0, minLen = Integer.MAX_VALUE;\n        for (int right = 0; right < chars.length; right++) {\n            char c = chars[right];\n            // 只有当前仍缺少的字符才能减少缺口\n            if (need[c] > 0) {\n                missing--;\n            }\n            need[c]--;\n            // 字符已全部覆盖，边记录最短窗口边尝试收缩左端\n            while (missing == 0) {\n                if (right - left + 1 < minLen) {\n                    start = left;\n                    minLen = right - left + 1;\n                }\n                char out = chars[left++];\n                need[out]++;\n                if (need[out] > 0) { // 移出的是必需字符时，窗口重新变得不完整\n                    missing++;\n                }\n            }\n        }\n        return minLen == Integer.MAX_VALUE ? \"\" : s.substring(start, start + minLen);\n    }\n    public static void main(String[] args) {\n        Solution s = new Solution();\n        String str = \"ADOBECODEBANC\";\n        String t = \"ABC\";\n        System.out.println(s.minWindow(str, t)); // BANC\n    }\n}",
-    "output": "BANC",
-    "change": "用一个缺口计数判断窗口是否满足要求，避免每次移动都遍历目标字符表。"
+    "code": "import java.util.*;\nclass Solution {\n    public String minWindow(String s, String t) {\n        int sLen = s.length();\n        int tLen = t.length();\n        if (sLen == 0 || tLen == 0) {\n            return \"\";\n        }\n        Map<Character, Integer> targetMap = new HashMap<>(); // 目标串中每个字符需要的次数\n        Map<Character, Integer> windowMap = new HashMap<>(); // 窗口中每个字符出现的次数\n        for (int i = 0; i < tLen; ++i) {\n            char ch = t.charAt(i);\n            targetMap.put(ch, targetMap.getOrDefault(ch, 0) + 1);\n        }\n        int start = 0, minLen = Integer.MAX_VALUE; // 最短覆盖子串的起点和长度\n        char[] chars = s.toCharArray();\n        int left = 0, right = 0;\n        while (right < sLen) {\n            char rightChar = chars[right];\n            windowMap.put(rightChar, windowMap.getOrDefault(rightChar, 0) + 1);\n            // 字符已全部覆盖，边记录最短窗口边尝试收缩左端\n            while (isFullStr(targetMap, windowMap)) {\n                int curLen = right - left + 1;\n                if (curLen < minLen) {\n                    start = left;\n                    minLen = curLen;\n                }\n                char leftChar = chars[left];\n                windowMap.put(leftChar, windowMap.get(leftChar) - 1);\n                left++;\n            }\n            right++;\n        }\n        if (minLen == Integer.MAX_VALUE) {\n            return \"\";\n        }\n        return s.substring(start, start + minLen);\n    }\n    // 逐个检查目标字符的出现次数，重复字符也要算足\n    public boolean isFullStr(Map<Character, Integer> targetMap, Map<Character, Integer> windowMap) {\n        for (Map.Entry<Character, Integer> key : targetMap.entrySet()) {\n            Character ch = key.getKey();\n            Integer value = key.getValue();\n            if (windowMap.containsKey(ch)) {\n                Integer windowCount = windowMap.get(ch);\n                if (windowCount < value) {\n                    return false;\n                }\n            }\n            else {\n                return false;\n            }\n        }\n        return true;\n    }\n    public static void main(String[] args) {\n        Solution s = new Solution();\n        String str = \"ADOBECODEBANC\";\n        String t = \"ABC\";\n        System.out.println(s.minWindow(str, t)); // BANC\n    }\n}",
+    "output": "BANC"
   },
   {
     "id": 53,
@@ -435,17 +433,16 @@
     ],
     "diagrams": [],
     "solution": [
-      "解法 · 前缀积 + 滚动后缀积",
-      "先从左向右，让 ans[i] 等于 i 左侧所有元素的乘积。空乘积设为 1。",
-      "从右向左再乘上 i 右侧所有元素的乘积。先更新答案，再把当前元素乘入 right。整个过程不需要除法，数组中有零也适用。",
-      "时间复杂度 O(n)，辅助空间 O(1)，复用结果数组。"
+      "解法 · 前缀积和后缀积数组",
+      "从左往右算 pre[i]，保存下标 i 左侧的元素乘积。从右往左算 suf[i]，保存下标 i 右侧的元素乘积。",
+      "两边都不包含当前数，直接相乘就得到 ans[i]。首项左边和末项右边都没有元素，乘积按 1 计算。",
+      "时间复杂度 O(n)，辅助空间 O(n)，使用两个辅助数组。"
     ],
     "supplement": [
       "输入     [1,2,3,4]\n左侧乘积 [1,1,2,6]\n右侧乘积 [24,12,4,1] → 逐位相乘得到 [24,12,8,6]"
     ],
-    "code": "import java.util.*;\nclass Solution {\n    public int[] productExceptSelf(int[] nums) {\n        int n = nums.length;\n        int[] ans = new int[n];\n        ans[0] = 1; // 第一个数左边没有元素，空乘积为 1\n        // 第一遍让 ans[i] 只保存下标 i 左侧所有数的乘积\n        for (int i = 1; i < n; i++) {\n            ans[i] = ans[i - 1] * nums[i - 1];\n        }\n        int right = 1; // 从右往左扫描时，right 保存 i 右侧所有数的乘积\n        for (int i = n - 1; i >= 0; i--) {\n            // 先乘右侧乘积，再把当前值计入下一轮\n            ans[i] *= right;\n            right *= nums[i];\n        }\n        return ans;\n    }\n    public static void main(String[] args) {\n        Solution s = new Solution();\n        int[] nums = {1, 2, 3, 4};\n        System.out.println(Arrays.toString(s.productExceptSelf(nums))); // [24, 12, 8, 6]\n    }\n}",
-    "output": "[24, 12, 8, 6]",
-    "change": "复用输出数组存左侧乘积，右侧只留一个变量，额外空间从 O(n) 降到 O(1)。"
+    "code": "import java.util.*;\nclass Solution {\n    public int[] productExceptSelf(int[] nums) {\n        int n = nums.length;\n        int[] pre = new int[n]; // pre[i] 保存 i 左侧所有数的乘积\n        pre[0] = 1; // 左侧没有元素，空乘积为 1\n        for (int i = 1; i < n; i++) {\n            pre[i] = pre[i - 1] * nums[i - 1];\n        }\n        int[] suf = new int[n]; // suf[i] 保存 i 右侧所有数的乘积\n        suf[n - 1] = 1;\n        for (int i = n - 2; i >= 0; i--) {\n            suf[i] = suf[i + 1] * nums[i + 1];\n        }\n        int[] ans = new int[n];\n        for (int i = 0; i < n; i++) {\n            ans[i] = pre[i] * suf[i]; // 两边都不包含 nums[i]\n        }\n        return ans;\n    }\n    public static void main(String[] args) {\n        Solution s = new Solution();\n        int[] nums = {1, 2, 3, 4};\n        System.out.println(Arrays.toString(s.productExceptSelf(nums))); // [24, 12, 8, 6]\n    }\n}",
+    "output": "[24, 12, 8, 6]"
   },
   {
     "id": 41,
@@ -1094,17 +1091,17 @@
     ],
     "diagrams": [],
     "solution": [
-      "解法 · 显式栈后序遍历",
-      "用栈模拟递归，先算孩子再算父节点，避免很深的树耗尽调用栈。用表保存高度，空子树高度为 0。",
-      "经过当前节点的最长路径边数等于左右高度之和。向父节点提供的高度只能取较高的一侧再加一。",
-      "时间复杂度 平均 O(n)，辅助空间 O(n)，包含各节点高度。"
+      "解法 · 递归求高度与直径",
+      "空树高度为 0。用 height 递归求左右子树高度，二者之和就是经过当前节点的最长路径的边数。",
+      "用这条路径更新 ans。向父节点返回时，只能带上较高一侧的高度，再加当前节点这一层。",
+      "时间复杂度 O(n)，辅助空间 O(h)，递归栈。"
     ],
     "supplement": [
       "节点 2 的左右高度为 1、1 → 高度 2\n根 1 的左右高度为 2、1 → 直径 3 条边，对应 4 → 2 → 1 → 3"
     ],
-    "code": "import java.util.*;\nclass TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) {\n        this.val = val;\n    }\n    TreeNode(int val, TreeNode left, TreeNode right) {\n        this.val = val;\n        this.left = left;\n        this.right = right;\n    }\n}\nclass Solution {\n    public int diameterOfBinaryTree(TreeNode root) {\n        if (root == null) {\n            return 0;\n        }\n        int ans = 0;\n        Deque<TreeNode> stack = new ArrayDeque<>();\n        // height 记录以各节点为根的子树高度，按节点数计算\n        Map<TreeNode, Integer> height = new HashMap<>();\n        height.put(null, 0);\n        stack.push(root);\n        while (!stack.isEmpty()) {\n            TreeNode cur = stack.peek();\n            // 两个孩子的结果都准备好，才计算当前节点\n            if (!height.containsKey(cur.left)) {\n                stack.push(cur.left);\n            }\n            else if (!height.containsKey(cur.right)) {\n                stack.push(cur.right);\n            }\n            else {\n                stack.pop();\n                int left = height.get(cur.left);\n                int right = height.get(cur.right);\n                // 直径按边计，两棵子树的高度之和是经过当前节点的最长路径\n                ans = Math.max(ans, left + right);\n                // 向父节点延伸时只能选一侧，不能把左右两条路径都带上去\n                height.put(cur, Math.max(left, right) + 1);\n            }\n        }\n        return ans;\n    }\n    public static void main(String[] args) {\n        Solution s = new Solution();\n        TreeNode root =\n                new TreeNode(1, new TreeNode(2, new TreeNode(4), new TreeNode(5)), new TreeNode(3));\n        System.out.println(s.diameterOfBinaryTree(root)); // 3\n    }\n}",
+    "code": "import java.util.*;\nclass TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) {\n        this.val = val;\n    }\n    TreeNode(int val, TreeNode left, TreeNode right) {\n        this.val = val;\n        this.left = left;\n        this.right = right;\n    }\n}\nclass Solution {\n    private int ans;\n    public int diameterOfBinaryTree(TreeNode root) {\n        ans = 0;\n        height(root);\n        return ans;\n    }\n    public int height(TreeNode node) {\n        if (node == null) {\n            return 0;\n        }\n        // 递归返回子树高度，空树高度为 0\n        int leftDepth = height(node.left);\n        int rightDepth = height(node.right);\n        // 直径按边计，两棵子树高度之和是经过当前节点的最长路径\n        ans = Math.max(ans, leftDepth + rightDepth);\n        // 向父节点延伸时只能选一侧，再加上当前节点\n        return Math.max(leftDepth, rightDepth) + 1;\n    }\n    public static void main(String[] args) {\n        Solution s = new Solution();\n        TreeNode root =\n                new TreeNode(1, new TreeNode(2, new TreeNode(4), new TreeNode(5)), new TreeNode(3));\n        System.out.println(s.diameterOfBinaryTree(root)); // 3\n    }\n}",
     "output": "3",
-    "change": "后序遍历用显式栈记录进度，避免深树耗尽调用栈。高度按节点计算，直径按边计算。"
+    "change": "最长路径不一定经过根节点，因此每个节点都要更新一次答案。极深的树可能使 Java 默认调用栈溢出。"
   },
   {
     "id": 102,
@@ -1182,17 +1179,16 @@
     ],
     "diagrams": [],
     "solution": [
-      "解法 · 迭代中序遍历",
-      "一路向左压栈，走到空节点就弹栈访问，再转向右子树。用 pre 保存上一个访问到的节点。",
-      "二叉搜索树的中序序列严格递增。如果前一个值大于等于当前值，直接返回 false，不必保存整个序列。",
-      "时间复杂度 O(n)，辅助空间 O(h)，显式栈。"
+      "解法 · 递归中序遍历后检查升序",
+      "按左子树、根节点、右子树的顺序递归，把访问到的值依次放入 inorderList。",
+      "从头比较相邻元素。只要前一个值大于或等于后一个值，就返回 false。全部严格递增才是二叉搜索树。",
+      "时间复杂度 O(n)，辅助空间 O(n)，包括中序列表和递归栈。"
     ],
     "supplement": [
       "根 2 的左孩子为 1，右孩子为 3\n中序 1 → 2 → 3，严格递增"
     ],
-    "code": "import java.util.*;\nclass TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) {\n        this.val = val;\n    }\n    TreeNode(int val, TreeNode left, TreeNode right) {\n        this.val = val;\n        this.left = left;\n        this.right = right;\n    }\n}\nclass Solution {\n    public boolean isValidBST(TreeNode root) {\n        Deque<TreeNode> stack = new ArrayDeque<>();\n        TreeNode cur = root, pre = null; // pre 指向中序遍历的上一个节点\n        while (cur != null || !stack.isEmpty()) {\n            // 先把左边这条路径压栈，保证左子树先被访问\n            while (cur != null) {\n                stack.push(cur);\n                cur = cur.left;\n            }\n            cur = stack.pop();\n            // 中序遍历的相邻节点必须严格递增\n            if (pre != null && pre.val >= cur.val) {\n                return false;\n            }\n            pre = cur;\n            cur = cur.right;\n        }\n        return true;\n    }\n    public static void main(String[] args) {\n        Solution s = new Solution();\n        TreeNode root = new TreeNode(2, new TreeNode(1), new TreeNode(3));\n        System.out.println(s.isValidBST(root)); // true\n    }\n}",
-    "output": "true",
-    "change": "中序遍历只需保留前一个节点，出现逆序或重复即可提前结束。"
+    "code": "import java.util.*;\nclass TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) {\n        this.val = val;\n    }\n    TreeNode(int val, TreeNode left, TreeNode right) {\n        this.val = val;\n        this.left = left;\n        this.right = right;\n    }\n}\nclass Solution {\n    private List<Integer> inorderList;\n    public boolean isValidBST(TreeNode root) {\n        inorderList = new ArrayList<>();\n        // 按左子树、根节点、右子树的顺序收集节点值\n        performInorderTraversal(root);\n        for (int i = 0; i < inorderList.size() - 1; i++) {\n            // 中序遍历的相邻节点必须严格递增\n            if (inorderList.get(i) >= inorderList.get(i + 1)) {\n                return false;\n            }\n        }\n        return true;\n    }\n    private void performInorderTraversal(TreeNode node) {\n        if (node == null) {\n            return;\n        }\n        performInorderTraversal(node.left);\n        inorderList.add(node.val);\n        performInorderTraversal(node.right);\n    }\n    public static void main(String[] args) {\n        Solution s = new Solution();\n        TreeNode root = new TreeNode(2, new TreeNode(1), new TreeNode(3));\n        System.out.println(s.isValidBST(root)); // true\n    }\n}",
+    "output": "true"
   },
   {
     "id": 230,
@@ -1212,17 +1208,16 @@
     ],
     "diagrams": [],
     "solution": [
-      "解法 · 中序遍历提前停止",
-      "二叉搜索树的中序访问顺序就是升序。沿左子树压栈，弹栈时才真正访问当前节点。",
-      "每弹出一个节点就把 k 减一，减到 0 立即返回当前值。否则转向右子树，无需遍历剩余所有节点。",
-      "时间复杂度 O(h + k)，h 为树高，辅助空间 O(h)。"
+      "解法 · 递归中序遍历后按下标取值",
+      "递归遍历左子树，记录当前节点，再遍历右子树。把节点值依次加入 ans，得到从小到大的序列。",
+      "第一个元素的下标为 0，所以第 k 小的元素位于下标 k - 1。",
+      "时间复杂度 O(n)，辅助空间 O(n)，包括中序列表和递归栈。"
     ],
     "supplement": [
-      "根 3 → 沿左侧压入 1 → 第一次弹出 1\nk = 1，直接返回，无需访问 2、3、4"
+      "根节点 3，左子树为 1 和 2，右孩子为 4\n中序结果 [1, 2, 3, 4]\nk = 1 → 取下标 0 → 1"
     ],
-    "code": "import java.util.*;\nclass TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) {\n        this.val = val;\n    }\n    TreeNode(int val, TreeNode left, TreeNode right) {\n        this.val = val;\n        this.left = left;\n        this.right = right;\n    }\n}\nclass Solution {\n    public int kthSmallest(TreeNode root, int k) {\n        Deque<TreeNode> stack = new ArrayDeque<>();\n        TreeNode cur = root;\n        // 二叉搜索树按中序遍历，节点值从小到大出现\n        while (cur != null || !stack.isEmpty()) {\n            while (cur != null) {\n                stack.push(cur);\n                cur = cur.left;\n            }\n            cur = stack.pop();\n            k--; // 每弹出一个节点就访问一个数，第 k 次弹出时得到答案\n            if (k == 0) {\n                return cur.val;\n            }\n            cur = cur.right;\n        }\n        return -1;\n    }\n    public static void main(String[] args) {\n        Solution s = new Solution();\n        TreeNode root = new TreeNode(3, new TreeNode(1, null, new TreeNode(2)), new TreeNode(4));\n        System.out.println(s.kthSmallest(root, 1)); // 1\n    }\n}",
-    "output": "1",
-    "change": "找到第 k 个值就返回，不再保存整棵树的中序结果。"
+    "code": "import java.util.*;\nclass TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) {\n        this.val = val;\n    }\n    TreeNode(int val, TreeNode left, TreeNode right) {\n        this.val = val;\n        this.left = left;\n        this.right = right;\n    }\n}\nclass Solution {\n    private List<Integer> ans;\n    public int kthSmallest(TreeNode root, int k) {\n        ans = new ArrayList<>();\n        // 二叉搜索树的中序遍历结果从小到大排列\n        inorderTraversal(root);\n        return ans.get(k - 1); // 第 k 个数对应下标 k - 1\n    }\n    public void inorderTraversal(TreeNode root) {\n        if (root == null) {\n            return;\n        }\n        inorderTraversal(root.left);\n        ans.add(root.val);\n        inorderTraversal(root.right);\n    }\n    public static void main(String[] args) {\n        Solution s = new Solution();\n        TreeNode root = new TreeNode(3, new TreeNode(1, null, new TreeNode(2)), new TreeNode(4));\n        System.out.println(s.kthSmallest(root, 1)); // 1\n    }\n}",
+    "output": "1"
   },
   {
     "id": 199,
@@ -1305,17 +1300,17 @@
       "105-d1.png"
     ],
     "solution": [
-      "解法 · 前序定根 + 中序划分",
-      "预先用哈希表记录每个值在中序数组的位置。前序区间的第一个数是根，根在中序区间中把左右子树分开。",
-      "左子树的节点数为 mid - left。前序数组跳过根和这些节点，就得到右子树起点。递归只传下标，不复制子数组。",
-      "时间复杂度 平均 O(n)，辅助空间 O(n)，包括哈希表和递归栈。"
+      "解法 · 查找根节点并切分数组",
+      "前序数组的第一个数是根。找到它在中序数组中的位置，这个下标就是左子树的节点数 leftSize。",
+      "前序跳过根后取 leftSize 个数作为左子树，其余属于右子树。中序按根的位置切开，再分别递归构造两棵子树。",
+      "时间复杂度 最坏 O(n²)，辅助空间 最坏 O(n²)，偏斜树的多层递归会同时保留切片。"
     ],
     "supplement": [
-      "前序 [3,9,20,15,7]   中序 [9,3,15,20,7]\n根 3 → 左子树 [9]，右子树的前序从 20 开始\n20 的左孩子为 15，右孩子为 7"
+      "前序 [3,9,20,15,7]   中序 [9,3,15,20,7]\n根为 3，左子树有 1 个节点\n左子树  前序 [9]         中序 [9]\n右子树  前序 [20,15,7]   中序 [15,20,7]"
     ],
-    "code": "import java.util.*;\nclass TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) {\n        this.val = val;\n    }\n    TreeNode(int val, TreeNode left, TreeNode right) {\n        this.val = val;\n        this.left = left;\n        this.right = right;\n    }\n}\nclass Solution {\n    public TreeNode buildTree(int[] preorder, int[] inorder) {\n        Map<Integer, Integer> index = new HashMap<>(); // 按节点值找到中序下标，递归时无需重新扫描\n        for (int i = 0; i < inorder.length; i++) {\n            index.put(inorder[i], i);\n        }\n        return build(preorder, 0, 0, inorder.length - 1, index);\n    }\n    // start 是前序中的根下标，[left, right] 是当前子树的中序区间\n    private TreeNode build(int[] preorder, int start, int left, int right, Map<Integer, Integer> index) {\n        if (left > right) {\n            return null;\n        }\n        TreeNode root = new TreeNode(preorder[start]);\n        int mid = index.get(root.val);\n        int leftSize = mid - left; // 中序区间内，根左边的节点都属于左子树\n        root.left = build(preorder, start + 1, left, mid - 1, index);\n        // 前序数组中跳过根节点和整个左子树\n        root.right = build(preorder, start + 1 + leftSize, mid + 1, right, index);\n        return root;\n    }\n    static void printTree(TreeNode root, int depth) {\n        if (root == null) {\n            return;\n        }\n        printTree(root.right, depth + 1);\n        for (int i = 0; i < depth; i++) {\n            System.out.print(\"    \");\n        }\n        System.out.println(root.val);\n        printTree(root.left, depth + 1);\n    }\n    public static void main(String[] args) {\n        Solution s = new Solution();\n        int[] preorder = {3, 9, 20, 15, 7};\n        int[] inorder = {9, 3, 15, 20, 7};\n        printTree(s.buildTree(preorder, inorder), 0);\n    }\n}",
+    "code": "import java.util.*;\nclass TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) {\n        this.val = val;\n    }\n    TreeNode(int val, TreeNode left, TreeNode right) {\n        this.val = val;\n        this.left = left;\n        this.right = right;\n    }\n}\nclass Solution {\n    public TreeNode buildTree(int[] preorder, int[] inorder) {\n        int n = preorder.length;\n        if (n == 0) {\n            return null;\n        }\n        // 前序遍历的第一个节点是根节点\n        TreeNode root = new TreeNode(preorder[0]);\n        int leftSize = indexOf(inorder, preorder[0]); // 中序数组中，根左侧的节点数就是左子树大小\n        // 复制范围左闭右开，前序跳过第一个根节点\n        int[] preLeft = Arrays.copyOfRange(preorder, 1, 1 + leftSize);\n        int[] preRight = Arrays.copyOfRange(preorder, 1 + leftSize, n);\n        int[] inLeft = Arrays.copyOfRange(inorder, 0, leftSize);\n        int[] inRight = Arrays.copyOfRange(inorder, 1 + leftSize, n); // 跳过中序数组中的根节点\n        root.left = buildTree(preLeft, inLeft);\n        root.right = buildTree(preRight, inRight);\n        return root;\n    }\n    private int indexOf(int[] a, int x) {\n        for (int i = 0;; i++) {\n            if (a[i] == x) {\n                return i;\n            }\n        }\n    }\n    static void printTree(TreeNode root, int depth) {\n        if (root == null) {\n            return;\n        }\n        printTree(root.right, depth + 1);\n        for (int i = 0; i < depth; i++) {\n            System.out.print(\"    \");\n        }\n        System.out.println(root.val);\n        printTree(root.left, depth + 1);\n    }\n    public static void main(String[] args) {\n        Solution s = new Solution();\n        int[] preorder = {3, 9, 20, 15, 7};\n        int[] inorder = {9, 3, 15, 20, 7};\n        printTree(s.buildTree(preorder, inorder), 0);\n    }\n}",
     "output": "        7\n    20\n        15\n3\n    9",
-    "change": "用中序下标表代替逐层查找和数组切片，偏斜树上的总工作量从平方级降到平均线性。"
+    "change": "Arrays.copyOfRange 的结束下标不包含在复制范围内。"
   },
   {
     "id": 437,
@@ -1364,17 +1359,17 @@
     ],
     "diagrams": [],
     "solution": [
-      "解法 · 父节点映射 + 祖先集合",
-      "题目保证 p、q 都在树中。用栈遍历并登记每个孩子的父节点，找到两个目标即可停止。这样可以处理特别深的单链状树。",
-      "从 p 沿父指针上行，把包括自身在内的祖先加入集合。再从 q 开始往上走，第一个出现在集合中的节点就是最近公共祖先。",
-      "时间复杂度 平均 O(n)，辅助空间 O(n)。"
+      "解法 · 递归查找左右子树",
+      "遇到空节点、p 或 q 就返回当前节点。其他节点分别递归到左右子树，接收两边的查找结果。",
+      "两边都找到了目标，当前节点就是最近公共祖先。只有一边找到就返回那一边的结果，两边都没有就返回 null。",
+      "时间复杂度 O(n)，辅助空间 O(h)，递归栈。"
     ],
     "supplement": [
-      "从 5 向上记录 5 → 3\n从 1 向上查找 1 → 3，第一次命中 3"
+      "在根 3 的左子树找到 5，右子树找到 1\n左右结果都非空 → 最近公共祖先是 3"
     ],
-    "code": "import java.util.*;\nclass TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) {\n        this.val = val;\n    }\n    TreeNode(int val, TreeNode left, TreeNode right) {\n        this.val = val;\n        this.left = left;\n        this.right = right;\n    }\n}\nclass Solution {\n    public TreeNode lowestCommonAncestor(TreeNode root, TreeNode p, TreeNode q) {\n        Map<TreeNode, TreeNode> parent = new HashMap<>(); // 记录每个节点的父节点，便于从下往上走\n        Deque<TreeNode> stack = new ArrayDeque<>();\n        parent.put(root, null);\n        stack.push(root);\n        // 题目保证 p 和 q 都在树中，两者的父链都已知时即可停止\n        while (!parent.containsKey(p) || !parent.containsKey(q)) {\n            TreeNode cur = stack.pop();\n            if (cur.left != null) {\n                parent.put(cur.left, cur);\n                stack.push(cur.left);\n            }\n            if (cur.right != null) {\n                parent.put(cur.right, cur);\n                stack.push(cur.right);\n            }\n        }\n        // 路径包含节点自己，兼容 p 或 q 本身就是祖先的情况\n        Set<TreeNode> path = new HashSet<>();\n        while (p != null) {\n            path.add(p);\n            p = parent.get(p);\n        }\n        // 从 q 开始上溯，第一个也在 p 的路径上的节点就是最近公共祖先\n        while (!path.contains(q)) {\n            q = parent.get(q);\n        }\n        return q;\n    }\n    public static void main(String[] args) {\n        Solution s = new Solution();\n        TreeNode root = new TreeNode(3,\n                new TreeNode(5, new TreeNode(6), new TreeNode(2, new TreeNode(7), new TreeNode(4))),\n                new TreeNode(1, new TreeNode(0), new TreeNode(8)));\n        TreeNode p = root.left;\n        TreeNode q = root.right;\n        System.out.println(s.lowestCommonAncestor(root, p, q).val); // 3\n    }\n}",
+    "code": "import java.util.*;\nclass TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) {\n        this.val = val;\n    }\n    TreeNode(int val, TreeNode left, TreeNode right) {\n        this.val = val;\n        this.left = left;\n        this.right = right;\n    }\n}\nclass Solution {\n    public TreeNode lowestCommonAncestor(TreeNode root, TreeNode p, TreeNode q) {\n        // 遇到空节点或找到 p、q 中的一个，就把它返回给上一层\n        if (root == null || root == p || root == q) {\n            return root;\n        }\n        TreeNode left = lowestCommonAncestor(root.left, p, q);\n        TreeNode right = lowestCommonAncestor(root.right, p, q);\n        // 左右子树各找到一个目标，当前节点就是最近公共祖先\n        if (left != null && right != null) {\n            return root;\n        }\n        return left != null ? left : right; // 只有一侧找到目标时，把结果传给父节点\n    }\n    public static void main(String[] args) {\n        Solution s = new Solution();\n        TreeNode root = new TreeNode(3,\n                new TreeNode(5, new TreeNode(6), new TreeNode(2, new TreeNode(7), new TreeNode(4))),\n                new TreeNode(1, new TreeNode(0), new TreeNode(8)));\n        TreeNode p = root.left;\n        TreeNode q = root.right;\n        System.out.println(s.lowestCommonAncestor(root, p, q).val); // 3\n    }\n}",
     "output": "3",
-    "change": "用父节点映射替代递归调用，代价是额外保存访问过的节点，适合高度接近节点数的树。"
+    "change": "一条很深的单链状树可能使 Java 默认调用栈溢出。"
   },
   {
     "id": 124,
@@ -1394,17 +1389,17 @@
     ],
     "diagrams": [],
     "solution": [
-      "解法 · 显式栈后序遍历 · 单边贡献",
-      "用栈先处理孩子再处理父节点，深树也无需递归。表中保存每个节点能向父节点提供的最大贡献，负贡献按 0 计算。",
-      "用节点值加上左右贡献更新答案，向父节点只能传递其中一侧加当前值。答案从最小整数开始，整棵树都为负数时也能选到最大节点。",
-      "时间复杂度 平均 O(n)，辅助空间 O(n)，包括栈和贡献表。"
+      "解法 · 递归后序遍历求最大路径和",
+      "先递归求左右子树能向上延伸的最大路径和。负数会使路径和变小，所以把负贡献当作 0。",
+      "左右两段经过当前节点可以连成一条路径，用它更新 ans。返回给父节点时只能选一边，再加上当前节点值。",
+      "时间复杂度 O(n)，辅助空间 O(h)，递归栈。"
     ],
     "supplement": [
       "节点 20 的两侧分别贡献 15 和 7\n经过 20 的路径 15 → 20 → 7，和为 42\n向父节点只返回 20 + 15 = 35"
     ],
-    "code": "import java.util.*;\nclass TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) {\n        this.val = val;\n    }\n    TreeNode(int val, TreeNode left, TreeNode right) {\n        this.val = val;\n        this.left = left;\n        this.right = right;\n    }\n}\nclass Solution {\n    public int maxPathSum(TreeNode root) {\n        if (root == null) {\n            return 0;\n        }\n        int ans = Integer.MIN_VALUE; // 全部节点为负时，路径也必须包含至少一个节点\n        Deque<TreeNode> stack = new ArrayDeque<>();\n        Map<TreeNode, Integer> gain = new HashMap<>(); // 节点向父节点能提供的最大单边贡献\n        gain.put(null, 0);\n        stack.push(root);\n        while (!stack.isEmpty()) {\n            TreeNode cur = stack.peek();\n            // 两个孩子的结果都准备好，才计算当前节点\n            if (!gain.containsKey(cur.left)) {\n                stack.push(cur.left);\n            }\n            else if (!gain.containsKey(cur.right)) {\n                stack.push(cur.right);\n            }\n            else {\n                stack.pop();\n                int left = gain.get(cur.left);\n                int right = gain.get(cur.right);\n                // 更新答案时，可以把左、右两侧通过当前节点连在一起\n                ans = Math.max(ans, left + right + cur.val);\n                // 传给父节点时只能选一侧，负贡献按 0 处理\n                gain.put(cur, Math.max(0, cur.val + Math.max(left, right)));\n            }\n        }\n        return ans;\n    }\n    public static void main(String[] args) {\n        Solution s = new Solution();\n        TreeNode root =\n                new TreeNode(-10, new TreeNode(9), new TreeNode(20, new TreeNode(15), new TreeNode(7)));\n        System.out.println(s.maxPathSum(root)); // 42\n    }\n}",
+    "code": "import java.util.*;\nclass TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) {\n        this.val = val;\n    }\n    TreeNode(int val, TreeNode left, TreeNode right) {\n        this.val = val;\n        this.left = left;\n        this.right = right;\n    }\n}\nclass Solution {\n    private int ans;\n    public int maxPathSum(TreeNode root) {\n        ans = Integer.MIN_VALUE; // 全是负数时也要选一个节点\n        dfs(root);\n        return ans;\n    }\n    int dfs(TreeNode node) {\n        if (node == null) {\n            return 0;\n        }\n        // 子树贡献为负时，路径可以不走这一侧\n        int leftMax = Math.max(0, dfs(node.left));\n        int rightMax = Math.max(0, dfs(node.right));\n        // 更新答案时，可以把左、右两侧通过当前节点连在一起\n        ans = Math.max(ans, leftMax + rightMax + node.val);\n        // 向父节点延伸时只能选一侧\n        return node.val + Math.max(leftMax, rightMax);\n    }\n    public static void main(String[] args) {\n        Solution s = new Solution();\n        TreeNode root =\n                new TreeNode(-10, new TreeNode(9), new TreeNode(20, new TreeNode(15), new TreeNode(7)));\n        System.out.println(s.maxPathSum(root)); // 42\n    }\n}",
     "output": "42",
-    "change": "沿用后序遍历的递推式，用显式栈处理极深的单链状树。每次调用独立保存路径和。"
+    "change": "ans 从最小整数开始，所有节点都为负时也能选出最大值。极深的树可能使 Java 默认调用栈溢出。"
   },
   {
     "id": 200,
@@ -1423,17 +1418,17 @@
     ],
     "diagrams": [],
     "solution": [
-      "解法 · 网格 BFS",
-      "逐格扫描。每遇到未访问的陆地，岛屿数就加一，把它放入队列。依次沿上下左右扩展，直到整座岛都被访问。",
-      "在入队时就把陆地标为 2，防止邻格重复加入队列。这个写法会修改网格，用显式队列避免在大岛上递归过深。",
-      "时间复杂度 O(mn)，辅助空间 O(mn)。"
+      "解法 · 递归 DFS",
+      "逐行扫描网格。遇到一块还没访问过的陆地，就从这里开始搜索，标记完整座岛后让 ans 加一。",
+      "递归遇到边界、水或已访问的格子就返回。先把当前格从 1 改成 2，再往左、右、上、下搜索，避免重复访问。",
+      "时间复杂度 O(mn)，辅助空间 最坏 O(mn)，取决于递归深度。"
     ],
     "supplement": [
       "11110    22220\n11010 →  22020    2 表示已访问\n11000    22000\n00000    00000    只启动一次连通块搜索"
     ],
-    "code": "import java.util.*;\nclass Solution {\n    public int numIslands(char[][] grid) {\n        int m = grid.length, n = grid[0].length;\n        int ans = 0;\n        Queue<int[]> queue = new ArrayDeque<>();\n        int[] dir = {-1, 0, 1, 0, -1}; // 相邻两项组成上、右、下、左四个方向的偏移\n        for (int i = 0; i < m; i++) {\n            for (int j = 0; j < n; j++) {\n                if (grid[i][j] != '1') {\n                    continue;\n                }\n                // 找到一块新陆地，只为这座岛计数一次\n                ans++;\n                grid[i][j] = '2';\n                queue.offer(new int[] {i, j});\n                // 队列清空时，整座岛的陆地都已标记为 2\n                while (!queue.isEmpty()) {\n                    int[] cur = queue.poll();\n                    for (int k = 0; k < 4; k++) {\n                        int x = cur[0] + dir[k], y = cur[1] + dir[k + 1];\n                        if (x < 0 || x >= m || y < 0 || y >= n || grid[x][y] != '1') {\n                            continue;\n                        }\n                        // 入队时就标记，同一块陆地只入队一次\n                        grid[x][y] = '2';\n                        queue.offer(new int[] {x, y});\n                    }\n                }\n            }\n        }\n        return ans;\n    }\n    public static void main(String[] args) {\n        Solution s = new Solution();\n        char[][] grid = {{'1', '1', '1', '1', '0'}, {'1', '1', '0', '1', '0'}, {'1', '1', '0', '0', '0'},\n                {'0', '0', '0', '0', '0'}};\n        System.out.println(s.numIslands(grid)); // 1\n    }\n}",
+    "code": "import java.util.*;\nclass Solution {\n    public int numIslands(char[][] grid) {\n        int ans = 0;\n        int m = grid.length, n = grid[0].length; // m 是行数，n 是列数\n        for (int i = 0; i < m; i++) {\n            for (int j = 0; j < n; j++) {\n                if (grid[i][j] == '1') {\n                    // 找到一座新岛，先标记整座岛，再计数一次\n                    dfs(grid, i, j);\n                    ans++;\n                }\n            }\n        }\n        return ans;\n    }\n    private void dfs(char[][] grid, int i, int j) {\n        // 出界、遇到水或已经访问过，就停止递归\n        if (i < 0 || i >= grid.length || j < 0 || j >= grid[0].length || grid[i][j] != '1') {\n            return;\n        }\n        grid[i][j] = '2'; // 先标记，避免走回头路\n        // 依次搜索左、右、上、下四个方向\n        dfs(grid, i, j - 1);\n        dfs(grid, i, j + 1);\n        dfs(grid, i - 1, j);\n        dfs(grid, i + 1, j);\n    }\n    public static void main(String[] args) {\n        Solution s = new Solution();\n        char[][] grid = {{'1', '1', '1', '1', '0'}, {'1', '1', '0', '1', '0'}, {'1', '1', '0', '0', '0'},\n                {'0', '0', '0', '0', '0'}};\n        System.out.println(s.numIslands(grid)); // 1\n    }\n}",
     "output": "1",
-    "change": "网格最大可达 300 × 300。将待搜索位置放在队列中，避免全陆地时因深递归耗尽调用栈。"
+    "change": "斜角相接不算连通。很大的连通块可能使 Java 默认调用栈溢出。"
   },
   {
     "id": 994,
@@ -1452,17 +1447,16 @@
     ],
     "diagrams": [],
     "solution": [
-      "解法 · 多源 BFS",
-      "把所有初始腐烂的橘子一起入队，同时统计新鲜橘子数。每轮只处理开始时的那一层，表示过去一分钟。",
-      "相邻新鲜橘子在入队时立即标记并减少计数。没有新鲜橘子时返回分钟数，队列已空但还有新鲜橘子就返回 -1。",
+      "解法 · 用两份列表分层扩散",
+      "先统计新鲜橘子，并把所有腐烂橘子放进同一份列表。每过一分钟，用 tmp 保存这一层，再新建列表收集下一层。",
+      "按上下左右检查相邻橘子。遇到新鲜橘子就立即标记、减少计数并加入下一层。扩散结束后还有新鲜橘子就返回 -1。",
       "时间复杂度 O(mn)，辅助空间 O(mn)。"
     ],
     "supplement": [
       "初始新鲜 6 个 → 第 1 分钟剩 4 个 → 第 2 分钟剩 2 个\n第 3 分钟剩 1 个 → 第 4 分钟全部腐烂"
     ],
-    "code": "import java.util.*;\nclass Solution {\n    public int orangesRotting(int[][] grid) {\n        int m = grid.length, n = grid[0].length;\n        Queue<int[]> queue = new ArrayDeque<>();\n        int fresh = 0, minutes = 0;\n        // 统计新鲜橘子，把所有初始腐烂的橘子同时入队\n        for (int i = 0; i < m; i++) {\n            for (int j = 0; j < n; j++) {\n                if (grid[i][j] == 1) {\n                    fresh++;\n                }\n                else if (grid[i][j] == 2) {\n                    queue.offer(new int[] {i, j});\n                }\n            }\n        }\n        int[] dir = {-1, 0, 1, 0, -1}; // 相邻两个数为一组偏移量，依次表示上、右、下、左\n        while (!queue.isEmpty() && fresh > 0) {\n            // 同一分钟内腐烂的橘子放在下一层处理\n            int size = queue.size();\n            minutes++;\n            for (int i = 0; i < size; i++) {\n                int[] cur = queue.poll();\n                for (int j = 0; j < 4; j++) {\n                    int x = cur[0] + dir[j], y = cur[1] + dir[j + 1];\n                    if (x < 0 || x >= m || y < 0 || y >= n || grid[x][y] != 1) {\n                        continue;\n                    }\n                    grid[x][y] = 2; // 入队前就标记，避免同一个橘子被多个邻居重复加入队列\n                    fresh--;\n                    queue.offer(new int[] {x, y});\n                }\n            }\n        }\n        return fresh == 0 ? minutes : -1; // 还有新鲜橘子，说明它们无法被感染\n    }\n    public static void main(String[] args) {\n        Solution s = new Solution();\n        int[][] grid = {{2, 1, 1}, {1, 1, 0}, {0, 1, 1}};\n        System.out.println(s.orangesRotting(grid)); // 4\n    }\n}",
-    "output": "4",
-    "change": "同一个队列按层处理所有感染源，每分钟无需新建一份列表。"
+    "code": "import java.util.*;\nclass Solution {\n    private static final int[][] DIRECTIONS = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};\n    public int orangesRotting(int[][] grid) {\n        int m = grid.length;\n        int n = grid[0].length;\n        int fresh = 0;\n        List<int[]> queue = new ArrayList<>(); // 当前这一分钟能向外扩散的腐烂橘子\n        for (int i = 0; i < m; i++) {\n            for (int j = 0; j < n; j++) {\n                if (grid[i][j] == 1) {\n                    fresh++;\n                }\n                else if (grid[i][j] == 2) {\n                    queue.add(new int[] {i, j});\n                }\n            }\n        }\n        int minutes = 0;\n        while (fresh > 0 && !queue.isEmpty()) {\n            minutes++;\n            // 保留当前层，新腐烂的橘子放到下一层\n            List<int[]> tmp = queue;\n            queue = new ArrayList<>();\n            for (int[] pos : tmp) {\n                for (int[] d : DIRECTIONS) {\n                    int i = pos[0] + d[0];\n                    int j = pos[1] + d[1];\n                    if (0 <= i && i < m && 0 <= j && j < n && grid[i][j] == 1) {\n                        fresh--;\n                        grid[i][j] = 2; // 立即标记，避免同一橘子重复计数\n                        queue.add(new int[] {i, j});\n                    }\n                }\n            }\n        }\n        return fresh > 0 ? -1 : minutes; // 仍有新鲜橘子，说明它们无法被感染\n    }\n    public static void main(String[] args) {\n        Solution s = new Solution();\n        int[][] grid = {{2, 1, 1}, {1, 1, 0}, {0, 1, 1}};\n        System.out.println(s.orangesRotting(grid)); // 4\n    }\n}",
+    "output": "4"
   },
   {
     "id": 207,
@@ -1603,17 +1597,16 @@
       "17-d1.png"
     ],
     "solution": [
-      "解法 · 数字映射 + 回溯",
-      "将键盘上的字母按数字下标存入数组。递归到第 i 位时，只尝试该数字对应的字母。",
-      "追加一个字符后处理下一位，返回时删去最后一个字符。所有位置选完就保存字符串，空输入直接返回空集合。",
+      "解法 · 按键映射表和回溯",
+      "用哈希表保存每个数字对应的字母。递归到第 i 位时，查出当前按键对应的字母，逐个尝试。",
+      "每次选一个字母追加到 path，递归处理下一位，再撤销选择。所有位都选完后，把当前字符串加入 ans。",
       "时间复杂度 O(n · 4ⁿ)，最坏每位有 4 个选择，辅助空间 O(n)。"
     ],
     "supplement": [
       "23 → 2 对应 abc，3 对应 def\na → ad、ae、af    b → bd、be、bf    c → cd、ce、cf"
     ],
-    "code": "import java.util.*;\nclass Solution {\n    // 用数字作下标，0 和 1 没有对应字母，保留两个空位\n    private static final String[] letters = {\n            \"\", \"\", \"abc\", \"def\", \"ghi\", \"jkl\", \"mno\", \"pqrs\", \"tuv\", \"wxyz\"};\n    public List<String> letterCombinations(String digits) {\n        List<String> ans = new ArrayList<>();\n        if (!digits.isEmpty()) {\n            dfs(digits.toCharArray(), 0, new StringBuilder(), ans);\n        }\n        return ans;\n    }\n    // 第 i 层为第 i 个数字选一个字母，path 保存之前选好的字母\n    private void dfs(char[] digits, int i, StringBuilder path, List<String> ans) {\n        if (i == digits.length) {\n            ans.add(path.toString());\n            return;\n        }\n        String choices = letters[digits[i] - '0'];\n        for (char c : choices.toCharArray()) {\n            path.append(c);\n            dfs(digits, i + 1, path, ans);\n            path.deleteCharAt(path.length() - 1); // 撤销本次选择，尝试同一按键的下一个字母\n        }\n    }\n    public static void main(String[] args) {\n        Solution s = new Solution();\n        System.out.println(s.letterCombinations(\"23\")); // [ad, ae, af, bd, be, bf, cd, ce, cf]\n    }\n}",
-    "output": "[ad, ae, af, bd, be, bf, cd, ce, cf]",
-    "change": "数字可直接作为数组下标，避免每次调用重新构建映射表。"
+    "code": "import java.util.*;\nclass Solution {\n    private List<String> ans;\n    private StringBuilder path;\n    public List<String> letterCombinations(String digits) {\n        ans = new ArrayList<>();\n        path = new StringBuilder();\n        if (digits.isEmpty()) {\n            return ans;\n        }\n        // 记录每个按键对应的字母\n        Map<Character, String> map = new HashMap<>();\n        map.put('2', \"abc\");\n        map.put('3', \"def\");\n        map.put('4', \"ghi\");\n        map.put('5', \"jkl\");\n        map.put('6', \"mno\");\n        map.put('7', \"pqrs\");\n        map.put('8', \"tuv\");\n        map.put('9', \"wxyz\");\n        char[] digitsArr = digits.toCharArray();\n        dfs(digitsArr, 0, map);\n        return ans;\n    }\n    // 第 i 层为第 i 个数字选一个字母，path 保存之前选好的字母\n    private void dfs(char[] digitsArr, int i, Map<Character, String> map) {\n        if (i == digitsArr.length) {\n            ans.add(path.toString());\n            return;\n        }\n        String letters = map.get(digitsArr[i]);\n        for (char c : letters.toCharArray()) {\n            path.append(c);\n            dfs(digitsArr, i + 1, map);\n            path.deleteCharAt(path.length() - 1); // 撤销本次选择，尝试同一按键的下一个字母\n        }\n    }\n    public static void main(String[] args) {\n        Solution s = new Solution();\n        System.out.println(s.letterCombinations(\"23\")); // [ad, ae, af, bd, be, bf, cd, ce, cf]\n    }\n}",
+    "output": "[ad, ae, af, bd, be, bf, cd, ce, cf]"
   },
   {
     "id": 39,
@@ -1941,17 +1934,16 @@
     ],
     "diagrams": [],
     "solution": [
-      "解法 · 栈匹配括号",
-      "遇到左括号时，直接把它期待的右括号压栈。这样栈顶始终是下一个应该匹配的右括号。",
-      "遇到右括号时，若栈为空或弹出的字符不匹配，立即返回 false。遍历完成后栈也必须为空。",
+      "解法 · 括号映射表和栈",
+      "奇数个括号无法配成对。先建立右括号到左括号的映射，遇到左括号就把它压栈。",
+      "遇到右括号时，检查栈顶是不是对应的左括号。匹配就弹栈，不匹配或栈为空就返回 false。最后栈必须为空。",
       "时间复杂度 O(n)，辅助空间 O(n)。"
     ],
     "supplement": [
-      "()[]{} → 每对括号都让栈回到空\n反例 ([)] → 栈顶期待 ]，读到 ) 时匹配失败"
+      "()[]{} → 每配好一对就弹栈，最后栈为空\n([)] → 读到 ) 时需要 (，栈顶却是 [，匹配失败"
     ],
-    "code": "import java.util.*;\nclass Solution {\n    public boolean isValid(String s) {\n        Deque<Character> stack = new ArrayDeque<>();\n        for (char c : s.toCharArray()) {\n            // 遇到左括号，直接保存将来要匹配的右括号\n            if (c == '(') {\n                {\n                    stack.push(')');\n                }\n            }\n            else if (c == '[') {\n                stack.push(']');\n            }\n            else if (c == '{') {\n                stack.push('}');\n            }\n            else if (stack.isEmpty() || stack.pop() != c) { // 没有待匹配项，或右括号类型不符\n                return false;\n            }\n        }\n        return stack.isEmpty(); // 栈内还有元素，说明有左括号没配对\n    }\n    public static void main(String[] args) {\n        Solution s = new Solution();\n        String str = \"()[]{}\";\n        System.out.println(s.isValid(str)); // true\n    }\n}",
-    "output": "true",
-    "change": "栈里直接存预期的右括号，省去括号映射表。"
+    "code": "import java.util.*;\nclass Solution {\n    public boolean isValid(String s) {\n        int len = s.length();\n        // 括号必须成对出现，奇数长度不可能全部匹配\n        if (len % 2 == 1) {\n            return false;\n        }\n        Map<Character, Character> map = new HashMap<>();\n        // 用右括号查找对应的左括号\n        map.put(')', '(');\n        map.put(']', '[');\n        map.put('}', '{');\n        Deque<Character> stack = new ArrayDeque<>();\n        for (char ch : s.toCharArray()) {\n            if (!map.containsKey(ch)) {\n                stack.push(ch);\n            }\n            else {\n                // 没有待匹配项，或栈顶的左括号类型不符\n                if (stack.isEmpty() || !stack.peek().equals(map.get(ch))) {\n                    return false;\n                }\n                stack.pop();\n            }\n        }\n        return stack.isEmpty(); // 栈内还有元素，说明有左括号没配对\n    }\n    public static void main(String[] args) {\n        Solution s = new Solution();\n        String str = \"()[]{}\";\n        System.out.println(s.isValid(str)); // true\n    }\n}",
+    "output": "true"
   },
   {
     "id": 155,
@@ -2054,17 +2046,16 @@
     ],
     "diagrams": [],
     "solution": [
-      "解法 · 单调栈结算矩形",
-      "栈中保存高度严格递增的柱子下标。遇到更矮或等高的柱子时，弹出栈顶，用它的高度计算可覆盖的矩形。",
-      "弹出后的栈顶是左边界 left，当前下标 i 是右边界，宽度为 i-left-1。等高时保留新柱子继续扩展，最后用高度 0 清算。",
+      "解法 · 单调栈记录左右边界",
+      "从左到右遍历，当前柱子更矮或等高时就弹栈，把当前位置记作弹出柱子的右边界。弹完后，栈顶是当前柱子左边最近的更矮柱子。",
+      "没有边界时用 -1 和 n。再遍历一次，宽度为 right[i] - left[i] - 1，乘以当前高度后更新最大面积。",
       "时间复杂度 O(n)，辅助空间 O(n)。"
     ],
     "supplement": [
-      "高度 [2,1,5,6,2,3]\n读到下标 4 的 2，先弹 6 得面积 6，再弹 5 得面积 5 × 2 = 10"
+      "高度 [2,1,5,6,2,3]\n下标 2 的柱高为 5，左边界为 1，右边界为 4\n宽度 4 - 1 - 1 = 2，面积 5 × 2 = 10"
     ],
-    "code": "import java.util.*;\nclass Solution {\n    public int largestRectangleArea(int[] heights) {\n        int n = heights.length, ans = 0;\n        // 栈存柱子下标，对应高度从栈底到栈顶严格递增\n        Deque<Integer> stack = new ArrayDeque<>();\n        for (int i = 0; i <= n; i++) {\n            // 在末尾补一个虚拟高度 0，结算剩余柱子\n            int cur = i == n ? 0 : heights[i];\n            // 当前柱子更矮时结算面积，等高时让靠右的柱子继续向后扩展\n            while (!stack.isEmpty() && heights[stack.peek()] >= cur) {\n                int h = heights[stack.pop()];\n                int left = stack.isEmpty() ? -1 : stack.peek(); // 新栈顶是左侧最近的更矮柱子\n                ans = Math.max(ans, h * (i - left - 1)); // 本次计算的范围为 [left + 1, i - 1]\n            }\n            stack.push(i);\n        }\n        return ans;\n    }\n    public static void main(String[] args) {\n        Solution s = new Solution();\n        int[] heights = {2, 1, 5, 6, 2, 3};\n        System.out.println(s.largestRectangleArea(heights)); // 10\n    }\n}",
-    "output": "10",
-    "change": "和第 85 题共用弹栈时结算面积的思路，省去两个边界数组。"
+    "code": "import java.util.*;\nclass Solution {\n    public int largestRectangleArea(int[] heights) {\n        Deque<Integer> stack = new ArrayDeque<>();\n        int n = heights.length;\n        int[] left = new int[n]; // 左边第一个更矮的柱子\n        int[] right = new int[n]; // 右边第一个更矮或等高的柱子\n        for (int i = 0; i < n; i++) {\n            // 没有找到边界时，默认延伸到数组两端之外\n            left[i] = -1;\n            right[i] = n;\n        }\n        for (int i = 0; i < n; i++) {\n            while (!stack.isEmpty() && heights[stack.peek()] >= heights[i]) {\n                // 等高时也弹出，让靠右的柱子继续向后扩展\n                int idx = stack.pop();\n                right[idx] = i;\n            }\n            if (!stack.isEmpty()) {\n                left[i] = stack.peek();\n            }\n            stack.push(i);\n        }\n        int ans = 0;\n        for (int i = 0; i < n; i++) {\n            // 左右边界都不计入，宽度为 right[i] - left[i] - 1\n            ans = Math.max(ans, (right[i] - left[i] - 1) * heights[i]);\n        }\n        return ans;\n    }\n    public static void main(String[] args) {\n        Solution s = new Solution();\n        int[] heights = {2, 1, 5, 6, 2, 3};\n        System.out.println(s.largestRectangleArea(heights)); // 10\n    }\n}",
+    "output": "10"
   },
   {
     "id": 215,
@@ -2141,17 +2132,16 @@
     ],
     "diagrams": [],
     "solution": [
-      "解法 · 大顶堆 + 小顶堆",
-      "左边的大顶堆保留较小的一半，右边的小顶堆保留较大的一半。新数先进入左堆，再将左堆最大值移到右堆。",
-      "若右堆更长，就把它的最小值移回左堆。奇数个元素时读左堆顶，偶数个元素时取两堆顶的平均值。",
+      "解法 · 双堆按大小分类插入",
+      "左边用大顶堆存较小的一半，右边用小顶堆存较大的一半。第一个数放左堆。左堆多一个时，这轮让右堆多收一个数，否则让左堆多收一个数。",
+      "根据新数和两个堆顶的大小，决定直接插入还是先把堆顶移到另一边。奇数个元素取左堆顶，偶数个取两个堆顶的平均值。",
       "时间复杂度 插入 O(log n)，查询 O(1)，辅助空间 O(n)。"
     ],
     "supplement": [
       "插入 1、2 → 左 [1]，右 [2] → 中位数 1.5\n再插入 3 → 左堆顶 2，右堆顶 3 → 中位数 2"
     ],
-    "code": "import java.util.*;\nclass MedianFinder {\n    private final PriorityQueue<Integer> left = new PriorityQueue<>(Collections.reverseOrder());\n    private final PriorityQueue<Integer> right = new PriorityQueue<>();\n    public void addNum(int num) {\n        // 左堆存较小的一半，元素个数与右堆相同或多一个\n        left.offer(num);\n        right.offer(left.poll()); // 把左堆最大值移到右堆，保证左边的数都不大于右边\n        if (left.size() < right.size()) {\n            left.offer(right.poll()); // 右堆较大时，把它的最小值移回左堆\n        }\n    }\n    public double findMedian() {\n        if (left.size() > right.size()) {\n            return left.peek(); // 元素个数为奇数，中间的数在左堆堆顶\n        }\n        return (left.peek() + right.peek()) / 2.0; // 偶数个元素取两个堆顶的平均值\n    }\n    public static void main(String[] args) {\n        MedianFinder finder = new MedianFinder();\n        finder.addNum(1);\n        finder.addNum(2);\n        System.out.println(finder.findMedian()); // 1.5\n        finder.addNum(3);\n        System.out.println(finder.findMedian()); // 2.0\n    }\n}",
-    "output": "1.5\n2.0",
-    "change": "固定左堆与右堆的大小关系，空堆和普通插入使用同一流程。"
+    "code": "import java.util.*;\nclass MedianFinder {\n    // 左边是大顶堆，存较小的一半，右边是小顶堆，存较大的一半\n    Queue<Integer> left;\n    Queue<Integer> right;\n    public MedianFinder() {\n        this.left = new PriorityQueue<>(Collections.reverseOrder());\n        this.right = new PriorityQueue<>();\n    }\n    public void addNum(int num) {\n        if (left.size() == 0 && right.size() == 0) {\n            left.offer(num);\n            return;\n        }\n        // 左边多一个，这一轮让右边多收一个数\n        if (left.size() > right.size()) {\n            int leftTop = left.peek();\n            if (leftTop > num) {\n                right.offer(left.poll());\n                left.offer(num);\n            }\n            else if (leftTop <= num) {\n                right.offer(num);\n            }\n            return;\n        }\n        // 两边一样多，这一轮让左边多收一个数\n        if (left.size() == right.size()) {\n            int leftTop = left.peek();\n            int rightTop = right.peek();\n            if (leftTop <= num && num <= rightTop) {\n                left.offer(num);\n            }\n            if (leftTop > num) {\n                left.offer(num);\n            }\n            if (rightTop < num) {\n                left.offer(right.poll());\n                right.offer(num);\n            }\n        }\n    }\n    public double findMedian() {\n        if (left.size() > right.size()) {\n            return left.peek(); // 奇数个元素时，中位数在左堆堆顶\n        }\n        if (left.size() == right.size()) {\n            return ((long) left.peek() + right.peek()) / 2.0; // 偶数个元素取两个堆顶的平均值\n        }\n        return -1;\n    }\n    public static void main(String[] args) {\n        MedianFinder finder = new MedianFinder();\n        finder.addNum(1);\n        finder.addNum(2);\n        System.out.println(finder.findMedian()); // 1.5\n        finder.addNum(3);\n        System.out.println(finder.findMedian()); // 2.0\n    }\n}",
+    "output": "1.5\n2.0"
   },
   {
     "id": 121,
@@ -2546,17 +2536,16 @@
     ],
     "diagrams": [],
     "solution": [
-      "解法 · 下标栈 + 无效边界",
-      "栈底先放 -1，表示有效段可以从下标 0 开始。遇到左括号压入下标，遇到右括号先弹栈。",
-      "弹空时，当前右括号无法匹配，把它的下标设为新边界。否则 i 减去新栈顶就是以当前字符结尾的最长有效长度。",
+      "解法 · 下标栈和配对标记",
+      "把左括号的下标压栈。遇到右括号且栈非空时，弹出配对的左括号，把两个位置的 marks 都设为 true。",
+      "再遍历 marks，遇到 true 就增加 curLen，遇到 false 就清零。最长的连续标记段就是答案。",
       "时间复杂度 O(n)，辅助空间 O(n)。"
     ],
     "supplement": [
-      "字符串 )()())\n首个 ) 令边界变为 0 → 下标 2 得到长度 2 → 下标 4 得到长度 4"
+      "字符串  ) ( ) ( ) )\n已配对  0 1 1 1 1 0\n中间连续 4 个位置配对成功，答案为 4"
     ],
-    "code": "import java.util.*;\nclass Solution {\n    public int longestValidParentheses(String s) {\n        char[] chars = s.toCharArray();\n        Deque<Integer> stack = new ArrayDeque<>(); // 栈底记录最近的无效边界，其上保存未匹配左括号的下标\n        stack.push(-1); // 让从下标 0 开始的有效段也能直接计算长度\n        int ans = 0;\n        for (int i = 0; i < chars.length; i++) {\n            if (chars[i] == '(') {\n                {\n                    stack.push(i);\n                }\n            }\n            else {\n                stack.pop();\n                if (stack.isEmpty()) {\n                    // 当前右括号无法匹配，后面的有效段从 i + 1 开始\n                    stack.push(i);\n                }\n                else {\n                    // 弹栈后，新的栈顶恰好是当前有效段起点的前一位\n                    ans = Math.max(ans, i - stack.peek());\n                }\n            }\n        }\n        return ans;\n    }\n    public static void main(String[] args) {\n        Solution s = new Solution();\n        int ans = s.longestValidParentheses(\")()())\");\n        System.out.println(ans); // 4\n    }\n}",
-    "output": "4",
-    "change": "用栈底下标记录最近的无效边界，省去标记数组和第二遍扫描。"
+    "code": "import java.util.*;\nclass Solution {\n    public int longestValidParentheses(String s) {\n        Deque<Integer> stack = new ArrayDeque<>();\n        char[] chars = s.toCharArray();\n        boolean[] marks = new boolean[chars.length]; // 标记已经配对的括号位置\n        for (int i = 0; i < chars.length; i++) {\n            if (chars[i] == '(') {\n                stack.push(i);\n            }\n            else {\n                if (!stack.isEmpty()) {\n                    // 找到配对的左括号，将两个位置都标为 true\n                    int leftIndex = stack.pop();\n                    marks[i] = true;\n                    marks[leftIndex] = true;\n                }\n            }\n        }\n        // 连续标记的长度就是有效括号串的长度\n        int maxLen = 0;\n        int curLen = 0; // 当前连续长度\n        for (boolean mark : marks) {\n            if (mark) {\n                curLen++;\n                maxLen = Math.max(maxLen, curLen);\n            }\n            else {\n                curLen = 0;\n            }\n        }\n        return maxLen;\n    }\n    public static void main(String[] args) {\n        Solution s = new Solution();\n        int ans = s.longestValidParentheses(\")()())\");\n        System.out.println(ans); // 4\n    }\n}",
+    "output": "4"
   },
   {
     "id": 62,
@@ -2633,17 +2622,16 @@
     ],
     "diagrams": [],
     "solution": [
-      "解法 · 中心扩展",
-      "回文串可能以一个字符为中心，也可能以两个字符之间的空隙为中心。对每个 i 分别从 (i,i) 和 (i,i+1) 向外比较。",
-      "退出时左右指针都越过了回文边界，长度为 right - left - 1。只在找到更长回文时更新起点和长度，最后截取一次。",
+      "解法 · 奇偶两次中心扩展",
+      "以 i 为中心找奇数长度的回文，再从 i 和 i + 1 开始找偶数长度的回文。左右字符相同就继续向外扩。",
+      "每次匹配成功时，回文长度就是 right - left + 1。超过 maxLen 就把 start 记为 left，最后按起点和长度截取子串。",
       "时间复杂度 O(n²)，辅助空间 O(n)，包括字符数组。"
     ],
     "supplement": [
-      "b a b a d\n以第一个 a 为中心 → bab\n以中间的 b 为中心 → aba，等长时保留先找到的 bab"
+      "b a b a d\n以第一个 a 为中心，左右扩到下标 0 和 2 → bab\n以中间的 b 为中心，左右扩到下标 1 和 3 → aba\n长度同为 3，保留先找到的 bab"
     ],
-    "code": "import java.util.*;\nclass Solution {\n    public String longestPalindrome(String s) {\n        char[] chars = s.toCharArray();\n        int start = 0, len = 0; // 最长回文子串的起点和长度\n        for (int i = 0; i < chars.length; i++) {\n            int odd = expand(chars, i, i); // 奇数长度，以字符 i 为中心\n            int even = expand(chars, i, i + 1); // 偶数长度，以 i 和 i + 1 之间的空隙为中心\n            int size = Math.max(odd, even);\n            if (size > len) {\n                // 奇数时 i 是中心，偶数时 i 是左中心，向左退 (size - 1) / 2 格得到起点\n                start = i - (size - 1) / 2;\n                len = size;\n            }\n        }\n        return s.substring(start, start + len);\n    }\n    // 从给定中心向两侧扩展，返回回文长度\n    private int expand(char[] chars, int left, int right) {\n        while (left >= 0 && right < chars.length && chars[left] == chars[right]) {\n            left--;\n            right++;\n        }\n        // 退出时两侧各多走了一步，实际回文区间为 [left + 1, right - 1]\n        return right - left - 1;\n    }\n    public static void main(String[] args) {\n        Solution s = new Solution();\n        String ans = s.longestPalindrome(\"babad\");\n        System.out.println(ans); // bab\n    }\n}",
-    "output": "bab",
-    "change": "两种中心共用 expand，只保留最优区间的起点和长度。"
+    "code": "import java.util.*;\nclass Solution {\n    public String longestPalindrome(String s) {\n        char[] chars = s.toCharArray();\n        int start = 0, maxLen = 0; // 最长回文子串的起始位置和长度\n        for (int i = 0; i < chars.length; i++) {\n            // 奇数回文，以一个字符为中心\n            int left = i, right = i;\n            while (left >= 0 && right < chars.length && chars[left] == chars[right]) {\n                // 左右端点都在回文串内，直接记录当前左端点和长度\n                if (right - left + 1 > maxLen) {\n                    maxLen = right - left + 1;\n                    start = left;\n                }\n                left--;\n                right++;\n            }\n            // 偶数回文，以两个字符为中心\n            left = i;\n            right = i + 1;\n            while (left >= 0 && right < chars.length && chars[left] == chars[right]) {\n                if (right - left + 1 > maxLen) {\n                    maxLen = right - left + 1;\n                    start = left;\n                }\n                left--;\n                right++;\n            }\n        }\n        return s.substring(start, start + maxLen);\n    }\n    public static void main(String[] args) {\n        Solution s = new Solution();\n        String ans = s.longestPalindrome(\"babad\");\n        System.out.println(ans); // bab\n    }\n}",
+    "output": "bab"
   },
   {
     "id": 1143,
@@ -2777,17 +2765,16 @@
     ],
     "diagrams": [],
     "solution": [
-      "解法 · 计数后分段填充",
-      "用 zero 和 one 统计 0、1 的个数，剩余元素全部为 2。",
-      "按计数把原数组划分为三个连续区间，依次填入 0、1、2。三个区间互不重叠，总共写回 n 个位置。",
+      "解法 · 计数后用三个循环写回",
+      "统计 0 和 1 的个数，分别保存在 zero 和 one 中。剩下的位置都应填 2。",
+      "从下标 0 开始，用 cur 指向下一个要写的位置。先写完所有 0，再写完所有 1，最后填入 2。",
       "时间复杂度 O(n)，辅助空间 O(1)。"
     ],
     "supplement": [
       "[2,0,2,1,1,0] → 0 和 1 各两个 → [0,0] [1,1] [2,2]"
     ],
-    "code": "import java.util.*;\nclass Solution {\n    public void sortColors(int[] nums) {\n        // 只统计 0 和 1 的个数，剩下的位置都填 2\n        int zero = 0, one = 0;\n        for (int num : nums) {\n            if (num == 0) {\n                zero++;\n            }\n            else if (num == 1) {\n                one++;\n            }\n        }\n        // Arrays.fill 的范围左闭右开，三个区间首尾相接\n        Arrays.fill(nums, 0, zero, 0);\n        Arrays.fill(nums, zero, zero + one, 1);\n        Arrays.fill(nums, zero + one, nums.length, 2);\n    }\n    public static void main(String[] args) {\n        Solution s = new Solution();\n        int[] nums = {2, 0, 2, 1, 1, 0};\n        s.sortColors(nums);\n        System.out.println(Arrays.toString(nums)); // [0, 0, 1, 1, 2, 2]\n    }\n}",
-    "output": "[0, 0, 1, 1, 2, 2]",
-    "change": "按颜色实际值命名计数，用三次区间填充替代手写的重复循环。"
+    "code": "import java.util.*;\nclass Solution {\n    public void sortColors(int[] nums) {\n        int n = nums.length;\n        // 只统计 0 和 1 的个数，剩下的位置都填 2\n        int zero = 0;\n        int one = 0;\n        for (int i = 0; i < n; i++) {\n            if (nums[i] == 0) {\n                zero++;\n            }\n            else if (nums[i] == 1) {\n                one++;\n            }\n        }\n        int cur = 0; // cur 指向下一个要写入的位置\n        while (zero > 0) {\n            nums[cur] = 0;\n            zero--;\n            cur++;\n        }\n        while (one > 0) {\n            nums[cur] = 1;\n            one--;\n            cur++;\n        }\n        // 0 和 1 都放好以后，剩余部分全是 2\n        while (cur < n) {\n            nums[cur] = 2;\n            cur++;\n        }\n    }\n    public static void main(String[] args) {\n        Solution s = new Solution();\n        int[] nums = {2, 0, 2, 1, 1, 0};\n        s.sortColors(nums);\n        System.out.println(Arrays.toString(nums)); // [0, 0, 1, 1, 2, 2]\n    }\n}",
+    "output": "[0, 0, 1, 1, 2, 2]"
   },
   {
     "id": 31,

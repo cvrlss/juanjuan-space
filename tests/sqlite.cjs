@@ -18,7 +18,7 @@ async function newPage(context){
 }
 
 function migrated(openSite,dbpath){
- const latest=6
+ const latest=7
  const db=new DatabaseSync(dbpath)
  const ending='避免创建不需要的 Bean。'
  const tail='</p></li></ul></aside>'
@@ -134,6 +134,12 @@ class Solution {
  assert.equal(annotated.replace(/^ *\/\/.*\n/gm,'').replace(/ \/\/ (?:小顶堆|这 k 个).*$/gm,''),java)
  openSite(dbpath).close()
  assert.deepEqual(edits(),after,'Do not append comments twice')
+ db.exec("UPDATE site_edits SET rev=2 WHERE id='j5'; PRAGMA user_version=6")
+ insert.run('j200',1,JSON.stringify({code:'// independent DFS edit'}))
+ const customJava=edits()
+ openSite(dbpath).close()
+ assert.deepEqual(edits(),customJava,'Keep independent Java saves even when their revisions match')
+ assert.equal(db.prepare('PRAGMA user_version').get().user_version,latest)
  console.log('Upgrade passed: annotate reviewed Java once, preserve newer saves and custom explanations')
  db.exec('DELETE FROM site_learning; DELETE FROM site_edits; DELETE FROM site_sessions; DELETE FROM site_throttle; PRAGMA user_version=0')
  console.log('Upgrade passed: private v1 snapshot, WAL, same owner, sessions, edits, records and no duplicate on restart')

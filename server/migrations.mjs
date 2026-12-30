@@ -2,7 +2,7 @@ import {readFileSync,writeFileSync,unlinkSync} from 'node:fs'
 import {createHash,randomUUID} from 'node:crypto'
 
 // Append-only. SQLite's user_version tracks the migrations applied on ECS.
-const migrations=[repairSpringEnding,createPosts,restoreOrderedConsumption,publishJucRevision,publishInterviewRevision,annotateJava]
+const migrations=[repairSpringEnding,createPosts,restoreOrderedConsumption,publishJucRevision,publishInterviewRevision,annotateJava,restoreJavaSolutions]
 
 function createPosts(db){
  const sql=typeof JJ_POSTS_SQL==='string'?JJ_POSTS_SQL:
@@ -173,4 +173,20 @@ function annotateJava(db){
  add('j5',1,'a7ba15b572a4e088281a9b8aef4c5339fb326b9a98c0b5d631dde35f3e6c43b1',[
   [11,'\n                // 奇数时 i 是中心，偶数时 i 是左中心，向左退 (size - 1) / 2 格得到起点']
  ])
+}
+
+// Only these two reviewed saves shadow the restored examples. Keep any
+// other fields, and never reset a later edit or an unrelated installation.
+function restoreJavaSolutions(db){
+ const read=db.prepare("SELECT json_extract(fields,'$.code') AS code FROM site_edits WHERE id=? AND rev=?")
+ const restore=db.prepare(`UPDATE site_edits SET fields=json_remove(fields,'$.code'),
+   rev=rev+1,updated=unixepoch() WHERE id=? AND rev=?`)
+ for(const [id,rev,digest] of [
+  ['j5',2,'de9d0e7ff5668f62a68558fb2c914c3083c896be03b1879a280007997a101122'],
+  ['j200',1,'b15504ccee05c4d9ac44f73e585a5f345c4ff705c2af0acc91566e32e1f13321']
+ ]){
+  const code=read.get(id,rev)?.code
+  if(typeof code==='string'&&createHash('sha256').update(code).digest('hex')===digest)
+   restore.run(id,rev)
+ }
 }
