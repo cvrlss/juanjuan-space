@@ -18,7 +18,7 @@ async function newPage(context){
 }
 
 function migrated(openSite,dbpath){
- const latest=12
+ const latest=13
  const db=new DatabaseSync(dbpath)
  const ending='避免创建不需要的 Bean。'
  const tail='</p></li></ul></aside>'
@@ -188,6 +188,11 @@ class Solution {
  const savedDiagrams=edits()
  openSite(dbpath).close()
  assert.deepEqual(edits(),savedDiagrams)
+ assert.equal(db.prepare('PRAGMA user_version').get().user_version,latest)
+ db.exec("UPDATE site_edits SET rev=4 WHERE id='z92'; PRAGMA user_version=12")
+ const customArrows=edits()
+ openSite(dbpath).close()
+ assert.deepEqual(edits(),customArrows,'Preserve independent LC92 code and explanation at the reviewed revisions')
  assert.equal(db.prepare('PRAGMA user_version').get().user_version,latest)
  console.log('Upgrade passed: annotate reviewed Java once, preserve newer saves and custom explanations')
  db.exec('DELETE FROM site_learning; DELETE FROM site_edits; DELETE FROM site_sessions; DELETE FROM site_throttle; PRAGMA user_version=0')
