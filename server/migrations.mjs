@@ -2,7 +2,7 @@ import {readFileSync,writeFileSync,unlinkSync} from 'node:fs'
 import {createHash,randomUUID} from 'node:crypto'
 
 // Append-only. SQLite's user_version tracks the migrations applied on ECS.
-const migrations=[repairSpringEnding,createPosts,restoreOrderedConsumption,publishJucRevision,publishInterviewRevision,annotateJava,restoreJavaSolutions,extractListBuilders,publishWalkthroughs,applyReviewedJava]
+const migrations=[repairSpringEnding,createPosts,restoreOrderedConsumption,publishJucRevision,publishInterviewRevision,annotateJava,restoreJavaSolutions,extractListBuilders,publishWalkthroughs,applyReviewedJava,repairStackAndConstructor]
 
 function createPosts(db){
  const sql=typeof JJ_POSTS_SQL==='string'?JJ_POSTS_SQL:
@@ -231,15 +231,28 @@ function publishWalkthroughs(db){
 // Keep both hand-edited overrides. Only change the reviewed expression in
 // each exact save, leaving later revisions and unrelated fields untouched.
 function applyReviewedJava(db){
- const read=db.prepare("SELECT json_extract(fields,'$.code') AS code FROM site_edits WHERE id=? AND rev=?")
- const update=db.prepare(`UPDATE site_edits SET fields=json_set(fields,'$.code',?),
-   rev=rev+1,updated=unixepoch() WHERE id=? AND rev=?`)
- for(const [id,rev,digest,before,after] of [
+ patchSavedJava(db,[
   ['j33',1,'84b08dd7df00b349819a71fc870c798e5904caf093da1c70d074932e587c388d',
    'int mid = left + (right - left) / 2;', 'int mid = (left + right) / 2;'],
   ['j215',6,'76bb6cc60f27904dbd435ed23edeac5a76375911f04f95b4d1e132612e69b37a',
    'queue.offer(num);', 'queue.add(num);']
- ]){
+ ])
+}
+
+function repairStackAndConstructor(db){
+ patchSavedJava(db,[
+  ['j20',1,'bc18108fd8c5014efde28c385bfb6687a85fad04b75c613e24f16354269fcb2e',
+   'stack.push(ch //', 'stack.push(ch); //'],
+  ['j146',7,'4e97115e886011a71ea73037d2ed2fc9444f4bad22945370c9f56c27df4fe7d9',
+   '        private Node() {} //无参构造\n', '']
+ ])
+}
+
+function patchSavedJava(db,changes){
+ const read=db.prepare("SELECT json_extract(fields,'$.code') AS code FROM site_edits WHERE id=? AND rev=?")
+ const update=db.prepare(`UPDATE site_edits SET fields=json_set(fields,'$.code',?),
+   rev=rev+1,updated=unixepoch() WHERE id=? AND rev=?`)
+ for(const [id,rev,digest,before,after] of changes){
   const code=read.get(id,rev)?.code
   if(typeof code!=='string'||createHash('sha256').update(code).digest('hex')!==digest)continue
   update.run(code.replace(before,after),id,rev)

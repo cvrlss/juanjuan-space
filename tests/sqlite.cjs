@@ -18,7 +18,7 @@ async function newPage(context){
 }
 
 function migrated(openSite,dbpath){
- const latest=10
+ const latest=11
  const db=new DatabaseSync(dbpath)
  const ending='避免创建不需要的 Bean。'
  const tail='</p></li></ul></aside>'
@@ -172,6 +172,14 @@ class Solution {
  assert.deepEqual(reviewed.filter(r=>r.id!=='j215'),independent.filter(r=>r.id!=='j215'))
  openSite(dbpath).close()
  assert.deepEqual(edits(),reviewed)
+ // Matching snippets alone must not change another user's saved program.
+ insert.run('j20',1,JSON.stringify({code:'stack.push(ch // independent edit'}))
+ insert.run('j146',7,JSON.stringify({code:'class Node {\n        private Node() {} //无参构造\n}'}))
+ db.exec('PRAGMA user_version=10')
+ const customPrograms=edits()
+ openSite(dbpath).close()
+ assert.deepEqual(edits(),customPrograms)
+ assert.equal(db.prepare('PRAGMA user_version').get().user_version,latest)
  console.log('Upgrade passed: annotate reviewed Java once, preserve newer saves and custom explanations')
  db.exec('DELETE FROM site_learning; DELETE FROM site_edits; DELETE FROM site_sessions; DELETE FROM site_throttle; PRAGMA user_version=0')
  console.log('Upgrade passed: private v1 snapshot, WAL, same owner, sessions, edits, records and no duplicate on restart')
