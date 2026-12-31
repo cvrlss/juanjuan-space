@@ -18,7 +18,7 @@ async function newPage(context){
 }
 
 function migrated(openSite,dbpath){
- const latest=11
+ const latest=12
  const db=new DatabaseSync(dbpath)
  const ending='避免创建不需要的 Bean。'
  const tail='</p></li></ul></aside>'
@@ -179,6 +179,15 @@ class Solution {
  const customPrograms=edits()
  openSite(dbpath).close()
  assert.deepEqual(edits(),customPrograms)
+ assert.equal(db.prepare('PRAGMA user_version').get().user_version,latest)
+ // The diagram migration must not replace unrelated saves at the same revisions.
+ insert.run('z46',2,JSON.stringify({body:'<p>自定义回溯模板</p>'}))
+ insert.run('j92',3,JSON.stringify({code:'// independent reversal'}))
+ insert.run('z92',3,JSON.stringify({body:'<p>另一份链表图解</p>'}))
+ db.exec('PRAGMA user_version=11')
+ const savedDiagrams=edits()
+ openSite(dbpath).close()
+ assert.deepEqual(edits(),savedDiagrams)
  assert.equal(db.prepare('PRAGMA user_version').get().user_version,latest)
  console.log('Upgrade passed: annotate reviewed Java once, preserve newer saves and custom explanations')
  db.exec('DELETE FROM site_learning; DELETE FROM site_edits; DELETE FROM site_sessions; DELETE FROM site_throttle; PRAGMA user_version=0')

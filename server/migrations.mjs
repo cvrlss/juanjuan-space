@@ -2,7 +2,7 @@ import {readFileSync,writeFileSync,unlinkSync} from 'node:fs'
 import {createHash,randomUUID} from 'node:crypto'
 
 // Append-only. SQLite's user_version tracks the migrations applied on ECS.
-const migrations=[repairSpringEnding,createPosts,restoreOrderedConsumption,publishJucRevision,publishInterviewRevision,annotateJava,restoreJavaSolutions,extractListBuilders,publishWalkthroughs,applyReviewedJava,repairStackAndConstructor]
+const migrations=[repairSpringEnding,createPosts,restoreOrderedConsumption,publishJucRevision,publishInterviewRevision,annotateJava,restoreJavaSolutions,extractListBuilders,publishWalkthroughs,applyReviewedJava,repairStackAndConstructor,publishAlgorithmDiagrams]
 
 function createPosts(db){
  const sql=typeof JJ_POSTS_SQL==='string'?JJ_POSTS_SQL:
@@ -258,3 +258,71 @@ function patchSavedJava(db,changes){
   update.run(code.replace(before,after),id,rev)
  }
 }
+
+// LC46 now includes the saved backtracking template. LC92's diagram is only
+// valid for the matching three-pointer save, never for the built-in program.
+function publishAlgorithmDiagrams(db){
+ useRevisedAnswers(db,[
+  ['z46',2,'a3ed96ef07b26b854b372d07a0cf227ee61a203aea66e46fa4929849f9f72876']
+ ])
+ const read=db.prepare('SELECT json_extract(fields,?) AS value FROM site_edits WHERE id=? AND rev=3')
+ function matches(id,field,digest){
+  const value=read.get(field,id)?.value
+  return typeof value==='string'&&createHash('sha256').update(value).digest('hex')===digest
+ }
+ if(!matches('j92','$.code','2cb0581763857eadc8d90cfad46b86ab5e319f574410a6b0f114772cd634f3fd')||
+    !matches('z92','$.body','c4ce69a4f82429ccda705677e7b264380e33f307dd209166657f9f144bc32208'))return
+ db.prepare(`UPDATE site_edits SET fields=json_set(fields,'$.body',?),
+   rev=rev+1,updated=unixepoch() WHERE id='z92' AND rev=3`).run(threePointerDiagram)
+}
+
+const threePointerDiagram=`<p><strong>三指针反转指定区间</strong></p><ol><li>位置从 1 开始。创建虚拟头节点 <code>dummy</code>，让 <code>dummy.next</code> 指向 <code>head</code>，<code>before</code> 从 <code>dummy</code> 往后走 <code>left - 1</code> 步，停在反转区间的前一个节点。</li><li>用 <code>tail = before.next</code> 记住区间的第一个节点。它会变成这段链表的末尾。<code>before</code> 和 <code>tail</code> 始终停在原处，留到最后拼接。</li><li>让 <code>pre = null</code>，<code>cur = tail</code>。每轮先用 <code>next</code> 保存 <code>cur.next</code>，再让 <code>cur.next</code> 指向 <code>pre</code>。此时 <code>cur</code> 成为已反转部分的新头。</li><li>执行 <code>pre = cur</code>、<code>cur = next</code>，从保存好的后继继续。循环从 <code>left</code> 到 <code>right</code>，两端都算，一共反转 <code>right - left + 1</code> 个节点。</li><li>循环结束，<code>pre</code> 是反转区间的新头，<code>cur</code> 是区间后面的第一个节点。先用 <code>before.next = pre</code> 接好前面，再用 <code>tail.next = cur</code> 接好后面。最后返回 <code>dummy.next</code>。</li></ol><h3>示例推演</h3><pre><code>left=2，right=4，位置从 1 开始。
+before 从 dummy 走一步到 1。
+tail 和 cur 都指向 2，图中省略 dummy。
+
+① 反转之前
+
+1 ---&gt; 2 ---&gt; 3 ---&gt; 4 ---&gt; 5 -&gt; null
+^      ^
+before tail,cur
+
+pre = null
+
+每轮先保存 next，再修改 cur.next。
+i   cur   next   原连接    新连接
+2    2      3    2 -&gt; 3    2 -&gt; null
+3    3      4    3 -&gt; 4    3 -&gt; 2
+4    4      5    4 -&gt; 5    4 -&gt; 3
+
+每轮最后执行 pre = cur 和 cur = next。
+三轮后 pre 指向 4，cur 指向 5。
+
+② 反转结束（保持原来的节点位置）
+
+       null
+       ^
+1 ---&gt; 2 &lt;--- 3 &lt;--- 4      5 -&gt; null
+^      ^             ^      ^
+before tail          pre    cur
+
+三轮只改了 2、3、4 的 next。
+1 还指向 2，cur 记着剩下的 5。
+
+③ 反转结束（调整位置，便于拼接）
+
++----------------+
+|                v
+1      4 -&gt; 3 -&gt; 2 -&gt; null  5 -&gt; null
+^      ^         ^          ^
+before pre       tail       cur
+
+图②和图③的指针关系完全相同。
+上面的长箭头就是原来保留的 1 -&gt; 2。
+
+先执行 before.next = pre
+把 1 -&gt; 2 改成 1 -&gt; 4，得到
+1 -&gt; 4 -&gt; 3 -&gt; 2 -&gt; null    5 -&gt; null
+
+再执行 tail.next = cur
+把 2 -&gt; null 改成 2 -&gt; 5，得到
+1 -&gt; 4 -&gt; 3 -&gt; 2 -&gt; 5 -&gt; null</code></pre><h3>示例输出</h3><pre><code>1 -&gt; 4 -&gt; 3 -&gt; 2 -&gt; 5</code></pre><aside class="info"><p><strong>关键点</strong>　一个节点只有一个 <code>next</code>。给它重新赋值，原来的连接就会被覆盖。即使 <code>left = 1</code>，也可以通过 <code>before</code> 指向的 <code>dummy</code> 接上新头。</p></aside><p><strong>时间复杂度 O(n)，辅助空间 O(1)。</strong></p>`

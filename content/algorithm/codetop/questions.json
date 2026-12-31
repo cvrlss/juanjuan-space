@@ -138,22 +138,22 @@
     "images": [],
     "diagrams": [],
     "solution": [
-      "解题思路 · 找中点 + 反转 + 交替合并",
-      "空链表直接结束。让 `slow` 每次走一步、`fast` 每次走两步，直到 `fast` 不能再走两步。",
-      "用 `cur` 保存 `slow.next`，令 `second = null`，再令 `slow.next = null`。前半段以 `slow` 结束，后半段从 `cur` 开始。",
-      "此时 `second` 是已反转部分的头，`cur` 是还没反转的第一个节点。每轮先记住 `cur.next`，再让 `cur` 转向 `second`。",
-      "在循环里先保存 `next = cur.next`，再令 `cur.next = second`、`second = cur`、`cur = next`。直到 `cur` 为空，后半段就反转完了。",
-      "让 `first` 指向 `head`。只要 `second` 非空，先用 `a`、`b` 保存两个后继，让 `first.next` 指向 `second`，再让 `second.next` 指向 `a`。把 `first`、`second` 移到 `a`、`b`，继续交替接入。",
+      "解题思路 · 找到中点，反转后半段，再交替连接",
+      "空链表直接返回。`slow` 一次走一步，`fast` 一次走两步。等 `fast` 不能再走两步时，`slow` 停在前半段末尾。",
+      "先把 `slow.next` 存到 `cur`，再令 `slow.next = null`，把两段分开。`second` 从 `null` 开始，始终指向已反转部分的头节点。",
+      "反转后半段。先用 `next` 保存后继，把 `cur.next` 改成 `second`，再让 `second` 和 `cur` 分别移到当前节点和后继节点。",
+      "从 `first = head` 开始交替拼接。每轮先把 `first.next` 和 `second.next` 分别存到 `a`、`b`，再把 `second` 插到 `first` 和 `a` 之间。",
+      "让 `first = a`、`second = b`，接着处理两条链剩余的节点。`second` 为空时结束。",
       "时间复杂度 O(n)，辅助空间 O(1)。"
     ],
     "supplement": [
-      "初始  1 → 2 → 3 → 4\nslow 走到 2，fast 走到 3，不能再走两步。\n保存 cur=3，令 2.next=null，两段就断开了。\n\n反转右半段\n  取 3，保存后继 4，让 3 指向 null，second=3\n  取 4，保存后继 null，让 4 指向 3，second=4\n现在 first → 1 → 2，second → 4 → 3。\n\n交替接入\n  保存 a=2、b=3，让 1 指向 4，4 指向 2\n  走到 first=2、second=3，两个后继都为空\n  让 2 指向 3，3 指向 null，得到 1 → 4 → 2 → 3"
+      "① 找到前半段末尾\n\n1 ---> 2 ---> 3 ---> 4 -> null\n^      ^      ^\nhead   slow   fast,cur\n\n保存 cur=3，把 2 -> 3 改成 2 -> null。\n反转后段，先把 3 -> 4 改成 3 -> null，\n再把 4 -> null 改成 4 -> 3。\n\n② 保持原位置，看断开和反转\n\n       null   null\n       ^      ^\n1 ---> 2      3 <--- 4\n^      ^      ^      ^\nfirst  slow   fast   second\n\n③ 同一状态，按交替连接的顺序重画\n\nfirst  -> 1 -> 2 -> null\n               ^\n               a\nsecond -> 4 -> 3 -> null\n               ^\n               b\n\n第一轮先保存 a=2、b=3，再改两个 next。\n\nfirst.next = second\n把 1 -> 2 改成 1 -> 4。\n1 -> 4 -> 3 -> null    a -> 2 -> null\n\nsecond.next = a\n把 4 -> 3 改成 4 -> 2。\n1 -> 4 -> 2 -> null    b -> 3 -> null\n\n第一轮结束，first 到 2，second 到 3。\n第二轮 a 和 b 都是 null。\n把 2 -> null 改成 2 -> 3，\n节点 3 仍指向 null。\n\n最终得到 1 -> 4 -> 2 -> 3 -> null。"
     ],
     "official": "https://leetcode.cn/problems/reorder-list/solutions/452867/zhong-pai-lian-biao-by-leetcode-solution/",
     "description": "给定单链表 `L₀ → L₁ → … → Lₙ`，原地把节点重排为 `L₀ → Lₙ → L₁ → Lₙ₋₁ → …`。只能改变节点之间的连接，节点值保持不变。\n\n### 示例\n\n- 输入：`head = [1,2,3,4]`，输出：`[1,4,2,3]`\n- 输入：`head = [1,2,3,4,5]`，输出：`[1,5,2,4,3]`\n\n### 提示\n\n- 链表包含 `1` 到 `5 × 10⁴` 个节点。\n- `1 <= Node.val <= 1000`",
     "code": "import java.util.*;\nclass Node {\n    int val;\n    Node next;\n    Node(int val) {\n        this.val = val;\n    }\n}\nclass Solution {\n    public void reorderList(Node head) {\n        if (head == null) {\n            return;\n        }\n        Node slow = head, fast = head;\n        // slow 停在前半段末尾，奇数长度时中间节点留在前半段\n        while (fast.next != null && fast.next.next != null) {\n            slow = slow.next;\n            fast = fast.next.next;\n        }\n        Node cur = slow.next, second = null;\n        slow.next = null; // 断开原来的连接，避免交替合并时形成环\n        // 反转后半段，让尾节点排到最前面\n        while (cur != null) {\n            Node next = cur.next;\n            cur.next = second;\n            second = cur;\n            cur = next;\n        }\n        Node first = head;\n        // 交替取节点前，先保存两条链各自的后继\n        while (second != null) {\n            Node a = first.next, b = second.next;\n            first.next = second;\n            second.next = a;\n            first = a;\n            second = b;\n        }\n    }\n    static Node buildList(int... values) {\n        Node dummy = new Node(0);\n        Node cur = dummy;\n        for (int v : values) {\n            cur.next = new Node(v);\n            cur = cur.next;\n        }\n        return dummy.next;\n    }\n    static void printList(Node head) {\n        while (head != null) {\n            System.out.print(head.val);\n            if (head.next != null) {\n                System.out.print(\" -> \");\n            }\n            head = head.next;\n        }\n        System.out.println();\n    }\n    public static void main(String[] args) {\n        Node head = buildList(1, 2, 3, 4);\n        new Solution().reorderList(head);\n        printList(head); // 1 -> 4 -> 2 -> 3\n    }\n}",
     "output": "1 -> 4 -> 2 -> 3",
-    "change": "先断开两段，再交替穿插。奇数长度时，中间节点会自然留在最后。"
+    "change": "插入节点会覆盖两条旧连接。`a` 记住前半段从哪里接回去，`b` 记住后半段下一轮从哪里继续。"
   },
   {
     "id": 415,
